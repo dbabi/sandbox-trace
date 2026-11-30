@@ -44,14 +44,16 @@ median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[i
   echo "kernel $(uname -r); VM load at end $(cut -d' ' -f1-3 /proc/loadavg); $(date -u +%FT%TZ)"
   echo "runc $(runc --version | head -1 | awk '{print $3}'), crun $(crun --version | head -1 | awk '{print $3}'), runsc $(runsc --version | head -1 | awk '{print $3}')"
   echo
-  printf '%-14s %10s %10s %9s %9s %9s %10s\n' runtime untraced traced overhead expl_min expl_med ready
+  printf '%-14s %10s %10s %9s %9s %9s %9s %9s %10s\n' runtime untraced traced overhead expl_min expl_med spec_min spec_med ready
   for r in "${order[@]}"; do
     u=$(echo "${untraced[$r]}" | median)
     t=$(for i in $(seq 0 $((runs - 1))); do jq '.wall_ns/1000|floor' "$js/$r-$i.json"; done | median)
     emin=$(for i in $(seq 0 $((runs - 1))); do jq '.explained_pct' "$js/$r-$i.json"; done | sort -n | head -1)
     emed=$(for i in $(seq 0 $((runs - 1))); do jq '.explained_pct' "$js/$r-$i.json"; done | median)
+    smin=$(for i in $(seq 0 $((runs - 1))); do jq '.specific_pct' "$js/$r-$i.json"; done | sort -n | head -1)
+    smed=$(for i in $(seq 0 $((runs - 1))); do jq '.specific_pct' "$js/$r-$i.json"; done | median)
     rd=$(for i in $(seq 0 $((runs - 1))); do jq '.ready_ns/1000|floor' "$js/$r-$i.json"; done | median)
-    printf '%-14s %8sus %8sus %8sx %8.1f%% %8.1f%% %8sus\n' "$r" "$u" "$t" "$(awk -v a="$t" -v b="$u" 'BEGIN{printf "%.2f", a/b}')" "$emin" "$emed" "$rd"
+    printf '%-14s %8sus %8sus %8sx %8.1f%% %8.1f%% %8.1f%% %8.1f%% %8sus\n' "$r" "$u" "$t" "$(awk -v a="$t" -v b="$u" 'BEGIN{printf "%.2f", a/b}')" "$emin" "$emed" "$smin" "$smed" "$rd"
   done
   echo
   echo "median share of traced wall time by category"

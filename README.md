@@ -161,8 +161,19 @@ A full BPF map loses data without a gap: a non-zero `map full` count in
 the report's first lines means data is missing even at `explained 100.0%`.
 `tracked` counts tasks that were not traced (nor anything they forked),
 `bio_inflight` block requests that got no record, `cgroups_seen` cgroups
-that were not sampled. Whether the causes are *right* is what
-the ground-truth workloads check
+that were not sampled.
+
+`specific` is the share of wall time in every kind except `unknown` and
+`blocked`. A `blocked` wait was ended by something the walk cannot follow
+(an irq, or a task outside the traced tree), and it matched no other
+label. The report names only the syscall it slept in and the waker, not
+what the waker was doing. A low `specific` share is not always wrong.
+A timer irq ends `sleep 0.2`, so 98.5% of its wall time is `blocked`,
+almost all of it `blocked: clock_nanosleep (woken by irq)`
+([results/validation/sleep.txt](results/validation/sleep.txt)). That
+is the right answer, but its `specific` share is low.
+
+Whether the causes are *right* is what the ground-truth workloads check
 ([scripts/validate.sh](scripts/validate.sh),
 [results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)):
 

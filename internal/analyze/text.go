@@ -89,7 +89,7 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		fmt.Fprintf(w, "wall %s   (not traced)\n", ms(r.WallNS))
 		return
 	}
-	fmt.Fprintf(w, "wall %s   explained %.1f%%", ms(r.WallNS), r.Explained)
+	fmt.Fprintf(w, "wall %s   explained %.1f%%   specific %.1f%%", ms(r.WallNS), r.Explained, r.Specific)
 	if r.ReadyNS > 0 {
 		fmt.Fprintf(w, "   first exec in new pidns +%s", ms(r.ReadyNS))
 	}

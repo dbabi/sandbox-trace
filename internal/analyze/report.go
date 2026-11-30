@@ -101,6 +101,10 @@ type Report struct {
 	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning
 	ExplainedNS uint64  `json:"explained_ns"`
 	Explained   float64 `json:"explained_pct"`
+	// SpecificNS is the critical-path time with a specific cause: every
+	// kind except unknown and blocked.
+	SpecificNS  uint64  `json:"specific_ns"`
+	Specific    float64 `json:"specific_pct"`
 	LostThreads int     `json:"lost_threads,omitempty"` // threads the capture says lost records; 0 if it does not say
 	// ReadyNS is when the first process in a new PID namespace exec'd
 	// (the sandbox's first program), relative to start; 0 if none.
@@ -152,9 +156,13 @@ func Analyze(c *capture.Capture) *Report {
 		if s.Kind != KindUnknown {
 			r.ExplainedNS += s.End - s.Start
 		}
+		if s.Kind != KindUnknown && s.Kind != KindBlocked {
+			r.SpecificNS += s.End - s.Start
+		}
 	}
 	if r.WallNS > 0 {
 		r.Explained = 100 * float64(r.ExplainedNS) / float64(r.WallNS)
+		r.Specific = 100 * float64(r.SpecificNS) / float64(r.WallNS)
 	}
 	r.Timeline, r.ReadyNS = timeline(m, c, start)
 	r.BucketNS = max(1, (r.WallNS+Buckets-1)/Buckets)

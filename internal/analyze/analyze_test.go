@@ -900,6 +900,40 @@ func TestLostRecordsAreUnknown(t *testing.T) {
 	}
 }
 
+func TestSpecific(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.sw(20, 0, root, 0) // missed switch-out: 0..20 unknown
+	b.sysIn(30, root, nrClockNs)
+	b.sw(30, root, 0, 1) // user 20..30, blocked 30..60
+	b.wakeIRQ(60, root)
+	b.sw(61, 0, root, 0) // run queue 60..61
+	b.sysOut(61, root)
+	b.sw(70, root, 0, event.TaskDead) // user 61..70, reap 70..80
+	r := Analyze(b.capture(0, 80))
+	checkPartition(t, r, 0)
+	// Of 80 ns, 20 are unknown and 30 blocked: explained 60, specific 30.
+	if r.ExplainedNS != 60 || r.Explained != 75 || r.SpecificNS != 30 || r.Specific != 37.5 {
+		t.Errorf("explained %d (%.1f%%) specific %d (%.1f%%), want 60 (75%%) and 30 (37.5%%)", r.ExplainedNS, r.Explained, r.SpecificNS, r.Specific)
+	}
+	j, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var top map[string]any
+	if err := json.Unmarshal(j, &top); err != nil {
+		t.Fatal(err)
+	}
+	if top["specific_ns"] != 30.0 || top["specific_pct"] != 37.5 {
+		t.Errorf("json specific_ns %v specific_pct %v, want 30 and 37.5", top["specific_ns"], top["specific_pct"])
+	}
+	var out strings.Builder
+	r.WriteText(&out, TextOptions{})
+	if !strings.Contains(out.String(), "explained 75.0%   specific 37.5%") {
+		t.Errorf("header does not give specific after explained:\n%s", out.String())
+	}
+}
+
 func TestCycleTerminates(t *testing.T) {
 	// Malformed: A and B each claim the other woke them over the same time.
 	b := newTB()
