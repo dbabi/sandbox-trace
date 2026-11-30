@@ -92,9 +92,19 @@ to files under `results/`.
     export is a formatter.
 23. **Commit identity: `Ammar Al-Dbabi <aldbabi.ammar@gmail.com>`, set
     repo-local, for author and committer.** This is the owner's rule; no
-    other identity is allowed. The first commits had picked up the global
-    corp address. Next they used the GitHub noreply address. Both were
+    other identity is allowed. The first commits had picked up another address
+    from the global git config, then the GitHub noreply address. Both were
     rewritten (`git rebase -r --root --exec 'git commit --amend ...'`, same
     trees, local backup branch `backup/pre-email-rewrite-main`). No file or
-    capture contains the corp alias (scanned, including inside the `.gz`
-    captures).
+    capture contains another identity (scanned, including inside the
+    `.gz` captures).
+24. **The GitHub setup mirrors dbabi/agentbox, with one change.** Same
+    pieces: `area/`, `type/` and `priority/` labels, numbered milestones with
+    gate text, issue forms, a PR template, Dependabot, CI with pinned
+    actions and a `test` aggregate check, CodeQL, private vulnerability
+    reporting and a project board. The change: changes land as fast-forward
+    pushes of locally made commits, not through GitHub's merge, squash or
+    rebase button. Those buttons make new commits under the account's
+    GitHub identity, which rule 23 forbids. So the `main` ruleset blocks
+    deletion and force-pushes but does not require a pull-request merge
+    (see AGENTS.md).

@@ -70,7 +70,7 @@ clock read traps under nested virt, so these are better on bare metal:
 
 - Publishing. Creating the GitHub repo and pushing is the owner's call.
   Local history is ready: every commit uses
-  `Ammar Al-Dbabi <aldbabi.ammar@gmail.com>`, and no corp alias appears in
+  `Ammar Al-Dbabi <aldbabi.ammar@gmail.com>`, and no other identity appears in
   any file or capture.
 
 ## Environment notes

@@ -1,0 +1,23 @@
+# Security policy
+
+sandbox-trace is early alpha. It loads eBPF programs and runs as root, so run
+it only on machines and sandboxes you own.
+
+## Reporting a vulnerability
+
+Report security problems privately. Do not put any details in a public issue.
+
+1. Open the repository's **Security** tab.
+2. Choose **Report a vulnerability**, or go straight to
+   `https://github.com/dbabi/sandbox-trace/security/advisories/new`.
+
+## What to know
+
+- `sandbox-trace run` needs root, or `CAP_BPF`, `CAP_PERFMON` and
+  `CAP_SYS_ADMIN`. It loads tracing programs into the kernel and creates a
+  cgroup under `/sys/fs/cgroup`.
+- A capture (`-record`) and a JSON report (`-json`) hold the traced command
+  line, process names, file names passed to `exec`, and cgroup paths. If a
+  secret is in a command line, it is in the capture. Check a capture before
+  you share it or attach it to an issue.
+- `tools/dnsstub` listens only on a loopback address. It refuses any other.

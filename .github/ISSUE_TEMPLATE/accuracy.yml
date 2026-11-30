@@ -1,0 +1,44 @@
+name: Wrong attribution
+description: The report blames the wrong cause, or misses time.
+labels: [type/accuracy]
+body:
+  - type: markdown
+    attributes:
+      value: A capture (`-record`) lets anyone re-run the analysis with `sandbox-trace analyze`. It holds the traced command line; check it for secrets before you attach it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The report lines that are wrong, as printed.
+      render: text
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What really took the time, and how you know. For example an untraced `time` run, a bpftrace script or a ground-truth workload.
+    validations: {required: true}
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: Output of `git rev-parse --short HEAD`.
+    validations: {required: true}
+  - type: input
+    id: command
+    attributes:
+      label: Suite or command
+      description: For example `sudo sandbox-trace run -record run.json.gz -- crun run demo`.
+    validations: {required: true}
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel and machine
+      description: Output of `uname -rm`, and the machine or VM.
+    validations: {required: true}
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence path
+      description: The capture file, the report, or the CI run URL.
+    validations: {required: true}

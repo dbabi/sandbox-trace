@@ -1,3 +1,11 @@
+<p align="center">
+  <a href="https://github.com/dbabi/sandbox-trace/actions/workflows/ci.yml"><img src="https://github.com/dbabi/sandbox-trace/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/dbabi/sandbox-trace/security/code-scanning"><img src="https://github.com/dbabi/sandbox-trace/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/dbabi/sandbox-trace" alt="License: Apache-2.0"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/dbabi/sandbox-trace" alt="Go version"></a>
+  <a href="STATUS.md"><img src="https://img.shields.io/badge/status-early%20alpha-orange" alt="Status: early alpha"></a>
+</p>
+
 # sandbox-trace
 
 `sandbox-trace run -- <container start command>` traces the command and every
@@ -331,5 +339,9 @@ scripts/               VM provisioning, bundle, experiments
 results/               measured outputs
 ```
 
-License: Apache-2.0. The BPF program is dual BSD-2-Clause/GPL-2.0, because
-the kernel requires a GPL-compatible license for these helpers.
+Contributing: every change starts with an issue; the flow is in
+[AGENTS.md](AGENTS.md). Security reports: [SECURITY.md](SECURITY.md).
+
+License: Apache-2.0 ([LICENSE](LICENSE)). The BPF program is dual
+BSD-2-Clause/GPL-2.0, because the kernel requires a GPL-compatible license
+for these helpers.
