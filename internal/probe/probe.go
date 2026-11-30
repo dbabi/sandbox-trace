@@ -266,14 +266,18 @@ func (p *Probe) Flush() error { return errors.Join(p.rd.Flush(), p.cgrd.Flush())
 func (p *Probe) Lost() (uint64, error) { return sum(p.maps.Lost, 0) }
 
 // Full returns how many inserts failed because a map was full: into
-// tracked (tasks that were not traced) and into bio_inflight (block
-// requests that got no record).
-func (p *Probe) Full() (tracked, bio uint64, err error) {
+// tracked (tasks that were not traced), into bio_inflight (block
+// requests that got no record), and into cgroups_seen or new_cgroups
+// (cgroups that were not sampled).
+func (p *Probe) Full() (tracked, bio, cg uint64, err error) {
 	if tracked, err = sum(p.maps.Full, 0); err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
-	bio, err = sum(p.maps.Full, 1)
-	return tracked, bio, err
+	if bio, err = sum(p.maps.Full, 1); err != nil {
+		return 0, 0, 0, err
+	}
+	cg, err = sum(p.maps.Full, 2)
+	return tracked, bio, cg, err
 }
 
 // sum adds up the per-CPU values of key k in m.

@@ -88,10 +88,11 @@ type Report struct {
 	Arch     string   `json:"arch"`
 	ExitCode int      `json:"exit_code"`
 	Lost     uint64   `json:"lost_events"`
-	// Inserts into the tracked and bio_inflight maps that failed because
-	// the map was full (see capture.Meta).
+	// Inserts into the tracked, bio_inflight and cgroups_seen maps that
+	// failed because the map was full (see capture.Meta).
 	TrackedFull uint64            `json:"tracked_full"`
 	BIOFull     uint64            `json:"bio_inflight_full"`
+	CgroupsFull uint64            `json:"cgroups_seen_full"`
 	Events      int               `json:"events"`
 	Attached    []string          `json:"attached_hooks"`
 	Missing     map[string]string `json:"missing_hooks,omitempty"`
@@ -132,6 +133,7 @@ func Analyze(c *capture.Capture) *Report {
 		Lost:        c.Meta.Lost,
 		TrackedFull: c.Meta.TrackedFull,
 		BIOFull:     c.Meta.BIOFull,
+		CgroupsFull: c.Meta.CgroupsFull,
 		Events:      len(c.Events),
 		Attached:    c.Meta.Attached,
 		Missing:     c.Meta.Missing,

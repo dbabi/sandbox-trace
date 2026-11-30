@@ -23,11 +23,12 @@ type Meta struct {
 	EndNS    uint64   `json:"end_ns"`   // CLOCK_MONOTONIC when wait() returned
 	ExitCode int      `json:"exit_code"`
 	Lost     uint64   `json:"lost"` // records the kernel dropped
-	// TrackedFull and BIOFull count inserts that failed because a BPF map
-	// was full: tasks not traced (nor what they forked), and block
-	// requests not recorded.
+	// TrackedFull, BIOFull and CgroupsFull count inserts that failed
+	// because a BPF map was full: tasks not traced (nor what they forked),
+	// block requests not recorded, and cgroups not sampled.
 	TrackedFull uint64            `json:"tracked_full"`
 	BIOFull     uint64            `json:"bio_inflight_full"`
+	CgroupsFull uint64            `json:"cgroups_seen_full"`
 	Attached    []string          `json:"attached"`
 	Missing     map[string]string `json:"missing,omitempty"`
 	IRQCheckOff string            `json:"irq_check_off,omitempty"` // see probe.Probe

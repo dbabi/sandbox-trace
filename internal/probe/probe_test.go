@@ -6,12 +6,15 @@ import (
 	"bytes"
 	_ "embed"
 	"maps"
+	"math"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/cilium/ebpf"
+	"golang.org/x/sys/unix"
 )
 
 // TestHookPrograms checks which programs each -hooks value loads. It only
@@ -187,5 +190,35 @@ func TestLoadMissingTarget(t *testing.T) {
 	if p3, err := load(spec, nil); err == nil {
 		p3.Close()
 		t.Error("load succeeded without a sched target")
+	}
+}
+
+// TestCgroupsSeenFull fills cgroups_seen, then makes a syscall from a
+// tracked thread: the failed insert of its cgroup is counted. Root only.
+func TestCgroupsSeenFull(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("needs root (loads BPF); run: sudo go test ./internal/probe/")
+	}
+	spec, err := loadTrace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec.Maps[traceMapCgroupsSeen].MaxEntries = 1
+	p, err := load(spec, map[string]bool{"syscalls": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	if err := p.maps.CgroupsSeen.Put(uint64(math.MaxUint64), uint8(1)); err != nil { // no cgroup has this id
+		t.Fatal(err)
+	}
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if err := p.Track(unix.Gettid()); err != nil {
+		t.Fatal(err)
+	}
+	unix.Getpid()
+	if _, _, cg, err := p.Full(); err != nil || cg == 0 {
+		t.Errorf("cgroups_seen full %d (%v), want > 0", cg, err)
 	}
 }

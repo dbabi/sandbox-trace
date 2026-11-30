@@ -33,9 +33,19 @@ func Path(root string, id uint64) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	rel, err := underRoot(root, p)
+	if err != nil {
+		return "", fmt.Errorf("cgroup %d: %w", id, err)
+	}
+	return rel, nil
+}
+
+// underRoot returns p, the path of an open cgroup, relative to root and
+// starting with "/". It fails if p is not a live cgroup under root.
+func underRoot(root, p string) (string, error) {
 	rel, err := filepath.Rel(root, p)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") || strings.HasSuffix(p, " (deleted)") {
-		return "", fmt.Errorf("cgroup %d: path %q is not a live cgroup under %s", id, p, root)
+		return "", fmt.Errorf("path %q is not a live cgroup under %s", p, root)
 	}
 	if rel == "." {
 		return "/", nil

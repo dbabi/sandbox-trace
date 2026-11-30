@@ -147,6 +147,24 @@ func TestHooksSubset(t *testing.T) {
 	}
 }
 
+// TestNoHandles checks when lookupCgroup falls back to a cgroupfs walk.
+// It needs no root.
+func TestNoHandles(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		walk bool
+	}{
+		{fmt.Errorf("cgroup 5: %w", syscall.EPERM), true},
+		{fmt.Errorf("cgroup 5: %w", syscall.EOPNOTSUPP), true},
+		{fmt.Errorf("cgroup 5: %w", syscall.ESTALE), false},
+		{fmt.Errorf(`cgroup 5: path "/sys/fs/cgroup/a (deleted)" is not a live cgroup under /sys/fs/cgroup`), false},
+	} {
+		if got := noHandles(c.err); got != c.walk {
+			t.Errorf("%v: walk %v, want %v", c.err, got, c.walk)
+		}
+	}
+}
+
 // TestTrackedMapFull keeps three children alive at once with room for two
 // tracked tasks: the failed inserts are counted and the report warns.
 func TestTrackedMapFull(t *testing.T) {

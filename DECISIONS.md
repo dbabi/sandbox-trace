@@ -66,8 +66,9 @@ to files under `results/`.
     [results/overhead/](results/overhead/)). The kernel side reports each
     cgroup the first time a tracked task runs in it, through a small ring
     buffer that always wakes its reader. The collector names that cgroup
-    from its file handle (`open_by_handle_at`, no cgroupfs walk), samples
-    it at once, then on every tick. Lookups run beside the sampling loop,
+    from its file handle (`open_by_handle_at`; it walks cgroupfs only when
+    no handle opens, without `CAP_DAC_READ_SEARCH`), samples it at once,
+    then on every tick. Lookups run beside the sampling loop,
     so a slow one does not delay the other samples. Why: in the crun
     starts in [results/runtimes/](results/runtimes/), the container cgroup
     is active for 2 to 6 ms, and a start's ~2,100 records stay under the

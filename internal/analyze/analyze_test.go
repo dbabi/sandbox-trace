@@ -430,7 +430,7 @@ func TestMapFullReported(t *testing.T) {
 	b.release(0, 0)
 	b.sw(70, root, 0, event.TaskDead)
 	c := b.capture(0, 70)
-	c.Meta.TrackedFull, c.Meta.BIOFull = 2, 1
+	c.Meta.TrackedFull, c.Meta.BIOFull, c.Meta.CgroupsFull = 2, 1, 3
 	r := Analyze(c)
 	if r.Explained != 100 {
 		t.Fatalf("explained %.1f%%, want 100", r.Explained)
@@ -438,9 +438,10 @@ func TestMapFullReported(t *testing.T) {
 	var out bytes.Buffer
 	r.WriteText(&out, TextOptions{})
 	for _, want := range []string{
-		"lost 0   map full: tracked 2, bio_inflight 1\n",
+		"lost 0   map full: tracked 2, bio_inflight 1, cgroups_seen 3\n",
 		"warning: tracked map full 2 times; those tasks and all they forked were not traced",
 		"warning: bio_inflight map full 1 times; those block requests were not recorded",
+		"warning: cgroups_seen map full 3 times; those cgroups were not sampled",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("text report lacks %q:\n%s", want, out.String())
@@ -450,11 +451,11 @@ func TestMapFullReported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(j, []byte(`"lost_events":0,"tracked_full":2,"bio_inflight_full":1,`)) {
+	if !bytes.Contains(j, []byte(`"lost_events":0,"tracked_full":2,"bio_inflight_full":1,"cgroups_seen_full":3,`)) {
 		t.Errorf("json report lacks the counts: %.200s", j)
 	}
 
-	c.Meta.TrackedFull, c.Meta.BIOFull = 0, 0
+	c.Meta.TrackedFull, c.Meta.BIOFull, c.Meta.CgroupsFull = 0, 0, 0
 	out.Reset()
 	Analyze(c).WriteText(&out, TextOptions{})
 	if strings.Contains(out.String(), "warning") {

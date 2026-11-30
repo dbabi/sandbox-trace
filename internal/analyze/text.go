@@ -93,7 +93,7 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	if r.ReadyNS > 0 {
 		fmt.Fprintf(w, "   first exec in new pidns +%s", ms(r.ReadyNS))
 	}
-	fmt.Fprintf(w, "   events %d   lost %d   map full: tracked %d, bio_inflight %d\n", r.Events, r.Lost, r.TrackedFull, r.BIOFull)
+	fmt.Fprintf(w, "   events %d   lost %d   map full: tracked %d, bio_inflight %d, cgroups_seen %d\n", r.Events, r.Lost, r.TrackedFull, r.BIOFull, r.CgroupsFull)
 	for k, v := range r.Missing {
 		fmt.Fprintf(w, "warning: %s hooks not attached (%s); that time shows up elsewhere\n", k, v)
 	}
@@ -108,6 +108,9 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	}
 	if r.BIOFull > 0 {
 		fmt.Fprintf(w, "warning: bio_inflight map full %d times; those block requests were not recorded, so their waits show as blocked\n", r.BIOFull)
+	}
+	if r.CgroupsFull > 0 {
+		fmt.Fprintf(w, "warning: cgroups_seen map full %d times; those cgroups were not sampled, and have a name only if they still existed at the end\n", r.CgroupsFull)
 	}
 
 	fmt.Fprintf(w, "\nwhere the wall time went (critical path; sums to wall)\n")

@@ -181,13 +181,25 @@ func newCapture(args []string, l *launcher) *capture.Capture {
 }
 
 // lookupCgroup names a cgroup from its id: from its file handle, or else
-// (without CAP_DAC_READ_SEARCH) by walking cgroupfs.
+// by walking cgroupfs, but only when no handle can be opened. A walk
+// cannot name a cgroup that is gone, and it costs CPU during the run.
 func lookupCgroup(id uint64) (string, bool) {
-	if path, err := cgroups.Path(cgroups.Root, id); err == nil {
+	path, err := cgroups.Path(cgroups.Root, id)
+	if err == nil {
 		return path, true
+	}
+	if !noHandles(err) {
+		return "", false
 	}
 	path, ok := cgroups.Resolve(cgroups.Root)[id]
 	return path, ok
+}
+
+// noHandles reports whether err from cgroups.Path means that no cgroup
+// opens from its file handle (no CAP_DAC_READ_SEARCH), not that this one
+// is gone (ESTALE).
+func noHandles(err error) bool {
+	return errors.Is(err, unix.EPERM) || errors.Is(err, unix.EOPNOTSUPP)
 }
 
 // Run traces args until the command exits.
@@ -274,8 +286,8 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	if n, err := p.Lost(); err == nil {
 		c.Meta.Lost = n
 	}
-	if t, b, err := p.Full(); err == nil {
-		c.Meta.TrackedFull, c.Meta.BIOFull = t, b
+	if t, b, cg, err := p.Full(); err == nil {
+		c.Meta.TrackedFull, c.Meta.BIOFull, c.Meta.CgroupsFull = t, b, cg
 	}
 	// Resolve any cgroups still unnamed (they may already be gone).
 	all := cgroups.Resolve(cgroups.Root)

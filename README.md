@@ -152,7 +152,8 @@ events, or an inconsistent state. Since the path tiles the wall time,
 a non-zero `map full` count in the report's first lines means data is
 missing even at `explained 100.0%`. `tracked` counts tasks that were not
 traced (nor anything they forked), `bio_inflight` block requests that got
-no record. Whether the causes are *right* is what
+no record, `cgroups_seen` cgroups that were not sampled. Whether the
+causes are *right* is what
 the ground-truth workloads check
 ([scripts/validate.sh](scripts/validate.sh),
 [results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)):

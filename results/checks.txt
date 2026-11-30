@@ -4,13 +4,13 @@ go vet ./...
 shellcheck scripts/*.sh
 go test -race ./...
 ok  	github.com/dbabi/sandbox-trace/cmd/sandbox-trace	1.016s
-ok  	github.com/dbabi/sandbox-trace/internal/analyze	1.299s
-ok  	github.com/dbabi/sandbox-trace/internal/capture	1.027s
-ok  	github.com/dbabi/sandbox-trace/internal/cgroups	1.014s
-ok  	github.com/dbabi/sandbox-trace/internal/collect	1.045s
-ok  	github.com/dbabi/sandbox-trace/internal/event	1.011s
-ok  	github.com/dbabi/sandbox-trace/internal/probe	1.026s
-ok  	github.com/dbabi/sandbox-trace/internal/syscalls	1.008s
-ok  	github.com/dbabi/sandbox-trace/tools/dnsstub	1.017s
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	1.280s
+ok  	github.com/dbabi/sandbox-trace/internal/capture	1.013s
+ok  	github.com/dbabi/sandbox-trace/internal/cgroups	1.016s
+ok  	github.com/dbabi/sandbox-trace/internal/collect	1.039s
+ok  	github.com/dbabi/sandbox-trace/internal/event	1.016s
+ok  	github.com/dbabi/sandbox-trace/internal/probe	1.029s
+ok  	github.com/dbabi/sandbox-trace/internal/syscalls	1.015s
+ok  	github.com/dbabi/sandbox-trace/tools/dnsstub	1.015s
 go build -o bin/sandbox-trace ./cmd/sandbox-trace
 exit=0

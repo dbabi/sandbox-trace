@@ -7,27 +7,31 @@ sudo bin/probe.test -test.v -test.count=1
 === RUN   TestIRQAddrs
 --- PASS: TestIRQAddrs (0.00s)
 === RUN   TestX86Object
---- PASS: TestX86Object (0.30s)
+--- PASS: TestX86Object (0.12s)
 === RUN   TestLoadMissingTarget
---- PASS: TestLoadMissingTarget (0.85s)
+--- PASS: TestLoadMissingTarget (0.60s)
+=== RUN   TestCgroupsSeenFull
+--- PASS: TestCgroupsSeenFull (0.04s)
 PASS
 sudo bin/collect.test -test.v -test.count=1
 === RUN   TestTraceShellPipeline
---- PASS: TestTraceShellPipeline (0.68s)
+--- PASS: TestTraceShellPipeline (0.75s)
 === RUN   TestNoTrace
 --- PASS: TestNoTrace (0.01s)
 === RUN   TestHooksSubset
 --- PASS: TestHooksSubset (0.04s)
+=== RUN   TestNoHandles
+--- PASS: TestNoHandles (0.00s)
 === RUN   TestTrackedMapFull
-    collect_test.go:158: tracked full 2, bio_inflight full 0
+    collect_test.go:176: tracked full 2, bio_inflight full 0
 --- PASS: TestTrackedMapFull (0.77s)
 === RUN   TestDNSQueryAndResponse
-    collect_test.go:176: udp_recvmsg takes 4 arguments in this kernel's BTF
---- PASS: TestDNSQueryAndResponse (0.71s)
+    collect_test.go:194: udp_recvmsg takes 4 arguments in this kernel's BTF
+--- PASS: TestDNSQueryAndResponse (0.72s)
 === RUN   TestShortLivedCgroup
-    collect_test.go:257: wakeup-bytes 262144: exit 0, 1794 records, /sandbox-trace-short-34026 id 60770, 1 memory samples
-    collect_test.go:257: wakeup-bytes 0: exit 0, 1802 records, /sandbox-trace-short-34026 id 60972, 3 memory samples
---- PASS: TestShortLivedCgroup (1.30s)
+    collect_test.go:275: wakeup-bytes 262144: exit 0, 1797 records, /sandbox-trace-short-34652 id 61780, 2 memory samples
+    collect_test.go:275: wakeup-bytes 0: exit 0, 1802 records, /sandbox-trace-short-34652 id 61982, 2 memory samples
+--- PASS: TestShortLivedCgroup (1.17s)
 === RUN   TestSamplerSlowLookup
 --- PASS: TestSamplerSlowLookup (0.03s)
 === RUN   TestSamplerSamplesNewCgroupAtOnce

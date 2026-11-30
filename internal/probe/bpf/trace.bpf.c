@@ -80,15 +80,17 @@ struct {
 
 // Inserts that failed because a map was full, by map. A task left out of
 // tracked is not traced, nor is anything it forks; a request left out of
-// bio_inflight gets no block I/O record.
+// bio_inflight gets no block I/O record; a cgroup left out of cgroups_seen
+// or new_cgroups is not sent to user space, so it is not sampled.
 enum {
 	FULL_TRACKED = 0,
 	FULL_BIO = 1,
+	FULL_CGROUPS = 2,
 };
 
 struct {
 	__uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
-	__uint(max_entries, 2);
+	__uint(max_entries, 3);
 	__type(key, u32);
 	__type(value, u64);
 } full SEC(".maps");
@@ -138,18 +140,34 @@ static __always_inline void submit(void *e)
 	bpf_ringbuf_submit(e, flags);
 }
 
+static __always_inline void count_full(u32 k)
+{
+	u64 *c = bpf_map_lookup_elem(&full, &k);
+
+	if (c)
+		(*c)++;
+}
+
 // Called with the cgroup of a tracked task that is running.
 static __always_inline void note_cgroup(u64 cgid)
 {
 	u8 one = 1;
+	long err;
 	u64 *e;
 
-	if (bpf_map_lookup_elem(&cgroups_seen, &cgid) ||
-	    bpf_map_update_elem(&cgroups_seen, &cgid, &one, BPF_NOEXIST))
+	if (bpf_map_lookup_elem(&cgroups_seen, &cgid))
 		return;
+	err = bpf_map_update_elem(&cgroups_seen, &cgid, &one, BPF_NOEXIST);
+	if (err) {
+		if (err != -17) // -EEXIST: another CPU added it first
+			count_full(FULL_CGROUPS);
+		return;
+	}
 	e = bpf_ringbuf_reserve(&new_cgroups, sizeof(*e), 0);
-	if (!e)
+	if (!e) {
+		count_full(FULL_CGROUPS);
 		return;
+	}
 	*e = cgid;
 	bpf_ringbuf_submit(e, BPF_RB_FORCE_WAKEUP);
 }
@@ -163,14 +181,6 @@ static __always_inline void count_lost(void)
 {
 	u32 k = 0;
 	u64 *c = bpf_map_lookup_elem(&lost, &k);
-
-	if (c)
-		(*c)++;
-}
-
-static __always_inline void count_full(u32 k)
-{
-	u64 *c = bpf_map_lookup_elem(&full, &k);
 
 	if (c)
 		(*c)++;
