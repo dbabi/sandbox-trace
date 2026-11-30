@@ -142,6 +142,13 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	if r.CgroupsFull > 0 {
 		fmt.Fprintf(w, "warning: cgroups_seen map full %d times; those cgroups were not sampled, and have a name only if they still existed at the end\n", r.CgroupsFull)
 	}
+	if len(r.Alive) > 0 {
+		var ps []string
+		for _, p := range r.Alive {
+			ps = append(ps, fmt.Sprintf("%d %s", p.PID, p.Comm))
+		}
+		fmt.Fprintf(w, "warning: %d processes besides the command were still running at the end: %s\n", len(r.Alive), strings.Join(ps, ", "))
+	}
 
 	fmt.Fprintf(w, "\nwhere the wall time went (critical path; sums to wall)\n")
 	table(w, r.ByKind, o.Top)

@@ -138,6 +138,12 @@ type Mark struct {
 	Detail string `json:"detail,omitempty"`
 }
 
+// Proc is a tracked process.
+type Proc struct {
+	PID  uint32 `json:"pid"`
+	Comm string `json:"comm"`
+}
+
 // Report is the analysis of one run.
 type Report struct {
 	Command  []string `json:"command"`
@@ -157,6 +163,9 @@ type Report struct {
 	// StillRunning means tracing stopped at the -duration before the
 	// command exited.
 	StillRunning bool `json:"still_running,omitempty"`
+	// Alive lists the tracked processes, other than the command's own,
+	// that were still running at the end of the capture.
+	Alive []Proc `json:"alive_at_end,omitempty"`
 
 	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning, or to the -duration stop
 	ExplainedNS uint64  `json:"explained_ns"`
@@ -249,9 +258,31 @@ func Analyze(c *capture.Capture) *Report {
 		r.ReadyPath = w.out
 		r.ReadyByKind, _, _ = breakdowns(m, r.ReadyPath, r.ReadyNS)
 	}
+	r.Alive = alive(m)
 	r.BucketNS = max(1, (r.WallNS+Buckets-1)/Buckets)
 	r.Sandboxes, r.PidNamespaces = sandboxes(m, c, r, start, end)
 	return r
+}
+
+// alive lists the processes, other than root's, with a thread still alive
+// at the end of the capture.
+func alive(m *model) []Proc {
+	live := map[uint32]bool{}
+	for _, t := range m.threads {
+		if t.dead == 0 && t.proc != m.root.proc {
+			live[t.tgid] = true
+		}
+	}
+	var out []Proc
+	for pid := range live {
+		comm := "?"
+		if t := m.tids[pid]; t != nil {
+			comm = t.commAt(m.end)
+		}
+		out = append(out, Proc{PID: pid, Comm: comm})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].PID < out[j].PID })
+	return out
 }
 
 func pct(ns, wall uint64) float64 {

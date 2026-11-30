@@ -26,6 +26,7 @@ func runCmd(args []string) error {
 	noTrace := fs.Bool("notrace", false, "run through the same launcher without probes (overhead baseline)")
 	hooks := fs.String("hooks", strings.Join(probe.Groups, ","), "hook groups to attach (sched is always on)")
 	duration := fs.Duration("duration", 0, "stop tracing this long after the start even if the command still runs; it is not killed (0: when it exits)")
+	killLeft := fs.Bool("kill-leftovers", false, "at the end, kill every process still in the launch cgroup (cgroup.kill) and remove the cgroup")
 	fs.Parse(args)
 	cmd := fs.Args()
 	if len(cmd) == 0 {
@@ -42,14 +43,15 @@ func runCmd(args []string) error {
 		return err
 	}
 	c, err := collect.Run(cmd, collect.Options{
-		DNSPort:     uint16(*dnsPort),
-		Hooks:       want,
-		NoTrace:     *noTrace,
-		WakeupBytes: *wakeup,
-		MemInterval: *memEvery,
-		Duration:    *duration,
-		Stdout:      os.Stderr, // keep stdout for the report
-		Stderr:      os.Stderr,
+		DNSPort:       uint16(*dnsPort),
+		Hooks:         want,
+		NoTrace:       *noTrace,
+		WakeupBytes:   *wakeup,
+		MemInterval:   *memEvery,
+		Duration:      *duration,
+		KillLeftovers: *killLeft,
+		Stdout:        os.Stderr, // keep stdout for the report
+		Stderr:        os.Stderr,
 	})
 	if err != nil && c == nil {
 		return err

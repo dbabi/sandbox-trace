@@ -325,13 +325,8 @@ func TestDuration(t *testing.T) {
 	if slept < 0.9e9 {
 		t.Errorf("unended sleep attributed %d ns, want >= 0.9 s", slept)
 	}
-	syscall.Kill(int(c.Meta.RootTid), syscall.SIGKILL)
-	dir := filepath.Join(cgroups.Root, c.Cgroups[c.Meta.LaunchCgroup])
-	for i := 0; os.Remove(dir) != nil; i++ {
-		if i == 100 {
-			t.Fatalf("cannot remove %s after killing sleep", dir)
-		}
-		time.Sleep(10 * time.Millisecond)
+	if err := removeCgroup(filepath.Join(cgroups.Root, c.Cgroups[c.Meta.LaunchCgroup]), true); err != nil {
+		t.Fatalf("kill sleep and remove its cgroup: %v", err)
 	}
 
 	c, err = Run([]string{"/bin/sleep", "0.1"}, opt)
@@ -340,6 +335,48 @@ func TestDuration(t *testing.T) {
 	}
 	if wall := c.Meta.EndNS - c.Meta.StartNS; c.Meta.ExitCode != 0 || c.Meta.StillRunning || wall >= 1e9 {
 		t.Errorf("exit %d, still running %v, wall %d ns; want 0, false, < 1 s", c.Meta.ExitCode, c.Meta.StillRunning, wall)
+	}
+}
+
+// TestChildOutlivesCommand traces a shell that leaves a sleep behind. The
+// sleep must show up as still running, the cgroup it keeps must be named
+// in a warning, and the next run must start in a new cgroup, which
+// KillLeftovers then removes.
+func TestChildOutlivesCommand(t *testing.T) {
+	needRoot(t)
+	stderr, err := os.CreateTemp("", "sandbox-trace-stderr-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(stderr.Name())
+	defer stderr.Close()
+	cmd := []string{"/bin/sh", "-c", "sleep 2 &"}
+	opt := Options{DNSPort: 53, MemInterval: -1, WakeupBytes: 256 << 10, Stdout: os.Stderr, Stderr: stderr}
+	c, err := Run(cmd, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(cgroups.Root, c.Cgroups[c.Meta.LaunchCgroup])
+	defer removeCgroup(dir, true)
+	procs, _ := os.ReadFile(filepath.Join(dir, "cgroup.procs"))
+	left := strings.TrimSpace(string(procs))
+	alive := analyze.Analyze(c).Alive
+	if left == "" || len(alive) != 1 || fmt.Sprint(alive[0].PID) != left {
+		t.Errorf("alive at the end %v, want the one process left in %s (%q)", alive, dir, left)
+	}
+	msg, _ := os.ReadFile(stderr.Name())
+	if !strings.Contains(string(msg), "warning: remove "+dir+": ") || !strings.Contains(string(msg), left) {
+		t.Errorf("no warning naming %s and pid %s; stderr: %q", dir, left, msg)
+	}
+
+	opt.KillLeftovers = true
+	c, err = Run(cmd, opt)
+	if err != nil {
+		t.Fatalf("run with %s left behind: %v", dir, err)
+	}
+	dir2 := filepath.Join(cgroups.Root, c.Cgroups[c.Meta.LaunchCgroup])
+	if _, err := os.Stat(dir2); dir2 == dir || !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("second launch cgroup %s (first %s): %v, want a new one, removed", dir2, dir, err)
 	}
 }
 

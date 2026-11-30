@@ -7,12 +7,14 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"syscall"
 	"time"
 
@@ -46,8 +48,11 @@ type Options struct {
 	// Duration, if not 0, stops tracing this long after the release even
 	// if the command still runs. The command is not killed.
 	Duration time.Duration
-	Stdout   *os.File
-	Stderr   *os.File // also gets sandbox-trace's own messages
+	// KillLeftovers kills every process still in the launch cgroup at the
+	// end, so that the cgroup can be removed.
+	KillLeftovers bool
+	Stdout        *os.File
+	Stderr        *os.File // also gets sandbox-trace's own messages
 }
 
 // note prints a message of sandbox-trace's own where the command's stderr
@@ -119,7 +124,8 @@ func (l *launcher) close() {
 // processes are separated from this tool and the caller's session), starts
 // the shim in it and waits until the shim is blocked waiting for release.
 func startLauncher(args []string, opt Options) (*launcher, error) {
-	l := &launcher{cgRel: fmt.Sprintf("/sandbox-trace-%d", os.Getpid()), sig: make(chan os.Signal, 2)}
+	base := fmt.Sprintf("/sandbox-trace-%d", os.Getpid())
+	l := &launcher{cgRel: base, sig: make(chan os.Signal, 2)}
 	fail := func(err error) (*launcher, error) {
 		l.close()
 		return nil, err
@@ -129,10 +135,24 @@ func startLauncher(args []string, opt Options) (*launcher, error) {
 	signal.Notify(l.sig, syscall.SIGINT, syscall.SIGTERM)
 	l.cleanup = append(l.cleanup, func() { signal.Stop(l.sig) })
 	dir := filepath.Join(cgroups.Root, l.cgRel)
-	if err := os.Mkdir(dir, 0o755); err != nil {
-		return fail(fmt.Errorf("create launch cgroup: %w", err))
+	// An earlier run with the same PID can have left its cgroup behind:
+	// then take the next free name.
+	for n := 2; ; n++ {
+		err := os.Mkdir(dir, 0o755)
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, fs.ErrExist) || n > 100 {
+			return fail(fmt.Errorf("create launch cgroup: %w", err))
+		}
+		l.cgRel = fmt.Sprintf("%s-%d", base, n)
+		dir = filepath.Join(cgroups.Root, l.cgRel)
 	}
-	l.cleanup = append(l.cleanup, func() { os.Remove(dir) })
+	l.cleanup = append(l.cleanup, func() {
+		if err := removeCgroup(dir, opt.KillLeftovers); err != nil {
+			opt.note("warning: %v", err)
+		}
+	})
 	cgfd, err := unix.Open(dir, unix.O_DIRECTORY|unix.O_RDONLY|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return fail(err)
@@ -168,6 +188,34 @@ func startLauncher(args []string, opt Options) (*launcher, error) {
 		return fail(fmt.Errorf("launch shim did not start: %w", err))
 	}
 	return l, nil
+}
+
+// removeCgroup removes the launch cgroup dir. With kill it first kills
+// every process still in it (cgroup.kill). A process leaves the cgroup
+// only once it has exited, so it waits up to 5 s for killed processes,
+// and up to 100 ms otherwise for one that is just exiting. The error
+// lists the PIDs still in the cgroup.
+func removeCgroup(dir string, kill bool) error {
+	wait := 100 * time.Millisecond
+	if kill {
+		wait = 5 * time.Second
+		if err := os.WriteFile(filepath.Join(dir, "cgroup.kill"), []byte("1"), 0); err != nil {
+			return err
+		}
+	}
+	deadline := time.Now().Add(wait)
+	for {
+		err := os.Remove(dir)
+		if err == nil || !errors.Is(err, unix.EBUSY) {
+			return err
+		}
+		procs, _ := os.ReadFile(filepath.Join(dir, "cgroup.procs"))
+		pids := strings.Fields(string(procs))
+		if (len(pids) > 0 && !kill) || time.Now().After(deadline) {
+			return fmt.Errorf("%w; pids in its cgroup.procs: %v", err, pids)
+		}
+		time.Sleep(time.Millisecond)
+	}
 }
 
 // run releases the command and waits until it exits or opt.Duration has

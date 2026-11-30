@@ -307,6 +307,8 @@ Flags:
 - `-mem-interval 5ms` (negative turns it off)
 - `-duration 10s` (stop tracing after this long even if the command still
   runs; the command is not killed. 0, the default: when it exits)
+- `-kill-leftovers` (at the end, kill every process still in the launch
+  cgroup and remove it)
 - `-notrace`, `-wakeup-bytes 262144`
 - `-top`, `-timeline`
 

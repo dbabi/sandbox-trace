@@ -355,6 +355,37 @@ func TestStillRunning(t *testing.T) {
 	}
 }
 
+// TestAliveAtEnd: processes that outlive the command are listed, whether
+// their leader or another thread is the one still alive.
+func TestAliveAtEnd(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.fork(10, root, 101, 101) // outlives the root
+	b.comm[101] = "sleep"
+	b.exec(11, 101, "/bin/sleep", 4026531836)
+	b.fork(12, root, 102, 102) // dies before the root
+	b.sw(13, 102, 0, event.TaskDead)
+	b.fork(14, root, 103, 103) // its leader dies, a thread lives on
+	b.fork(15, 103, 104, 103)
+	b.sw(16, 103, 0, event.TaskDead)
+	b.fork(17, root, 105, root) // a thread of the command itself
+	b.sw(20, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 30))
+	checkPartition(t, r, 0)
+	want := []Proc{{101, "sleep"}, {103, "runc"}}
+	if len(r.Alive) != len(want) || r.Alive[0] != want[0] || r.Alive[1] != want[1] {
+		t.Errorf("alive %v, want %v", r.Alive, want)
+	}
+	var text strings.Builder
+	r.WriteText(&text, TextOptions{})
+	if !strings.Contains(text.String(), "warning: 2 processes besides the command were still running at the end: 101 sleep, 103 runc\n") {
+		t.Errorf("no warning in\n%s", text.String())
+	}
+	if js, _ := json.Marshal(r); !strings.Contains(string(js), `"alive_at_end":[{"pid":101,"comm":"sleep"},{"pid":103,"comm":"runc"}]`) {
+		t.Errorf("JSON: %s", js)
+	}
+}
+
 func TestUntrackedWakerNamed(t *testing.T) {
 	b := newTB()
 	b.release(0, 0)
