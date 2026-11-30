@@ -17,6 +17,7 @@ import (
 
 // arm64 syscall numbers used below.
 const (
+	nrEpoll    = 22 // epoll_pwait
 	nrRead     = 63
 	nrWrite    = 64
 	nrFutex    = 98
@@ -306,6 +307,110 @@ func TestDNSWaitOnOtherThread(t *testing.T) {
 	checkPartition(t, r, 0)
 	if got := detail(r, "DNS wait: epoll_pwait (woken by irq)"); got != 50 {
 		t.Errorf("dns %d; rows %v", got, r.ByDetail)
+	}
+}
+
+func TestDNSAnswerOnOtherThread(t *testing.T) {
+	// The root sends the query; thread 101 of its process reads the answer.
+	b := newTB()
+	b.release(0, 0)
+	b.fork(1, root, 101, root)
+	b.wake(1, root, 101)
+	b.sw(2, 0, 101, 0) // 101 runs on another CPU
+	b.dns(10, root, event.DNSQuery)
+	b.sysIn(11, root, nrEpoll)
+	b.sw(12, root, 0, 1)
+	b.wakeIRQ(38, root)
+	b.sw(38, 0, root, 0)
+	b.sysOut(38, root)
+	b.dns(40, 101, event.DNSResponse)
+	b.sysIn(45, root, nrEpoll)
+	b.sw(45, root, 0, 1)
+	b.wakeIRQ(60, root)
+	b.sw(60, 0, root, 0)
+	b.sysOut(60, root)
+	b.sw(70, 101, 0, event.TaskDead)
+	b.sw(70, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 75))
+	checkPartition(t, r, 0)
+	if got := detail(r, "DNS wait: epoll_pwait (woken by irq)"); got != 26 {
+		t.Errorf("dns %d; rows %v", got, r.ByDetail)
+	}
+	// The answer closed the window: the wait after it is not DNS wait.
+	if got := detail(r, "blocked: epoll_pwait (woken by irq)"); got != 15 {
+		t.Errorf("blocked %d; rows %v", got, r.ByDetail)
+	}
+	sb := r.Sandboxes[0]
+	if sb.DNSQueries != 1 || sb.DNSNS != 30 || sb.DNSMax != 30 {
+		t.Errorf("dns stats %d %d %d", sb.DNSQueries, sb.DNSNS, sb.DNSMax)
+	}
+}
+
+func TestDNSTwoQueriesInFlight(t *testing.T) {
+	// Two queries (A and AAAA), then an answer, a wait, the second answer.
+	b := newTB()
+	b.release(0, 0)
+	b.dns(10, root, event.DNSQuery)
+	b.dns(11, root, event.DNSQuery)
+	b.sysIn(12, root, nrRecvfrom)
+	b.sw(13, root, 0, 1)
+	b.wakeIRQ(30, root)
+	b.sw(30, 0, root, 0)
+	b.dns(31, root, event.DNSResponse)
+	b.sysOut(31, root)
+	b.sysIn(32, root, nrRecvfrom)
+	b.sw(33, root, 0, 1)
+	b.wakeIRQ(50, root)
+	b.sw(50, 0, root, 0)
+	b.dns(51, root, event.DNSResponse)
+	b.sysOut(51, root)
+	b.sw(60, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 60))
+	checkPartition(t, r, 0)
+	if got := detail(r, "DNS wait: recvfrom (woken by irq)"); got != 17+17 {
+		t.Errorf("dns %d, want both waits; rows %v", got, r.ByDetail)
+	}
+	sb := r.Sandboxes[0]
+	if sb.DNSQueries != 2 || sb.DNSNS != 41 || sb.DNSMax != 41 {
+		t.Errorf("dns stats %d %d %d, want 2 41 41", sb.DNSQueries, sb.DNSNS, sb.DNSMax)
+	}
+}
+
+func TestDNSRetransmit(t *testing.T) {
+	// A query, a timeout, the same query again, one answer, then a sleep.
+	b := newTB()
+	b.release(0, 0)
+	b.dns(10, root, event.DNSQuery)
+	b.sysIn(11, root, nrRecvfrom)
+	b.sw(12, root, 0, 1)
+	b.wakeIRQ(30, root)
+	b.sw(30, 0, root, 0)
+	b.sysOut(30, root)
+	b.dns(31, root, event.DNSQuery)
+	b.sysIn(32, root, nrRecvfrom)
+	b.sw(33, root, 0, 1)
+	b.wakeIRQ(50, root)
+	b.sw(50, 0, root, 0)
+	b.dns(51, root, event.DNSResponse)
+	b.sysOut(51, root)
+	b.sysIn(55, root, nrClockNs)
+	b.sw(55, root, 0, 1)
+	b.wakeIRQ(70, root)
+	b.sw(70, 0, root, 0)
+	b.sysOut(70, root)
+	b.sw(80, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 80))
+	checkPartition(t, r, 0)
+	if got := detail(r, "DNS wait: recvfrom (woken by irq)"); got != 18+17 {
+		t.Errorf("dns %d; rows %v", got, r.ByDetail)
+	}
+	// The window closed at the one answer: the sleep after it is not DNS wait.
+	if got := detail(r, "blocked: clock_nanosleep (woken by irq)"); got != 15 {
+		t.Errorf("sleep %d; rows %v", got, r.ByDetail)
+	}
+	sb := r.Sandboxes[0]
+	if sb.DNSQueries != 2 || sb.DNSNS != 41 || sb.DNSMax != 41 {
+		t.Errorf("dns stats %d %d %d, want 2 41 41", sb.DNSQueries, sb.DNSNS, sb.DNSMax)
 	}
 }
 

@@ -57,7 +57,7 @@ type thread struct {
 	faults     []span // v = vm_fault_t
 	bios       []span // v = bytes
 	bioReach   []uint64
-	dns        []span // query to response
+	dns        []span // DNS windows its queries opened, to the answer that closed them
 	dnsQueries int
 	comms      []change
 	cgs        []change
@@ -71,7 +71,6 @@ type thread struct {
 	since     uint64
 	blockPrev uint64 // sched prev_state of the current Blocked stretch
 	sysOpen   bool
-	dnsOpen   uint64
 	sysDoubt  *span // dropped syscall records, until the next syscall record
 }
 
@@ -84,6 +83,47 @@ type process struct {
 	// dnsLost is when a dropped DNS record leaves its DNS state unknown.
 	dnsLost  []span
 	dnsDoubt *span // dropped DNS records, until the process's next DNS record
+
+	// DNS pairing: a query from any thread opens the window, and an answer
+	// read by any thread can close it. The records have no DNS id, so
+	// queries are counted.
+	dnsOut  int     // queries not answered yet
+	dnsFrom uint64  // when the open window started
+	dnsBy   *thread // whose query opened it
+	dnsAns  uint64  // the last answer, if no query came after it
+}
+
+// query counts a DNS query that thread t sent at ts.
+func (p *process) query(t *thread, ts uint64) {
+	if p.dnsOut > 0 && p.dnsAns != 0 {
+		// The answers stopped with queries left: those were retransmits
+		// of answered ones.
+		p.closeDNS(p.dnsAns)
+	}
+	if p.dnsOut == 0 {
+		p.dnsFrom, p.dnsBy = ts, t
+	}
+	p.dnsOut++
+	p.dnsAns = 0
+}
+
+// answer pairs a DNS answer read at ts with an outstanding query.
+func (p *process) answer(ts uint64) {
+	if p.dnsOut == 0 {
+		return
+	}
+	p.dnsOut--
+	p.dnsAns = ts
+	if p.dnsOut == 0 {
+		p.closeDNS(ts)
+	}
+}
+
+// closeDNS ends the open window at ts. Its time counts for the thread
+// whose query opened it.
+func (p *process) closeDNS(ts uint64) {
+	p.dnsBy.dns = append(p.dnsBy.dns, span{start: p.dnsFrom, end: ts})
+	p.dnsOut, p.dnsAns = 0, 0
 }
 
 // widen adds span w to *d, or starts it.
@@ -381,12 +421,9 @@ func build(c *capture.Capture) *model {
 			}
 			if e.A == event.DNSQuery {
 				t.dnsQueries++
-				if t.dnsOpen == 0 {
-					t.dnsOpen = e.TS
-				}
-			} else if t.dnsOpen != 0 {
-				t.dns = append(t.dns, span{start: t.dnsOpen, end: e.TS})
-				t.dnsOpen = 0
+				t.proc.query(t, e.TS)
+			} else {
+				t.proc.answer(e.TS)
 			}
 		}
 	}
@@ -396,6 +433,17 @@ func build(c *capture.Capture) *model {
 	}
 	for _, d := range drops {
 		drop(d)
+	}
+	for _, t := range m.threads {
+		// Queries still unanswered: the window lasts to the end, unless an
+		// answer came after the last query (then the rest were retransmits).
+		if p := t.proc; p.dnsOut > 0 {
+			end := m.end
+			if p.dnsAns != 0 {
+				end = p.dnsAns
+			}
+			p.closeDNS(end)
+		}
 	}
 	for _, t := range m.threads {
 		t.finish(m.end)
@@ -410,10 +458,6 @@ func build(c *capture.Capture) *model {
 			t.proc.dnsDoubt = nil
 		}
 		t.cpuLost, t.waitLost, t.proc.dnsLost = merge(t.cpuLost), merge(t.waitLost), merge(t.proc.dnsLost)
-		if t.dnsOpen != 0 {
-			t.dns = append(t.dns, span{start: t.dnsOpen, end: m.end})
-			t.dnsOpen = 0
-		}
 		t.proc.dns = merge(append(t.proc.dns, t.dns...))
 		sort.Slice(t.faults, func(i, j int) bool { return t.faults[i].start < t.faults[j].start })
 		sort.Slice(t.bios, func(i, j int) bool { return t.bios[i].start < t.bios[j].start })
