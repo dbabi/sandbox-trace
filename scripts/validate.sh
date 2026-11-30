@@ -114,10 +114,15 @@ check blockio-direct 'block I/O wait share' % 50 '' 'share(kind("block I/O wait"
 
 # 4b. Buffered cold read of 64 MiB: readahead overlaps the I/O with the
 #     copy, so expect mostly on-CPU "read": its share of the wall within 15
-#     points of the untraced sys share (sys / elapsed).
-untraced "$out/buffered-read-time.txt" "$drop" /bin/dd if="$tmp/blob" of=/dev/null bs=1M
+#     points of the untraced sys share (sys / elapsed). Each run evicts only
+#     the blob's pages, so /bin/dd and the dentry and inode caches stay warm.
+#     The traced and the untraced runs use the same /bin/dd.
+evict="/usr/bin/gnudd if=$tmp/blob iflag=nocache count=0 status=none"
+/bin/dd if="$tmp/blob" of=/dev/null bs=1M count=1 status=none # warm /bin/dd
+untraced "$out/buffered-read-time.txt" "$evict" /bin/dd if="$tmp/blob" of=/dev/null bs=1M
 read -r lo hi <<<"$(awk -v r="$real" -v s="$sys" 'BEGIN { x = s / r * 100; printf "%.1f %.1f\n", x - 15, x + 15 }')"
-eval "$drop"
+echo "expected traced cpu: syscall: read share of the wall: $lo-$hi% (untraced sys share +-15 points)" >>"$out/buffered-read-time.txt"
+eval "$evict"
 run blockio-buffered -- /bin/dd if="$tmp/blob" of=/dev/null bs=1M
 check blockio-buffered 'cpu: syscall: read share (untraced: buffered-read-time.txt)' % "$lo" "$hi" 'share(detail("^cpu: syscall: read$"))'
 
