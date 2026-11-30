@@ -30,7 +30,9 @@ for ((i = 0; i < runs; i++)); do
     s=$(date +%s%N)
     runc run "sandbox-trace-f$i" >/dev/null 2>&1
     untraced[$m]+="$(( ($(date +%s%N) - s) / 1000 )) "
-    "$bin" run -record "$out/$m-$i.json.gz" -json "/tmp/sandbox-trace-fdm.json" -- runc run "sandbox-trace-g$i" >"$out/$m-$i.txt" 2>&1
+    # As in the untraced start, the command's stdout and stderr (sandbox-trace's
+    # stderr) are /dev/null. Only the report goes to $out, after the command exits.
+    "$bin" run -record "$out/$m-$i.json.gz" -json "/tmp/sandbox-trace-fdm.json" -- runc run "sandbox-trace-g$i" >"$out/$m-$i.txt" 2>/dev/null
     traced[$m]+="$(jq '.wall_ns/1000|floor' /tmp/sandbox-trace-fdm.json) "
     rcu[$m]+="$(jq '[.by_detail[] | select(.name | test("woken by rcu")) | .ns] | add // 0 | ./1000|floor' /tmp/sandbox-trace-fdm.json) "
   done

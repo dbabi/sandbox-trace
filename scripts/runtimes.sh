@@ -30,7 +30,9 @@ for ((i = 0; i < runs && ${SUMMARY_ONLY:-0} != 1; i++)); do
     read -ra c <<<"${cmd[$r]}"
     "$bin" run -notrace -json "$js/u.json" -- "${c[@]}" "sandbox-trace-u$i" >/dev/null 2>&1
     untraced[$r]+="$(jq '.wall_ns/1000|floor' "$js/u.json") "
-    "$bin" run -record "$out/$r-$i.json.gz" -json "$js/$r-$i.json" -- "${c[@]}" "sandbox-trace-t$i" >"$out/$r-$i.txt" 2>&1
+    # As in the untraced start, the command's stdout and stderr (sandbox-trace's
+    # stderr) are /dev/null. Only the report goes to $out, after the command exits.
+    "$bin" run -record "$out/$r-$i.json.gz" -json "$js/$r-$i.json" -- "${c[@]}" "sandbox-trace-t$i" >"$out/$r-$i.txt" 2>/dev/null
   done
 done
 

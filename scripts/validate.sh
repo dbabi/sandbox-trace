@@ -12,6 +12,8 @@ bin=${BIN:-./bin/sandbox-trace}
 out=${OUT:-$repo/results/validation}
 tmp=/var/tmp/sandbox-trace-validate
 mkdir -p "$out" "$tmp"
+# The traced DNS client runs from the VM's disk, not from the host-shared mount.
+cp ./bin/dnsstub "$tmp/dnsstub"
 TIMEFORMAT='%3R %3U %3S' # bash time: elapsed, user, sys (s)
 
 summary=$out/SUMMARY.txt
@@ -21,12 +23,15 @@ run() { # name, then sandbox-trace run flags, --, command
   local name=$1
   shift
   rm -f "$out/$name.json"
+  # The command's stdout and stderr go to the VM's disk, not to the
+  # host-shared mount, and are copied to $out after the run.
   {
     echo "\$ sandbox-trace run $*"
     # sandbox-trace exits non-zero if it or the command fails. The check
     # then fails the case, and the other cases still run.
     "$bin" run -json "$out/$name.json" -top 8 -timeline 12 "$@" || true
-  } >"$out/$name.txt" 2>&1
+  } >"$tmp/$name.txt" 2>&1
+  cp "$tmp/$name.txt" "$out/$name.txt"
 }
 
 failed=0
@@ -124,11 +129,11 @@ run majorfault -- /usr/bin/bpftrace --version
 check majorfault 'page fault: blocked on I/O + block I/O wait share (untraced: majorfault-time.txt)' % "$lo" '' 'share(detail("^page fault: blocked on I/O") + kind("block I/O wait"))'
 
 # 6. DNS answered after 50 ms by a loopback stub: expect ~50 ms "DNS wait".
-./bin/dnsstub -serve -addr 127.0.0.1:18141 -delay 50ms &
+"$tmp/dnsstub" -serve -addr 127.0.0.1:18141 -delay 50ms &
 stub=$!
 trap 'kill $stub 2>/dev/null || true' EXIT
 sleep 0.2
-run dns -dns-port 18141 -- ./bin/dnsstub -addr 127.0.0.1:18141
+run dns -dns-port 18141 -- "$tmp/dnsstub" -addr 127.0.0.1:18141
 check dns 'DNS wait' ' ms' 45 55 'kind("DNS wait") | ms'
 
 exit "$failed"
