@@ -108,3 +108,13 @@ to files under `results/`.
     GitHub identity, which rule 23 forbids. So the `main` ruleset blocks
     deletion and force-pushes but does not require a pull-request merge
     (see AGENTS.md).
+25. **The mascot is Whit, a scops owl with a gold stopwatch, drawn like
+    Snib.** Whit uses the same grid format, renderer and craft rules as
+    agentbox's Snib, and shares Snib's Ink, gold and blush. Its body is
+    teal, not purple. A panel chose it: five first concepts, then three
+    judges (pixel craft, story, family fit), then refinement of the winner
+    and two critic rounds. Whit and Keek (a diving bell) tied at 22 of 30.
+    The craft judge picked Whit; the story and family judges picked Keek.
+    The tie went to Whit, and the refinement and critic rounds that
+    followed were all on Whit. All five concepts are kept in
+    `mascot/concepts/`. CI rebuilds the kit and fails if anything changes.

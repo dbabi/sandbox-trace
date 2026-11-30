@@ -1,0 +1,33 @@
+{
+ "palette": {
+  ".": "transparent",
+  "o": "#16293a",
+  "h": "#effff8",
+  "t": "#aaf0d6",
+  "f": "#48c9a5",
+  "s": "#2b9a92",
+  "d": "#206a7c",
+  "g": "#ffcc4d",
+  "G": "#e0902f",
+  "p": "#ff8fb8",
+  "v": "#a48df5"
+ },
+ "rows": [
+  "........d.......",
+  "........d.......",
+  ".....oooooo.....",
+  "...oohhtttsoo...",
+  "..ohtttttttsso..",
+  ".ohfggfffggfsdo.",
+  ".ofgooffgoofsdo.",
+  ".ofghoffghofsdo.",
+  ".offoofffoofsdo.",
+  ".ofppfofofppsdo.",
+  ".offfffoffffsdo.",
+  ".offffffffffsdo.",
+  "oooooooooooooooo",
+  "ogggppvvvGGGdddo",
+  ".oooooooooooooo.",
+  "...sss...sss...."
+ ]
+}

@@ -1,3 +1,5 @@
+<p align="center"><img src="mascot/banner.png" alt="sandbox-trace banner with Whit, the pixel-art scops owl mascot, holding a gold stopwatch" width="640"></p>
+
 <p align="center">
   <a href="https://github.com/dbabi/sandbox-trace/actions/workflows/ci.yml"><img src="https://github.com/dbabi/sandbox-trace/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/dbabi/sandbox-trace/security/code-scanning"><img src="https://github.com/dbabi/sandbox-trace/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL"></a>
@@ -338,6 +340,11 @@ proto/                 bpftrace prototypes
 scripts/               VM provisioning, bundle, experiments
 results/               measured outputs
 ```
+
+<p align="center"><img src="mascot/sandbox-trace-mascot.png" alt="Whit, the sandbox-trace mascot: a teal scops owl with a gold stopwatch" width="128"></p>
+
+The mascot is Whit, a scops owl who asks every sleeping task "who woke
+you?". Style guide and sources: [mascot/README.md](mascot/README.md).
 
 Contributing: every change starts with an issue; the flow is in
 [AGENTS.md](AGENTS.md). Security reports: [SECURITY.md](SECURITY.md).

@@ -1,3 +1,4 @@
 /bin/
 *.log
 internal/probe/bpf/vmlinux.h
+__pycache__/

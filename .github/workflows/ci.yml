@@ -68,3 +68,6 @@ jobs:
       - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./... # 2026.2.2
       - run: shellcheck scripts/*.sh
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      # the mascot files are built from mascot/src; a rebuild must change nothing
+      - name: mascot build is up to date
+        run: python3 -I mascot/tools/build.py && git diff --exit-code -- mascot && test -z "$(git status --porcelain -- mascot)"
