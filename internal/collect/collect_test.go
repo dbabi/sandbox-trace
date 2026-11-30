@@ -417,11 +417,12 @@ func TestDuration(t *testing.T) {
 	}
 
 	// Eight dd bs=1 can make records faster than the reader takes them.
-	// Run must still return soon after the stop, not when they end at 3 s.
+	// Run must still return soon after the stop, not when they end at 30 s.
+	// nice: the reader still gets a CPU to drain the ring buffer.
 	busy := opt
 	busy.Duration = 500 * time.Millisecond
 	busy.Hooks = map[string]bool{"sched": true, "syscalls": true}
-	c, err = Run([]string{"/bin/sh", "-c", "for i in 1 2 3 4 5 6 7 8; do timeout 3 dd if=/dev/zero of=/dev/null bs=1 2>/dev/null & done; wait"}, busy)
+	c, err = Run([]string{"/bin/sh", "-c", "for i in 1 2 3 4 5 6 7 8; do timeout 30 nice -n 19 dd if=/dev/zero of=/dev/null bs=1 2>/dev/null & done; wait"}, busy)
 	returned = monoNow()
 	if err != nil {
 		t.Fatal(err)
@@ -447,14 +448,16 @@ func TestDuration(t *testing.T) {
 // checkStopped checks a run that -duration stopped: Run returned (at
 // returned, CLOCK_MONOTONIC) soon after the stop, the run is marked still
 // running, no event is at or after the stop, and the command still runs.
-// The time after the stop includes detaching the hooks and closing the
-// probe.
+// The time after the stop includes detaching the hooks, draining the ring
+// buffer and closing the probe. Under -race (make integration, CI) the busy
+// case in TestDuration took 1.9 to 3.8 s in the Lima VM, so the bound is
+// 10 s, still well under the 30 s its tree runs.
 func checkStopped(t *testing.T, c *capture.Capture, returned uint64) {
 	t.Helper()
 	after := time.Duration(returned - c.Meta.EndNS)
 	t.Logf("Run returned %v after the stop", after)
-	if after > 1500*time.Millisecond {
-		t.Errorf("Run returned %v after the stop, want < 1.5 s", after)
+	if after > 10*time.Second {
+		t.Errorf("Run returned %v after the stop, want < 10 s", after)
 	}
 	if !c.Meta.StillRunning {
 		t.Error("not marked still running")
