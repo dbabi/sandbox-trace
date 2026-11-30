@@ -60,7 +60,7 @@ func TestHookPrograms(t *testing.T) {
 	}
 }
 
-// TestLoadMissingTarget loads the probe with one group's kernel target
+// TestLoadMissingTarget loads the probe with one group's kernel targets
 // renamed to one no kernel has: only that group is missing. Root only.
 func TestLoadMissingTarget(t *testing.T) {
 	if os.Geteuid() != 0 {
@@ -70,7 +70,11 @@ func TestLoadMissingTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec.Programs["on_bio_start"].AttachTo = "sandbox_trace_no_such_hook"
+	// All of them: the group's programs load in map order, and before 6.5
+	// the real block_io_done target is missing too.
+	for _, n := range groupProgs["block"] {
+		spec.Programs[n].AttachTo = "sandbox_trace_no_such_hook"
+	}
 	p, err := load(spec, nil)
 	if err != nil {
 		t.Fatal(err)
