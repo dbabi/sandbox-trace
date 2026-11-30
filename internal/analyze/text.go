@@ -120,7 +120,7 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	if r.ReadyNS > 0 {
 		fmt.Fprintf(w, "   first exec in new pidns +%s", ms(r.ReadyNS))
 	}
-	fmt.Fprintf(w, "   events %d   lost %d   map full: tracked %d, bio_inflight %d, cgroups_seen %d\n", r.Events, r.Lost, r.TrackedFull, r.BIOFull, r.CgroupsFull)
+	fmt.Fprintf(w, "   events %d   lost %d   skipped %d   map full: tracked %d, bio_inflight %d, cgroups_seen %d\n", r.Events, r.Lost, r.Skipped, r.TrackedFull, r.BIOFull, r.CgroupsFull)
 	for _, k := range slices.Sorted(maps.Keys(r.Missing)) {
 		fmt.Fprintf(w, "warning: %s hooks not attached (%s); that time shows up elsewhere\n", k, r.Missing[k])
 	}
@@ -141,6 +141,9 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	}
 	if r.CgroupsFull > 0 {
 		fmt.Fprintf(w, "warning: cgroups_seen map full %d times; those cgroups were not sampled, and have a name only if they still existed at the end\n", r.CgroupsFull)
+	}
+	if r.Skipped > 0 {
+		fmt.Fprintf(w, "warning: %d records could not be decoded and were skipped; the BPF program and the decoder are out of sync\n", r.Skipped)
 	}
 	if len(r.Alive) > 0 {
 		var ps []string

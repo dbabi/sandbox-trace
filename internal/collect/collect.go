@@ -274,6 +274,31 @@ func exitCode(ps *os.ProcessState) int {
 	return ps.ExitCode()
 }
 
+// records is where the reader gets its events: the probe, or a fake in
+// tests.
+type records interface {
+	Read() (event.Event, error)
+}
+
+// read appends the events from src to c until src is flushed or closed.
+// A record that does not decode is counted in c.Meta.Skipped and skipped;
+// any other error ends it.
+func read(src records, c *capture.Capture) error {
+	for {
+		e, err := src.Read()
+		switch {
+		case errors.Is(err, event.ErrBadRecord):
+			c.Meta.Skipped++
+			continue
+		case probe.IsFlushed(err) || probe.IsClosed(err):
+			return nil
+		case err != nil:
+			return err
+		}
+		c.Events = append(c.Events, e)
+	}
+}
+
 func newCapture(args []string, l *launcher) *capture.Capture {
 	return &capture.Capture{
 		Meta: capture.Meta{
@@ -347,20 +372,7 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	}
 
 	readDone := make(chan error, 1)
-	go func() {
-		for {
-			e, err := p.Read()
-			if err != nil {
-				if probe.IsFlushed(err) || probe.IsClosed(err) {
-					readDone <- nil
-				} else {
-					readDone <- err
-				}
-				return
-			}
-			c.Events = append(c.Events, e)
-		}
-	}()
+	go func() { readDone <- read(p, c) }()
 
 	// New cgroups come straight from the probe, not from the records, which
 	// the reader may only see at the end (wakeup bytes).

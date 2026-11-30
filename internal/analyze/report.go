@@ -151,6 +151,7 @@ type Report struct {
 	Arch     string   `json:"arch"`
 	ExitCode *int     `json:"exit_code,omitempty"` // nil if StillRunning
 	Lost     uint64   `json:"lost_events"`
+	Skipped  uint64   `json:"skipped_records"` // records that did not decode
 	// Inserts into the tracked, bio_inflight and cgroups_seen maps that
 	// failed because the map was full (see capture.Meta).
 	TrackedFull uint64            `json:"tracked_full"`
@@ -213,6 +214,7 @@ func Analyze(c *capture.Capture) *Report {
 		Kernel:      c.Meta.Kernel,
 		Arch:        c.Meta.Arch,
 		Lost:        c.Meta.Lost,
+		Skipped:     c.Meta.Skipped,
 		TrackedFull: c.Meta.TrackedFull,
 		BIOFull:     c.Meta.BIOFull,
 		CgroupsFull: c.Meta.CgroupsFull,

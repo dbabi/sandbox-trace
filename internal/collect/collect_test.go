@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/cilium/ebpf/btf"
+	"github.com/cilium/ebpf/ringbuf"
 
 	"github.com/dbabi/sandbox-trace/internal/analyze"
 	"github.com/dbabi/sandbox-trace/internal/capture"
@@ -203,6 +204,36 @@ func TestNonLeaderExec(t *testing.T) {
 		t.Error("no exec record of /bin/sleep with old tid != new tid")
 	}
 	checkSlept(t, analyze.Analyze(c))
+}
+
+// reads plays back the results of Read calls, as a fake probe.
+type reads []struct {
+	e   event.Event
+	err error
+}
+
+func (r *reads) Read() (event.Event, error) {
+	x := (*r)[0]
+	*r = (*r)[1:]
+	return x.e, x.err
+}
+
+// TestReaderSkipsBadRecord: a record that does not decode is counted and
+// skipped, and only a flush, a close or another error ends the reader.
+func TestReaderSkipsBadRecord(t *testing.T) {
+	_, bad := event.Decode(make([]byte, 10))
+	good := event.Event{TS: 1, Type: event.Switch, Tid: 5, Cgid: 7}
+	c := &capture.Capture{}
+	src := &reads{{good, nil}, {event.Event{}, bad}, {good, nil}, {event.Event{}, ringbuf.ErrFlushed}}
+	if err := read(src, c); err != nil || len(c.Events) != 2 || c.Meta.Skipped != 1 {
+		t.Errorf("err %v, events %d, skipped %d; want nil, 2, 1", err, len(c.Events), c.Meta.Skipped)
+	}
+
+	boom := errors.New("boom")
+	src = &reads{{good, nil}, {event.Event{}, boom}}
+	if err := read(src, &capture.Capture{}); err != boom {
+		t.Errorf("err %v, want %v", err, boom)
+	}
 }
 
 func TestExitCode(t *testing.T) {

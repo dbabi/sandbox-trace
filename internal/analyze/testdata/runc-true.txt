@@ -1,5 +1,5 @@
 sandbox-trace: runc run sandbox-trace-r1  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 578.35 ms   explained 100.0%   specific 85.1%   first exec in new pidns +544.37 ms   events 11328   lost 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+wall 578.35 ms   explained 100.0%   specific 85.1%   first exec in new pidns +544.37 ms   events 11328   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
   run-queue wait                                    289.69 ms   50.1%  ##########
