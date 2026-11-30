@@ -1,40 +1,80 @@
 $ make integration
-go test -c -o bin/probe.test ./internal/probe/
-go test -c -o bin/collect.test ./internal/collect/
-sudo bin/probe.test -test.v -test.count=1
+go test -race -c -o bin/probe.test ./internal/probe/
+go test -race -c -o bin/collect.test ./internal/collect/
+go test -race -c -o bin/cli.test ./cmd/sandbox-trace/
+sudo bin/probe.test -test.v -test.count=1 -test.timeout=5m
+=== RUN   TestRingBytes
+--- PASS: TestRingBytes (0.01s)
+=== RUN   TestObjectSHA256
+--- PASS: TestObjectSHA256 (0.00s)
 === RUN   TestHookPrograms
---- PASS: TestHookPrograms (0.00s)
+--- PASS: TestHookPrograms (0.01s)
 === RUN   TestIRQAddrs
 --- PASS: TestIRQAddrs (0.00s)
 === RUN   TestX86Object
---- PASS: TestX86Object (0.12s)
+--- PASS: TestX86Object (0.75s)
 === RUN   TestLoadMissingTarget
---- PASS: TestLoadMissingTarget (0.60s)
+--- PASS: TestLoadMissingTarget (1.16s)
 === RUN   TestCgroupsSeenFull
---- PASS: TestCgroupsSeenFull (0.04s)
+--- PASS: TestCgroupsSeenFull (0.19s)
 PASS
-sudo bin/collect.test -test.v -test.count=1
+sudo bin/collect.test -test.v -test.count=1 -test.timeout=5m
 === RUN   TestTraceShellPipeline
---- PASS: TestTraceShellPipeline (0.75s)
+--- PASS: TestTraceShellPipeline (1.34s)
+=== RUN   TestNonLeaderExec
+--- PASS: TestNonLeaderExec (0.93s)
+=== RUN   TestReaderSkipsBadRecord
+--- PASS: TestReaderSkipsBadRecord (0.00s)
+=== RUN   TestExitCode
+--- PASS: TestExitCode (0.01s)
+=== RUN   TestCheckCgroup
+--- PASS: TestCheckCgroup (0.00s)
 === RUN   TestNoTrace
---- PASS: TestNoTrace (0.01s)
+--- PASS: TestNoTrace (0.06s)
+=== RUN   TestRunInterrupted
+=== RUN   TestRunInterrupted/SIGINT_passed_on
+    collect_test.go:350: Run returned 624.638723ms after the last signal
+=== RUN   TestRunInterrupted/SIGTERM_ignored,_then_kill
+    collect_test.go:350: Run returned 484.792203ms after the last signal
+--- PASS: TestRunInterrupted (2.16s)
+    --- PASS: TestRunInterrupted/SIGINT_passed_on (0.89s)
+    --- PASS: TestRunInterrupted/SIGTERM_ignored,_then_kill (1.27s)
+=== RUN   TestIgnoredSigint
+--- PASS: TestIgnoredSigint (1.10s)
+=== RUN   TestDuration
+sandbox-trace: stopped tracing after 1s; the command (pid 44132) is still running in /sys/fs/cgroup/sandbox-trace-44062
+sandbox-trace: warning: remove /sys/fs/cgroup/sandbox-trace-44062: device or resource busy; pids in its cgroup.procs: [44132]
+    collect_test.go:405: Run returned 515.580667ms after the stop
+sandbox-trace: stopped tracing after 500ms; the command (pid 44138) is still running in /sys/fs/cgroup/sandbox-trace-44062
+sandbox-trace: warning: remove /sys/fs/cgroup/sandbox-trace-44062: device or resource busy; pids in its cgroup.procs: [44138 44145 44146 44147 44148 44149 44150 44151 44152 44153 44154 44155 44156 44157 44158 44159 44160]
+    collect_test.go:430: Run returned 3.549724495s after the stop
+    collect_test.go:431: busy tree: 1107274 events kept, 997802 lost
+--- PASS: TestDuration (7.14s)
+=== RUN   TestChildOutlivesCommand
+--- PASS: TestChildOutlivesCommand (1.57s)
 === RUN   TestHooksSubset
---- PASS: TestHooksSubset (0.04s)
+--- PASS: TestHooksSubset (0.23s)
 === RUN   TestNoHandles
 --- PASS: TestNoHandles (0.00s)
 === RUN   TestTrackedMapFull
-    collect_test.go:176: tracked full 2, bio_inflight full 0
---- PASS: TestTrackedMapFull (0.77s)
+    collect_test.go:560: tracked full 2, bio_inflight full 0
+--- PASS: TestTrackedMapFull (1.06s)
 === RUN   TestDNSQueryAndResponse
-    collect_test.go:194: udp_recvmsg takes 4 arguments in this kernel's BTF
---- PASS: TestDNSQueryAndResponse (0.72s)
+    collect_test.go:578: udp_recvmsg takes 4 arguments in this kernel's BTF
+--- PASS: TestDNSQueryAndResponse (1.92s)
 === RUN   TestShortLivedCgroup
-    collect_test.go:275: wakeup-bytes 262144: exit 0, 1797 records, /sandbox-trace-short-34652 id 61780, 2 memory samples
-    collect_test.go:275: wakeup-bytes 0: exit 0, 1802 records, /sandbox-trace-short-34652 id 61982, 2 memory samples
---- PASS: TestShortLivedCgroup (1.17s)
+    collect_test.go:659: wakeup-bytes 262144: exit 0, 1800 records, /sandbox-trace-short-44062 id 78210, 2 memory samples
+    collect_test.go:659: wakeup-bytes 0: exit 0, 1871 records, /sandbox-trace-short-44062 id 78412, 3 memory samples
+--- PASS: TestShortLivedCgroup (1.56s)
+=== RUN   TestMemSamples
+--- PASS: TestMemSamples (0.79s)
 === RUN   TestSamplerSlowLookup
---- PASS: TestSamplerSlowLookup (0.03s)
+--- PASS: TestSamplerSlowLookup (0.11s)
 === RUN   TestSamplerSamplesNewCgroupAtOnce
 --- PASS: TestSamplerSamplesNewCgroupAtOnce (0.00s)
+PASS
+sudo bin/cli.test -test.v -test.count=1 -test.timeout=5m -test.run '^TestRunExitStatus$'
+=== RUN   TestRunExitStatus
+--- PASS: TestRunExitStatus (1.72s)
 PASS
 exit=0

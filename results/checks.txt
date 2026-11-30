@@ -1,16 +1,21 @@
-$ make all   # gofmt check, go vet, shellcheck, go test -race, build
+$ make all   # gofmt check, go mod tidy -diff, go vet, staticcheck, shellcheck, govulncheck, go test -race, build (after go clean -testcache)
 test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+go mod tidy -diff
 go vet ./...
+go run honnef.co/go/tools/cmd/staticcheck ./...
 shellcheck scripts/*.sh
+go run golang.org/x/vuln/cmd/govulncheck ./...
+No vulnerabilities found.
 go test -race ./...
-ok  	github.com/dbabi/sandbox-trace/cmd/sandbox-trace	1.016s
-ok  	github.com/dbabi/sandbox-trace/internal/analyze	1.280s
-ok  	github.com/dbabi/sandbox-trace/internal/capture	1.013s
-ok  	github.com/dbabi/sandbox-trace/internal/cgroups	1.016s
-ok  	github.com/dbabi/sandbox-trace/internal/collect	1.039s
-ok  	github.com/dbabi/sandbox-trace/internal/event	1.016s
-ok  	github.com/dbabi/sandbox-trace/internal/probe	1.029s
+ok  	github.com/dbabi/sandbox-trace/cmd/sandbox-trace	13.778s
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	3.429s
+ok  	github.com/dbabi/sandbox-trace/internal/capture	1.163s
+ok  	github.com/dbabi/sandbox-trace/internal/cgroups	1.025s
+ok  	github.com/dbabi/sandbox-trace/internal/collect	1.141s
+ok  	github.com/dbabi/sandbox-trace/internal/event	1.011s
+ok  	github.com/dbabi/sandbox-trace/internal/probe	1.053s
 ok  	github.com/dbabi/sandbox-trace/internal/syscalls	1.015s
-ok  	github.com/dbabi/sandbox-trace/tools/dnsstub	1.015s
+ok  	github.com/dbabi/sandbox-trace/tools/dnsstub	1.011s
 go build -o bin/sandbox-trace ./cmd/sandbox-trace
+go build -o bin/dnsstub ./tools/dnsstub
 exit=0
