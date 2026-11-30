@@ -1,0 +1,31 @@
+cold start of an Alpine /bin/true container; 15 runs per runtime, interleaved
+kernel 7.0.0-38-generic; VM load at end 1.03 0.72 0.33; 2026-11-30T02:10:12Z
+runc 1.4.0-0ubuntu1, crun 1.21, runsc release-20261123.2
+
+runtime          untraced     traced  overhead  expl_min  expl_med      ready
+runc              17411us    22099us     1.27x    100.0%    100.0%    20035us
+crun               5852us     8694us     1.49x    100.0%    100.0%     7385us
+runsc-systrap     36347us    41506us     1.14x    100.0%    100.0%     6562us
+
+median share of traced wall time by category
+runc:
+    32.5%  cpu: syscall
+    28.0%  cpu: user
+    20.9%  run-queue wait
+     9.4%  page fault
+     4.9%  blocked
+     0.5%  sandbox-trace
+crun:
+    49.6%  cpu: syscall
+    18.9%  blocked
+    13.3%  cpu: user
+    10.6%  run-queue wait
+     5.9%  page fault
+     0.7%  sandbox-trace
+runsc-systrap:
+    28.7%  run-queue wait
+    26.9%  cpu: user
+    25.4%  cpu: syscall
+    10.4%  blocked
+     7.3%  page fault
+     0.2%  sandbox-trace

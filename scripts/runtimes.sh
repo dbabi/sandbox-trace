@@ -10,7 +10,7 @@ runs=${RUNS:-10}
 repo=$PWD
 bin=$repo/bin/sandbox-trace
 bundle=${BUNDLE:-/var/lib/sandbox-trace/bundles/true}
-out=$repo/results/runtimes
+out=${OUT:-$repo/results/runtimes}
 js=/tmp/sandbox-trace-runtimes # full JSON reports; 'analyze' regenerates them from the captures
 mkdir -p "$out" "$js"
 

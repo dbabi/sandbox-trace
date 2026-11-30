@@ -1,0 +1,66 @@
+sandbox-trace: runsc --network=none --platform=systrap run sandbox-trace-t10  (exit 0, kernel 7.0.0-38-generic/arm64)
+wall 25.45 ms   explained 100.0%   first exec in new pidns +3.68 ms   events 22958   lost 0
+
+where the wall time went (critical path; sums to wall)
+  run-queue wait                                      7.18 ms   28.2%  ######
+  cpu: user                                           6.66 ms   26.2%  #####
+  cpu: syscall                                        5.93 ms   23.3%  #####
+  blocked                                             3.59 ms   14.1%  ###
+  page fault                                          2.05 ms    8.0%  ##
+  sandbox-trace                                       0.05 ms    0.2%  
+
+top items on the critical path
+  run-queue wait                                      7.18 ms   28.2%  ######
+  cpu: user                                           6.66 ms   26.2%  #####
+  blocked: nanosleep (woken by irq)                   2.11 ms    8.3%  ##
+  page fault: on-cpu                                  2.05 ms    8.0%  ##
+  cpu: syscall: sched_yield                           0.74 ms    2.9%  #
+  cpu: syscall: execve                                0.73 ms    2.9%  #
+  cpu: syscall: clone3                                0.65 ms    2.6%  #
+  cpu: syscall: futex                                 0.58 ms    2.3%  
+  blocked: fchown (woken by kworker/0:0)              0.40 ms    1.6%  
+  cpu: syscall: clone                                 0.37 ms    1.5%  
+  ...                                                 3.98 ms   15.6%  (98 more)
+
+critical path by process
+  gvisor_sentry                                      15.78 ms   62.0%  ############
+  runsc                                               9.09 ms   35.7%  #######
+  exe                                                 0.50 ms    2.0%  
+  gvisor-sentry-p                                     0.04 ms    0.2%  
+
+per cgroup (all threads, not only the critical path; bucket 0.64 ms)
+  [launch] /sandbox-trace-15356  pidns [4026531836 4026532420 4026532485]  procs 5 threads 10  active +0.02 ms..+25.41 ms
+    critical 8.52 ms  on-cpu 6.98 ms  run-queue 4.90 ms (146 waits, max 1.08 ms)
+    page faults 1137 (major 0) 1.77 ms  syscalls 1096 158.25 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 6.0 MiB -> peak 6.0 MiB -> 6.0 MiB (4 samples)
+    top syscalls: futex 75.60 ms x40, ppoll 32.43 ms x4, nanosleep 24.62 ms x70, wait4 19.46 ms x4, fchown 1.44 ms x3
+    cpu |#@@%%+*.:@.*%. .   .       :       =:.:*|  (@ = 1 CPU busy)
+    mem |           @    %        %      %       |  (@ = 6.0 MiB)
+  [sandbox] (gone before it could be named)  pidns [4026532420 4026532485]  procs 7 threads 25  active +3.39 ms..+24.83 ms
+    critical 16.89 ms  on-cpu 23.38 ms  run-queue 21.97 ms (1452 waits, max 1.39 ms)
+    page faults 3044 (major 0) 3.22 ms  syscalls 6600 240.11 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current not sampled (cgroup too short-lived or unnamed)
+    top syscalls: futex 148.66 ms x924, ppoll 32.84 ms x11, nanosleep 28.82 ms x274, epoll_pwait 12.56 ms x88, read 6.35 ms x57
+    cpu |     +@@@@@@@@@@@%@@@@##%#%**@##%@%@%@#.|  (@ = 1 CPU busy)
+
+timeline
+  +    0.287 ms  exec                       runsc            tid 15364   pidns 4026531836  /usr/bin/runsc
+  +    3.161 ms  exit                       runsc            tid 15375   pidns 4026531836  
+  +    3.365 ms  fork into new pidns        runsc            tid 15376   pidns 4026532420  
+  +    3.418 ms  cgroup change              runsc            tid 15376   pidns 4026532420  
+  +    3.676 ms  exec (first in new pidns)  exe              tid 15376   pidns 4026532420  /proc/self/exe
+  +    6.310 ms  fork into new pidns        runsc            tid 15381   pidns 4026532485  
+  +    6.351 ms  cgroup change              runsc            tid 15381   pidns 4026532485  
+  +    7.053 ms  exec                       gvisor-sentry-p  tid 15381   pidns 4026532485  /usr/bin/gvisor-bin/gvisor-sentry-prewarmer
+  +    7.274 ms  exec                       gvisor_sentry    tid 15381   pidns 4026532485  /dev/fd/3
+  +    7.718 ms  exec                       runsc-fd-parkin  tid 15382   pidns 4026531836  /usr/bin/gvisor-bin/runsc-fd-parking
+  +   11.531 ms  exit                       gvisor_sentry    tid 15388   pidns 4026532485  
+  +   11.668 ms  exec                       4                tid 15389   pidns 4026532485  /proc/self/fd/4
+  +   18.040 ms  exit                       4                tid 15389   pidns 4026532485  
+  +   24.161 ms  exit                       exe              tid 15376   pidns 4026532420  
+  +   24.614 ms  exit                       gvisor_sentry    tid 15392   pidns 4026532485  
+  +   24.626 ms  exit                       gvisor_sentry    tid 15398   pidns 4026532485  
+  +   24.819 ms  exit                       gvisor_sentry    tid 15399   pidns 4026532485  
+  +   24.833 ms  exit                       gvisor_sentry    tid 15381   pidns 4026532485  
+  +   25.126 ms  exit                       runsc            tid 15364   pidns 4026531836  
+  +   25.129 ms  exit                       runsc-fd-parkin  tid 15382   pidns 4026531836  
