@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -92,4 +93,39 @@ func TestOutputsAfterWriteFailure(t *testing.T) {
 	w.Close()
 	t.Logf("analyze with a closed stdout: %v", err)
 	checkReport(t, child)
+}
+
+// TestEmitJSONMode: the -json report and the -record capture hold the
+// command line, and the -perfetto export process names, so all three are
+// written with mode 0600: new, and over an existing 0644 file.
+func TestEmitJSONMode(t *testing.T) {
+	c, err := capture.Load(testCapture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	report, record, trace := filepath.Join(dir, "r.json"), filepath.Join(dir, "c.json.gz"), filepath.Join(dir, "t.json")
+	for _, over := range []bool{false, true} {
+		if over { // the files exist from the first pass
+			for _, p := range []string{report, record, trace} {
+				if err := os.Chmod(p, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		o := outFlags{json: report, perfetto: trace}
+		if err := o.write(io.Discard, c, record); err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range []string{report, record, trace} {
+			fi, err := os.Stat(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if fi.Mode().Perm() != 0o600 {
+				t.Errorf("%s (over a 0644 file: %v): mode %v, want 0600", filepath.Base(p), over, fi.Mode())
+			}
+		}
+	}
+	checkReport(t, report)
 }

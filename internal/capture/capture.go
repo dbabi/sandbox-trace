@@ -81,9 +81,28 @@ type Capture struct {
 // Version is the current file format version.
 const Version = 1
 
-// Save writes c gzip-compressed JSON.
+// Create creates path, or empties it if it exists, for a capture, a
+// report or a Perfetto export. They hold the command line or process
+// names, so the file gets mode 0600, also when it existed before. Only a regular file gets its mode changed, so
+// /dev/null or a tty stays as it is.
+func Create(path string) (*os.File, error) {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if fi, err := f.Stat(); err == nil && !fi.Mode().IsRegular() {
+		return f, nil
+	}
+	if err := f.Chmod(0o600); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
+// Save writes c gzip-compressed JSON, with mode 0600 (see Create).
 func (c *Capture) Save(path string) error {
-	f, err := os.Create(path)
+	f, err := Create(path)
 	if err != nil {
 		return err
 	}

@@ -1,6 +1,7 @@
 package capture
 
 import (
+	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -36,5 +37,38 @@ func TestLoadRejectsOtherVersion(t *testing.T) {
 	}
 	if _, err := Load(p); err == nil {
 		t.Error("want version error")
+	}
+}
+
+// TestSaveMode: a capture holds the command line, so Save makes the file
+// 0600, also when it replaces an existing 0644 file.
+func TestSaveMode(t *testing.T) {
+	dir := t.TempDir()
+	fresh, old := filepath.Join(dir, "new.json.gz"), filepath.Join(dir, "old.json.gz")
+	if err := os.WriteFile(old, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(old, 0o644); err != nil { // whatever the umask
+		t.Fatal(err)
+	}
+	c := &Capture{Meta: Meta{Version: Version}}
+	for _, p := range []string{fresh, old} {
+		if err := c.Save(p); err != nil {
+			t.Fatal(err)
+		}
+		fi, err := os.Stat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fi.Mode().Perm() != 0o600 {
+			t.Errorf("%s: mode %v, want 0600", filepath.Base(p), fi.Mode())
+		}
+	}
+	// Save leaves the mode of a device alone: without root, a chmod of
+	// /dev/null fails. As root it would work, for every user: skip that.
+	if os.Geteuid() != 0 {
+		if err := c.Save(os.DevNull); err != nil {
+			t.Errorf("save to %s: %v", os.DevNull, err)
+		}
 	}
 }

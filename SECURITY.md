@@ -21,4 +21,8 @@ Report security problems privately. Do not put any details in a public issue.
   Perfetto export (`-perfetto`) holds process and thread names. If a secret
   is in a command line, it is in the capture. Check a capture or an export
   before you share it or attach it to an issue.
+- sandbox-trace writes captures, JSON reports and Perfetto exports with
+  mode 0600, also over an existing file. A file written under `sudo` is
+  then readable only by root: `analyze` it with `sudo`, or `chown` it
+  first.
 - `tools/dnsstub` listens only on a loopback address. It refuses any other.

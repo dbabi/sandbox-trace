@@ -37,14 +37,10 @@ func (o *outFlags) write(w io.Writer, c *capture.Capture, record string) error {
 	}
 	r := analyze.Analyze(c)
 	if o.json != "" {
-		b, err := json.MarshalIndent(r, "", " ")
-		if err == nil {
-			err = os.WriteFile(o.json, append(b, '\n'), 0o644)
-		}
-		errs = append(errs, err)
+		errs = append(errs, writeJSON(o.json, r))
 	}
 	if o.perfetto != "" {
-		f, err := os.Create(o.perfetto)
+		f, err := capture.Create(o.perfetto)
 		if err == nil {
 			err = r.WritePerfetto(f)
 			if cerr := f.Close(); err == nil {
@@ -55,6 +51,20 @@ func (o *outFlags) write(w io.Writer, c *capture.Capture, record string) error {
 	}
 	r.WriteText(w, analyze.TextOptions{Top: o.top, Timeline: o.timeline})
 	return errors.Join(errs...)
+}
+
+// writeJSON writes r to path, indented, with mode 0600 as for a capture.
+func writeJSON(path string, r *analyze.Report) error {
+	b, err := json.MarshalIndent(r, "", " ")
+	if err != nil {
+		return err
+	}
+	f, err := capture.Create(path)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(append(b, '\n'))
+	return errors.Join(err, f.Close())
 }
 
 func analyzeCmd(args []string) error {
