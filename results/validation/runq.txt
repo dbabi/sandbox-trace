@@ -1,0 +1,46 @@
+$ sandbox-trace run -- taskset -c 0 /bin/sh -c for n in 1 2 3 4; do (i=0; while [ $i -lt 100000 ]; do i=$((i+1)); done) & done; wait
+sandbox-trace: taskset -c 0 /bin/sh -c for n in 1 2 3 4; do (i=0; while [ $i -lt 100000 ]; do i=$((i+1)); done) & done; wait  (exit 0, kernel 7.0.0-38-generic/arm64)
+wall 540.65 ms   explained 100.0%   events 978   lost 0
+
+where the wall time went (critical path; sums to wall)
+  run-queue wait                                    403.16 ms   74.6%  ###############
+  cpu: user                                         128.74 ms   23.8%  #####
+  cpu: syscall                                        4.15 ms    0.8%  
+  blocked                                             2.66 ms    0.5%  
+  page fault                                          1.04 ms    0.2%  
+  block I/O wait                                      0.75 ms    0.1%  
+  sandbox-trace                                       0.15 ms    0.0%  
+
+top items on the critical path
+  run-queue wait                                    403.16 ms   74.6%  ###############
+  cpu: user                                         128.74 ms   23.8%  #####
+  blocked: exit_group (woken by kworker/0:3)          2.07 ms    0.4%  
+  cpu: syscall: execve                                1.24 ms    0.2%  
+  cpu: syscall: exit_group                            0.94 ms    0.2%  
+  block I/O wait: execve (woken by irq)               0.75 ms    0.1%  
+  cpu: syscall: rt_sigreturn                          0.70 ms    0.1%  
+  page fault: on-cpu                                  0.69 ms    0.1%  
+  ...                                                 2.35 ms    0.4%  (34 more)
+
+critical path by process
+  sh                                                524.47 ms   97.0%  ###################
+  exe                                                13.35 ms    2.5%  
+  taskset                                             2.67 ms    0.5%  
+
+per cgroup (all threads, not only the critical path; bucket 13.52 ms)
+  [launch] /sandbox-trace-32452  pidns [4026531836]  procs 5 threads 5  active +4.43 ms..+540.54 ms
+    critical 540.54 ms  on-cpu 525.37 ms  run-queue 1551.43 ms (145 waits, max 143.95 ms)
+    page faults 327 (major 1) 1.66 ms  syscalls 228 537.36 ms  block I/O 2 req 68.0 KiB 1.25 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.2 MiB -> peak 4.2 MiB -> 3.1 MiB (107 samples)
+    top syscalls: rt_sigsuspend 518.68 ms x4, execve 9.71 ms x2, exit_group 6.88 ms x5, rt_sigreturn 0.70 ms x4, clone 0.43 ms x4
+    cpu |.%@@@@@@@@@@@@@@@@@@@@%@@@@@@@@%@@@@@@%#|  (@ = 1 CPU busy)
+    mem |@%######################################|  (@ = 4.2 MiB)
+
+timeline
+  +   13.897 ms  exec                       taskset          tid 32459   pidns 4026531836  /usr/bin/taskset
+  +   16.069 ms  exec                       sh               tid 32459   pidns 4026531836  /bin/sh
+  +  520.662 ms  exit                       sh               tid 32465   pidns 4026531836  
+  +  535.270 ms  exit                       sh               tid 32466   pidns 4026531836  
+  +  537.212 ms  exit                       sh               tid 32467   pidns 4026531836  
+  +  538.464 ms  exit                       sh               tid 32464   pidns 4026531836  
+  +  540.536 ms  exit                       sh               tid 32459   pidns 4026531836  

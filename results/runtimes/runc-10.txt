@@ -1,0 +1,59 @@
+sandbox-trace: runc run sandbox-trace-t10  (exit 0, kernel 7.0.0-38-generic/arm64)
+wall 19.29 ms   explained 100.0%   first exec in new pidns +18.19 ms   events 9746   lost 0
+
+where the wall time went (critical path; sums to wall)
+  blocked                                             5.08 ms   26.4%  #####
+  cpu: syscall                                        4.95 ms   25.7%  #####
+  cpu: user                                           4.65 ms   24.1%  #####
+  run-queue wait                                      3.05 ms   15.8%  ###
+  page fault                                          1.51 ms    7.8%  ##
+  sandbox-trace                                       0.04 ms    0.2%  
+
+top items on the critical path
+  cpu: user                                           4.65 ms   24.1%  #####
+  blocked: write (woken by rcu_preempt)               4.55 ms   23.6%  #####
+  run-queue wait                                      3.05 ms   15.8%  ###
+  page fault: on-cpu                                  1.51 ms    7.8%  ##
+  cpu: syscall: execve                                0.67 ms    3.5%  #
+  cpu: syscall: exit_group                            0.35 ms    1.8%  
+  cpu: syscall: unshare                               0.34 ms    1.7%  
+  cpu: syscall: bpf                                   0.25 ms    1.3%  
+  cpu: syscall: openat2                               0.23 ms    1.2%  
+  cpu: syscall: clone3                                0.22 ms    1.1%  
+  ...                                                 3.48 ms   18.0%  (98 more)
+
+critical path by process
+  runc                                               11.53 ms   59.8%  ############
+  runc:[2:INIT]                                       5.90 ms   30.6%  ######
+  runc:[1:CHILD]                                      0.72 ms    3.8%  #
+  exe                                                 0.36 ms    1.9%  
+  runc:[0:PARENT]                                     0.33 ms    1.7%  
+  true                                                0.32 ms    1.6%  
+  6                                                   0.08 ms    0.4%  
+
+per cgroup (all threads, not only the critical path; bucket 0.48 ms)
+  [launch] /sandbox-trace-3565  pidns [4026531836]  procs 3 threads 14  active +0.02 ms..+19.25 ms
+    critical 11.93 ms  on-cpu 10.05 ms  run-queue 10.59 ms (337 waits, max 1.43 ms)
+    page faults 967 (major 0) 1.53 ms  syscalls 1480 195.64 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 28.4 MiB -> peak 28.4 MiB -> 28.3 MiB (3 samples)
+    top syscalls: futex 112.97 ms x320, read 36.04 ms x38, nanosleep 18.06 ms x92, epoll_pwait 13.48 ms x10, recvfrom 5.47 ms x3
+    cpu |*@@@@@@@@@@=........-.:+  .     :*-:+ +%|  (@ = 1 CPU busy)
+    mem |              @       %         %       |  (@ = 28.4 MiB)
+  [sandbox] (gone before it could be named)  pidns [4026531836 4026532419]  procs 3 threads 8  active +9.83 ms..+18.51 ms
+    critical 7.32 ms  on-cpu 6.95 ms  run-queue 4.69 ms (133 waits, max 1.21 ms)
+    page faults 954 (major 0) 1.10 ms  syscalls 1804 36.29 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current not sampled (cgroup too short-lived or unnamed)
+    top syscalls: futex 24.70 ms x53, nanosleep 5.04 ms x48, read 1.43 ms x25, sched_yield 0.94 ms x1, recvfrom 0.71 ms x4
+    cpu |                    +@#@@@%*..#@#:+%#%- |  (@ = 1 CPU busy)
+
+timeline
+  +    0.374 ms  exec                       runc             tid 3572    pidns 4026531836  /usr/sbin/runc
+  +    3.740 ms  exit                       runc             tid 3585    pidns 4026531836  
+  +    4.334 ms  exec                       6                tid 3588    pidns 4026531836  /proc/self/fd/6
+  +    9.839 ms  cgroup change              6                tid 3588    pidns 4026531836  
+  +   10.448 ms  fork into new pidns        runc:[1:CHILD]   tid 3591    pidns 4026532419  
+  +   10.887 ms  exit                       runc:[1:CHILD]   tid 3590    pidns 4026531836  
+  +   11.128 ms  exit                       runc:[0:PARENT]  tid 3588    pidns 4026531836  
+  +   18.192 ms  exec (first in new pidns)  true             tid 3591    pidns 4026532419  /bin/true
+  +   18.510 ms  exit                       true             tid 3591    pidns 4026532419  
+  +   18.831 ms  exit                       runc             tid 3572    pidns 4026531836  

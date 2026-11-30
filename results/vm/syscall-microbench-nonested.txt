@@ -1,0 +1,9 @@
+per call: ktime 19 ns, pid_tgid 1 ns, cgroup_id 4 ns, jiffies 2 ns
+per call: ktime 21 ns, pid_tgid 1 ns, cgroup_id 5 ns, jiffies 5 ns
+per call: ktime 19 ns, pid_tgid 1 ns, cgroup_id 4 ns, jiffies 2 ns
+untraced 80ms
+all hooks 294ms events 800339 lost 0
+untraced 79ms
+all hooks 256ms events 800347 lost 0
+untraced 81ms
+all hooks 226ms events 800336 lost 0

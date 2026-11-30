@@ -1,0 +1,8 @@
+kernel 7.0.0-38-generic; VM load 0.23 0.21 0.18; 2026-11-30T01:50:51Z
+sleep: wall 215.3 ms, explained 100%; top: blocked: clock_nanosleep (woken by irq) 200.5 ms; run-queue wait 4.1 ms; cpu: user 2 ms
+cpu: wall 254.7 ms, explained 100%; top: cpu: user 252.2 ms; cpu: syscall: execve 0.5 ms; run-queue wait 0.4 ms
+runq: wall 540.6 ms, explained 100%; top: run-queue wait 403.1 ms; cpu: user 128.7 ms; blocked: exit_group (woken by kworker/0:3) 2 ms
+blockio-direct: wall 365.9 ms, explained 100%; top: block I/O wait: read (woken by irq) 127 ms; run-queue wait 117.7 ms; cpu: syscall: read 88.2 ms
+blockio-buffered: wall 173.8 ms, explained 100%; top: cpu: syscall: read 60.6 ms; block I/O wait: read (woken by irq) 31.5 ms; run-queue wait 20.4 ms
+majorfault: wall 909.3 ms, explained 100%; top: page fault: on-cpu 722.5 ms; page fault: blocked on I/O (woken by irq) 88.1 ms; cpu: user 30.6 ms
+dns: wall 101.7 ms, explained 100%; top: DNS wait: epoll_pwait (woken by irq) 58.2 ms; page fault: blocked (woken by kworker/0:0) 16.8 ms; run-queue wait 7.1 ms

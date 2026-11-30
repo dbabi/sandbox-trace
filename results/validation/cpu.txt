@@ -1,0 +1,39 @@
+$ sandbox-trace run -- /bin/sh -c i=0; while [ $i -lt 300000 ]; do i=$((i+1)); done
+sandbox-trace: /bin/sh -c i=0; while [ $i -lt 300000 ]; do i=$((i+1)); done  (exit 0, kernel 7.0.0-38-generic/arm64)
+wall 254.76 ms   explained 100.0%   events 196   lost 0
+
+where the wall time went (critical path; sums to wall)
+  cpu: user                                         252.24 ms   99.0%  ####################
+  cpu: syscall                                        0.99 ms    0.4%  
+  page fault                                          0.68 ms    0.3%  
+  run-queue wait                                      0.40 ms    0.2%  
+  blocked                                             0.34 ms    0.1%  
+  sandbox-trace                                       0.11 ms    0.0%  
+
+top items on the critical path
+  cpu: user                                         252.24 ms   99.0%  ####################
+  cpu: syscall: execve                                0.53 ms    0.2%  
+  run-queue wait                                      0.40 ms    0.2%  
+  page fault: blocked on I/O (woken by irq)           0.35 ms    0.1%  
+  page fault: on-cpu                                  0.34 ms    0.1%  
+  cpu: syscall: exit_group                            0.22 ms    0.1%  
+  blocked: exit_group (woken by kworker/0:0)          0.14 ms    0.1%  
+  blocked: execve (woken by exe)                      0.12 ms    0.0%  
+  ...                                                 0.42 ms    0.2%  (25 more)
+
+critical path by process
+  sh                                                253.72 ms   99.6%  ####################
+  exe                                                 0.93 ms    0.4%  
+
+per cgroup (all threads, not only the critical path; bucket 6.37 ms)
+  [launch] /sandbox-trace-32437  pidns [4026531836]  procs 1 threads 1  active +0.11 ms..+254.66 ms
+    critical 254.66 ms  on-cpu 253.56 ms  run-queue 0.40 ms (9 waits, max 0.09 ms)
+    page faults 65 (major 1) 0.71 ms  syscalls 52 1.88 ms  block I/O 1 req 12.0 KiB 0.40 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 3.5 MiB -> peak 3.5 MiB -> 3.3 MiB (49 samples)
+    top syscalls: execve 1.19 ms x1, exit_group 0.45 ms x1, mmap 0.06 ms x8, mprotect 0.04 ms x5, munmap 0.03 ms x3
+    cpu |#@%@@@@@@@@@%@@@@@@@@@@@@@@@@@@@%@@@@@@%|  (@ = 1 CPU busy)
+    mem |  @%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%|  (@ = 3.5 MiB)
+
+timeline
+  +    1.375 ms  exec                       sh               tid 32444   pidns 4026531836  /bin/sh
+  +  254.663 ms  exit                       sh               tid 32444   pidns 4026531836  

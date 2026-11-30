@@ -1,0 +1,8 @@
+# nestedVirtualization: false (guest kernel at EL1, virtual counter)
+$ dmesg | grep -E "arch_timer|started at"
+[    0.000000] arch_timer: cp15 timer running at 24.00MHz (virt).
+[    0.002720] CPU: All CPU(s) started at EL1
+$ for i in 1 2 3; do bpftrace proto/helpercost.bt; done
+per call: ktime 19 ns, pid_tgid 1 ns, cgroup_id 4 ns, jiffies 2 ns
+per call: ktime 21 ns, pid_tgid 1 ns, cgroup_id 5 ns, jiffies 5 ns
+per call: ktime 19 ns, pid_tgid 1 ns, cgroup_id 4 ns, jiffies 2 ns

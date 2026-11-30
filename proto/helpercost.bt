@@ -1,0 +1,11 @@
+#!/usr/bin/env bpftrace
+// Cost of common BPF helpers on this machine: 100 calls each, timed with
+// one pair of nsecs reads (so the timer read cost is included once).
+BEGIN {
+  $s = nsecs; unroll(100) { $x = nsecs; } $t1 = nsecs - $s;
+  $s = nsecs; unroll(100) { $y = pid; } $t2 = nsecs - $s;
+  $s = nsecs; unroll(100) { $c = cgroup; } $t3 = nsecs - $s;
+  $s = nsecs; unroll(100) { $j = jiffies; } $t4 = nsecs - $s;
+  printf("per call: ktime %d ns, pid_tgid %d ns, cgroup_id %d ns, jiffies %d ns\n", $t1 / 100, $t2 / 100, $t3 / 100, $t4 / 100);
+  exit();
+}

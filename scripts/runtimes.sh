@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Cold-start comparison across OCI runtimes. For each runtime, interleaved:
+# one untraced start and one traced start, RUNS times. Keeps every report
+# and capture, and writes a summary with medians.
+# Run inside the VM as root from the repo root.
+set -euo pipefail
+
+runs=${RUNS:-10}
+repo=$PWD
+bin=$repo/bin/sandbox-trace
+bundle=${BUNDLE:-/var/lib/sandbox-trace/bundles/true}
+out=$repo/results/runtimes
+js=/tmp/sandbox-trace-runtimes # full JSON reports; 'analyze' regenerates them from the captures
+mkdir -p "$out" "$js"
+
+declare -A cmd=(
+  [runc]="runc run"
+  [crun]="crun run"
+  [runsc-systrap]="runsc --network=none --platform=systrap run"
+  [runsc-kvm]="runsc --network=none --platform=kvm run"
+)
+read -ra order <<<"${RUNTIMES:-runc crun runsc-systrap runsc-kvm}"
+
+cd "$bundle"
+declare -A untraced
+[ "${SUMMARY_ONLY:-0}" = 1 ] && [ -f "$out/untraced.txt" ] && while read -r r v; do untraced[$r]=$v; done <"$out/untraced.txt"
+for ((i = 0; i < runs && ${SUMMARY_ONLY:-0} != 1; i++)); do
+  for r in "${order[@]}"; do
+    read -ra c <<<"${cmd[$r]}"
+    s=$(date +%s%N)
+    "${c[@]}" "sandbox-trace-u$i" >/dev/null 2>&1
+    untraced[$r]+="$(( ($(date +%s%N) - s) / 1000 )) "
+    "$bin" run -record "$out/$r-$i.json.gz" -json "$js/$r-$i.json" -- "${c[@]}" "sandbox-trace-t$i" >"$out/$r-$i.txt" 2>&1
+  done
+done
+
+if [ "${SUMMARY_ONLY:-0}" != 1 ]; then
+  for r in "${order[@]}"; do echo "$r ${untraced[$r]}"; done >"$out/untraced.txt"
+fi
+
+median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}'; }
+{
+  echo "cold start of an Alpine /bin/true container; $runs runs per runtime, interleaved"
+  echo "kernel $(uname -r); VM load at end $(cut -d' ' -f1-3 /proc/loadavg); $(date -u +%FT%TZ)"
+  echo "runc $(runc --version | head -1 | awk '{print $3}'), crun $(crun --version | head -1 | awk '{print $3}'), runsc $(runsc --version | head -1 | awk '{print $3}')"
+  echo
+  printf '%-14s %10s %10s %9s %9s %9s %10s\n' runtime untraced traced overhead expl_min expl_med ready
+  for r in "${order[@]}"; do
+    u=$(echo "${untraced[$r]}" | median)
+    t=$(for i in $(seq 0 $((runs - 1))); do jq '.wall_ns/1000|floor' "$js/$r-$i.json"; done | median)
+    emin=$(for i in $(seq 0 $((runs - 1))); do jq '.explained_pct' "$js/$r-$i.json"; done | sort -n | head -1)
+    emed=$(for i in $(seq 0 $((runs - 1))); do jq '.explained_pct' "$js/$r-$i.json"; done | median)
+    rd=$(for i in $(seq 0 $((runs - 1))); do jq '.ready_ns/1000|floor' "$js/$r-$i.json"; done | median)
+    printf '%-14s %8sus %8sus %8sx %8.1f%% %8.1f%% %8sus\n' "$r" "$u" "$t" "$(awk -v a="$t" -v b="$u" 'BEGIN{printf "%.2f", a/b}')" "$emin" "$emed" "$rd"
+  done
+  echo
+  echo "median share of traced wall time by category"
+  for r in "${order[@]}"; do
+    echo "$r:"
+    for i in $(seq 0 $((runs - 1))); do jq -r '.by_kind[] | "\(.name)\t\(.pct)"' "$js/$r-$i.json"; done |
+      awk -F'\t' '{v[$1]=v[$1] " " $2} END {for (k in v) print k "\t" v[k]}' |
+      while IFS=$'\t' read -r k vs; do printf '  %6.1f%%  %s\n' "$(echo "$vs" | median)" "$k"; done | sort -rn
+  done
+} | tee "$out/SUMMARY.txt"

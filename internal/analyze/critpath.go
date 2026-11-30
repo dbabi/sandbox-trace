@@ -175,7 +175,7 @@ func (w *walker) blockedReason(t *thread, iv *interval, s, e uint64) (Kind, stri
 		sc = syscalls.Name(w.arch, int64(x.v))
 	}
 	switch {
-	case spanAt(t.dns, at) != nil:
+	case spanAt(w.m.dns[t.tgid], at) != nil:
 		return KindDNS, sc
 	case spanAt(t.faults, at) != nil:
 		if overlaps(t.bios, s, e) {

@@ -1,0 +1,41 @@
+$ sandbox-trace run -- /usr/bin/bpftrace --version
+bpftrace v0.25.0
+sandbox-trace: /usr/bin/bpftrace --version  (exit 0, kernel 7.0.0-38-generic/arm64)
+wall 909.34 ms   explained 100.0%   events 4619   lost 0
+
+where the wall time went (critical path; sums to wall)
+  page fault                                        810.68 ms   89.2%  ##################
+  cpu: user                                          30.64 ms    3.4%  #
+  run-queue wait                                     28.84 ms    3.2%  #
+  block I/O wait                                     23.47 ms    2.6%  #
+  cpu: syscall                                       12.97 ms    1.4%  
+  blocked                                             2.57 ms    0.3%  
+  sandbox-trace                                       0.17 ms    0.0%  
+
+top items on the critical path
+  page fault: on-cpu                                722.57 ms   79.5%  ################
+  page fault: blocked on I/O (woken by irq)          88.12 ms    9.7%  ##
+  cpu: user                                          30.64 ms    3.4%  #
+  run-queue wait                                     28.84 ms    3.2%  #
+  block I/O wait: openat (woken by irq)              16.44 ms    1.8%  
+  block I/O wait: read (woken by irq)                 6.67 ms    0.7%  
+  cpu: syscall: mprotect                              2.84 ms    0.3%  
+  cpu: syscall: exit_group                            2.30 ms    0.3%  
+  ...                                                10.92 ms    1.2%  (29 more)
+
+critical path by process
+  bpftrace                                          898.20 ms   98.8%  ####################
+  exe                                                10.97 ms    1.2%  
+
+per cgroup (all threads, not only the critical path; bucket 22.73 ms)
+  [launch] /sandbox-trace-32506  pidns [4026531836]  procs 1 threads 1  active +6.26 ms..+909.19 ms
+    critical 909.19 ms  on-cpu 766.17 ms  run-queue 28.84 ms (88 waits, max 11.16 ms)
+    page faults 3428 (major 46) 827.82 ms  syscalls 371 153.72 ms  block I/O 188 req 182.7 MiB 546.24 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 6.4 MiB -> peak 198.7 MiB -> 198.7 MiB (168 samples)
+    top syscalls: execve 113.10 ms x1, openat 21.87 ms x24, read 8.70 ms x22, mprotect 2.84 ms x47, exit_group 2.63 ms x1
+    cpu |*@@@%-+*%-*:=#@@@@@@@@@@@@@@@@%@@##*++##|  (@ = 1 CPU busy)
+    mem |.........:----------==========++++**##%@|  (@ = 198.7 MiB)
+
+timeline
+  +  119.513 ms  exec                       bpftrace         tid 32513   pidns 4026531836  /usr/bin/bpftrace
+  +  909.191 ms  exit                       bpftrace         tid 32513   pidns 4026531836  

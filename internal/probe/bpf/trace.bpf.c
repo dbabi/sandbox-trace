@@ -92,6 +92,20 @@ struct {
 	__type(value, struct bio_start);
 } bio_inflight SEC(".maps");
 
+// Wake the reader only once this much data is pending. Waking it on every
+// record sends an IPI per event, which on a VM with idle vCPUs costs far
+// more than the record itself. The reader drains the rest on Flush.
+#define WAKEUP_BYTES (256 << 10)
+
+static __always_inline void submit(void *e)
+{
+	u64 flags = bpf_ringbuf_query(&events, BPF_RB_AVAIL_DATA) >= WAKEUP_BYTES ?
+			    BPF_RB_FORCE_WAKEUP :
+			    BPF_RB_NO_WAKEUP;
+
+	bpf_ringbuf_submit(e, flags);
+}
+
 static __always_inline bool is_tracked(u32 tid)
 {
 	return bpf_map_lookup_elem(&tracked, &tid) != NULL;
@@ -179,7 +193,7 @@ int BPF_PROG(on_fork, struct task_struct *parent, struct task_struct *child)
 	e->arg = ctid;
 	e->a = pidns_of(child);
 	e->b = BPF_CORE_READ(child, tgid);
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	return 0;
 }
 
@@ -205,7 +219,7 @@ int BPF_PROG(on_exec, struct task_struct *p, pid_t old_pid, struct linux_binprm 
 	e->h.arg = old_pid;
 	e->h.a = pidns_of(p);
 	bpf_probe_read_kernel_str(e->filename, sizeof(e->filename), BPF_CORE_READ(bprm, filename));
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	return 0;
 }
 
@@ -221,7 +235,7 @@ int BPF_PROG(on_exit, struct task_struct *p)
 	if (!e)
 		return 0;
 	e->a = BPF_CORE_READ(p, exit_code);
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	return 0;
 }
 
@@ -242,7 +256,7 @@ int BPF_PROG(on_switch, bool preempt, struct task_struct *prev, struct task_stru
 		e->arg = ntid;
 		e->a = prev_state;
 		e->b = preempt ? 1 : 0;
-		bpf_ringbuf_submit(e, 0);
+		submit(e);
 	}
 	// TASK_DEAD: this is the task's last switch; stop tracking the tid so a
 	// reused tid in an unrelated process is not picked up.
@@ -264,7 +278,7 @@ static __always_inline int wakeup(struct task_struct *p, u64 is_new)
 	e->arg = tid;
 	e->a = is_new;
 	e->b = in_irq_ctx() ? 1 : 0;
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	return 0;
 }
 
@@ -293,7 +307,7 @@ int BPF_PROG(on_sys_enter, struct pt_regs *regs, long id)
 	if (!e)
 		return 0;
 	e->a = id;
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	return 0;
 }
 
@@ -308,7 +322,7 @@ int BPF_PROG(on_sys_exit, struct pt_regs *regs, long ret)
 	if (!e)
 		return 0;
 	e->a = ret;
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	return 0;
 }
 
@@ -344,7 +358,7 @@ int BPF_PROG(on_fault_exit, struct vm_area_struct *vma, unsigned long address, u
 	e->a = s;
 	e->b = ret;
 	e->arg = flags;
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	return 0;
 }
 
@@ -393,7 +407,7 @@ int BPF_PROG(on_bio_done, struct request *rq)
 	e->pid = s->pid;
 	e->arg = s->op;
 	__builtin_memcpy(e->comm, s->comm, sizeof(e->comm));
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	bpf_map_delete_elem(&bio_inflight, &key);
 	return 0;
 }
@@ -424,7 +438,7 @@ static __always_inline int dns_event(struct sock *sk, struct msghdr *msg, u64 di
 		return 0;
 	e->a = dir;
 	e->b = n;
-	bpf_ringbuf_submit(e, 0);
+	submit(e);
 	return 0;
 }
 

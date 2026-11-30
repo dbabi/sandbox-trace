@@ -1,0 +1,40 @@
+$ sandbox-trace run -- /bin/sleep 0.2
+sandbox-trace: /bin/sleep 0.2  (exit 0, kernel 7.0.0-38-generic/arm64)
+wall 215.32 ms   explained 100.0%   events 746   lost 0
+
+where the wall time went (critical path; sums to wall)
+  blocked                                           203.23 ms   94.4%  ###################
+  run-queue wait                                      4.14 ms    1.9%  
+  cpu: syscall                                        2.60 ms    1.2%  
+  cpu: user                                           2.02 ms    0.9%  
+  page fault                                          1.66 ms    0.8%  
+  block I/O wait                                      1.44 ms    0.7%  
+  sandbox-trace                                       0.23 ms    0.1%  
+
+top items on the critical path
+  blocked: clock_nanosleep (woken by irq)           200.54 ms   93.1%  ###################
+  run-queue wait                                      4.14 ms    1.9%  
+  cpu: user                                           2.02 ms    0.9%  
+  page fault: on-cpu                                  1.66 ms    0.8%  
+  block I/O wait: openat (woken by irq)               1.44 ms    0.7%  
+  blocked: ioctl (woken by kworker/0:0)               0.96 ms    0.4%  
+  blocked: execve (woken by exe)                      0.90 ms    0.4%  
+  cpu: syscall: openat                                0.88 ms    0.4%  
+  ...                                                 2.79 ms    1.3%  (30 more)
+
+critical path by process
+  sleep                                             210.84 ms   97.9%  ####################
+  exe                                                 4.25 ms    2.0%  
+
+per cgroup (all threads, not only the critical path; bucket 5.38 ms)
+  [launch] /sandbox-trace-32421  pidns [4026531836]  procs 1 threads 1  active +0.62 ms..+215.10 ms
+    critical 215.10 ms  on-cpu 6.28 ms  run-queue 4.14 ms (11 waits, max 1.22 ms)
+    page faults 417 (major 0) 1.66 ms  syscalls 148 209.87 ms  block I/O 1 req 4.0 KiB 2.20 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 3.8 MiB -> peak 4.1 MiB -> 4.1 MiB (34 samples)
+    top syscalls: clock_nanosleep 200.63 ms x1, openat 3.54 ms x11, execve 3.30 ms x1, ioctl 1.08 ms x1, exit_group 0.72 ms x1
+    cpu |:*:                                    .|  (@ = 1 CPU busy)
+    mem | %@@@@@      @ @@@@%%%%%%%%%%%%%%%%%%%%%|  (@ = 4.1 MiB)
+
+timeline
+  +    4.269 ms  exec                       sleep            tid 32428   pidns 4026531836  /bin/sleep
+  +  215.099 ms  exit                       sleep            tid 32428   pidns 4026531836  

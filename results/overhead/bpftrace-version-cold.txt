@@ -1,0 +1,9 @@
+workload: /usr/bin/bpftrace --version
+runs: 5 per config, interleaved; cold page cache: 1
+host load at end: 0.24 0.13 0.16 1/172 29492
+config                                      median_us  samples_us
+untraced                                        84329  x1.00  476303 84329 57973 50685 103623 
+sched                                           59475  x0.71  86445 59475 55329 50441 78890 
+sched,syscalls                                  64424  x0.76  84289 64424 63417 43240 64535 
+sched,syscalls,faults                           78054  x0.93  141389 78054 64204 71993 94694 
+sched,syscalls,faults,block,dns                 75529  x0.90  80734 71759 69948 83054 75529 

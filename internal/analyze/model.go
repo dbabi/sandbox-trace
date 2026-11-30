@@ -68,6 +68,9 @@ type thread struct {
 // model is the reconstructed per-thread history of a capture.
 type model struct {
 	threads map[uint32]*thread
+	// dns holds, per process, when any of its threads had a DNS query
+	// outstanding. Runtimes like Go send on one thread and wait on another.
+	dns map[uint32][]span
 	execs   []execInfo
 	end     uint64 // last timestamp in the capture or the run's end
 }
@@ -150,7 +153,7 @@ func build(c *capture.Capture) *model {
 	copy(evs, c.Events)
 	sort.SliceStable(evs, func(i, j int) bool { return evs[i].TS < evs[j].TS })
 
-	m := &model{threads: map[uint32]*thread{}}
+	m := &model{threads: map[uint32]*thread{}, dns: map[uint32][]span{}}
 	m.get(c.Meta.RootTid)
 	known := func(tid uint32) *thread { return m.threads[tid] }
 
@@ -297,10 +300,28 @@ func build(c *capture.Capture) *model {
 			t.dns = append(t.dns, span{start: t.dnsOpen, end: m.end})
 			t.dnsOpen = 0
 		}
+		m.dns[t.tgid] = append(m.dns[t.tgid], t.dns...)
 		sort.Slice(t.faults, func(i, j int) bool { return t.faults[i].start < t.faults[j].start })
 		sort.Slice(t.bios, func(i, j int) bool { return t.bios[i].start < t.bios[j].start })
 	}
+	for id, ss := range m.dns {
+		m.dns[id] = merge(ss)
+	}
 	return m
+}
+
+// merge sorts spans and joins overlapping ones.
+func merge(ss []span) []span {
+	sort.Slice(ss, func(i, j int) bool { return ss[i].start < ss[j].start })
+	var out []span
+	for _, x := range ss {
+		if n := len(out); n > 0 && x.start <= out[n-1].end {
+			out[n-1].end = max(out[n-1].end, x.end)
+			continue
+		}
+		out = append(out, x)
+	}
+	return out
 }
 
 // closeSyscall ends an open syscall (normally at its exit; at the next

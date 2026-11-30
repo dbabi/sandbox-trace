@@ -1,0 +1,52 @@
+sandbox-trace: crun run sandbox-trace-t1  (exit 0, kernel 7.0.0-38-generic/arm64)
+wall 7.41 ms   explained 100.0%   first exec in new pidns +6.33 ms   events 2088   lost 0
+
+where the wall time went (critical path; sums to wall)
+  cpu: syscall                                        3.48 ms   47.0%  #########
+  blocked                                             1.49 ms   20.2%  ####
+  cpu: user                                           1.04 ms   14.0%  ###
+  run-queue wait                                      0.85 ms   11.5%  ##
+  page fault                                          0.48 ms    6.5%  #
+  sandbox-trace                                       0.07 ms    0.9%  
+
+top items on the critical path
+  cpu: user                                           1.04 ms   14.0%  ###
+  run-queue wait                                      0.85 ms   11.5%  ##
+  blocked: fchown (woken by kworker/0:2)              0.81 ms   11.0%  ##
+  page fault: on-cpu                                  0.48 ms    6.5%  #
+  cpu: syscall: clone3                                0.39 ms    5.3%  #
+  cpu: syscall: execve                                0.35 ms    4.7%  #
+  cpu: syscall: openat                                0.31 ms    4.2%  #
+  cpu: syscall: exit_group                            0.29 ms    4.0%  #
+  blocked: exit_group (woken by kworker/0:2)          0.25 ms    3.3%  #
+  cpu: syscall: bpf                                   0.23 ms    3.1%  #
+  ...                                                 2.40 ms   32.4%  (76 more)
+
+critical path by process
+  crun                                                6.44 ms   86.9%  #################
+  exe                                                 0.55 ms    7.4%  #
+  true                                                0.35 ms    4.8%  #
+
+per cgroup (all threads, not only the critical path; bucket 0.19 ms)
+  [launch] /sandbox-trace-2195  pidns [4026531836 4026532419]  procs 2 threads 2  active +0.12 ms..+7.36 ms
+    critical 5.12 ms  on-cpu 3.68 ms  run-queue 0.59 ms (20 waits, max 0.11 ms)
+    page faults 263 (major 0) 0.44 ms  syscalls 390 5.75 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.2 MiB -> peak 4.2 MiB -> 4.2 MiB (1 samples)
+    top syscalls: read 2.09 ms x36, fchown 0.63 ms x3, execve 0.42 ms x1, clone3 0.39 ms x1, epoll_pwait 0.39 ms x1
+    cpu |-%#:@@@@=@@@@@@#*:.:.=@=  .      +* :@=.|  (@ = 1 CPU busy)
+    mem |                             @          |  (@ = 4.2 MiB)
+  [sandbox] (gone before it could be named)  pidns [4026532419]  procs 1 threads 1  active +2.91 ms..+6.80 ms
+    critical 2.24 ms  on-cpu 1.68 ms  run-queue 0.32 ms (16 waits, max 0.03 ms)
+    page faults 83 (major 0) 0.11 ms  syscalls 425 3.53 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current not sampled (cgroup too short-lived or unnamed)
+    top syscalls: read 1.43 ms x14, fchown 0.58 ms x3, exit_group 0.38 ms x1, ioctl 0.22 ms x4, mount 0.19 ms x57
+    cpu |               -.+     =@@#*=.::*@#-*   |  (@ = 1 CPU busy)
+
+timeline
+  +    0.566 ms  exec                       crun             tid 2202    pidns 4026531836  /usr/bin/crun
+  +    1.538 ms  exec                       crun             tid 2202    pidns 4026531836  /dev/fd/3
+  +    2.873 ms  fork into new pidns        crun             tid 2207    pidns 4026532419  
+  +    2.934 ms  cgroup change              crun             tid 2207    pidns 4026532419  
+  +    6.326 ms  exec (first in new pidns)  true             tid 2207    pidns 4026532419  /bin/true
+  +    6.799 ms  exit                       true             tid 2207    pidns 4026532419  
+  +    7.358 ms  exit                       crun             tid 2202    pidns 4026531836  

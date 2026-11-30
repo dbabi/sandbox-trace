@@ -31,7 +31,8 @@ const ShimArg = "__sandbox-trace-shim"
 // Options control a run.
 type Options struct {
 	DNSPort     uint16
-	MemInterval time.Duration
+	Hooks       map[string]bool // hook groups to attach; nil = all
+	MemInterval time.Duration // <0 disables memory sampling
 	Stdout      *os.File
 	Stderr      *os.File
 }
@@ -74,10 +75,11 @@ func uname() string {
 
 // Run traces args until the command exits.
 func Run(args []string, opt Options) (*capture.Capture, error) {
+	sampleMem := opt.MemInterval >= 0
 	if opt.MemInterval <= 0 {
 		opt.MemInterval = 5 * time.Millisecond
 	}
-	p, err := probe.Load(opt.DNSPort)
+	p, err := probe.Load(opt.DNSPort, opt.Hooks)
 	if err != nil {
 		return nil, err
 	}
@@ -218,6 +220,9 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 					ids[id] = path
 				}
 				mu.Unlock()
+				if !sampleMem {
+					continue
+				}
 				now := monoNow()
 				for id, path := range ids {
 					if path == "/" || strings.HasSuffix(path, ".slice") {

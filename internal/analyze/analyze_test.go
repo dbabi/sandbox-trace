@@ -273,6 +273,42 @@ func TestDNSWait(t *testing.T) {
 	}
 }
 
+func TestDNSWaitOnOtherThread(t *testing.T) {
+	// Like Go's resolver: thread 101 sends the query, the root waits in
+	// epoll_pwait and is woken by the network irq.
+	b := newTB()
+	b.release(0, 0)
+	b.fork(1, root, 101, root)
+	b.wake(1, root, 101)
+	b.sw(2, root, 101, 0)
+	b.dns(5, 101, event.DNSQuery)
+	b.sw(6, 101, root, 1)
+	b.sysIn(7, root, 22) // epoll_pwait
+	b.sw(8, root, 0, 1)
+	b.wakeIRQ(58, root)
+	b.sw(58, 0, root, 0)
+	b.sysOut(58, root)
+	b.wake(59, root, 101)
+	b.sw(59, root, 101, 0)
+	b.dns(60, 101, event.DNSResponse)
+	b.sw(61, 101, 0, event.TaskDead)
+	b.sw(61, 0, root, 0)
+	b.sw(70, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 70))
+	checkPartition(t, r, 0)
+	if got := detail(r, "DNS wait: epoll_pwait (woken by irq)"); got != 50 {
+		t.Errorf("dns %d; rows %v", got, r.ByDetail)
+	}
+}
+
+func TestMerge(t *testing.T) {
+	got := merge([]span{{10, 20, 0}, {1, 5, 0}, {4, 8, 0}, {20, 25, 0}})
+	want := []span{{1, 8, 0}, {10, 25, 0}}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 func TestWakerBornDuringWaitUsesParent(t *testing.T) {
 	// Root forks A, then blocks; A forks B (after root blocked), B wakes root.
 	// Root's wait before B existed is explained by A, which created B.

@@ -27,10 +27,14 @@ type Probe struct {
 	Missing  map[string]string
 }
 
-// Load loads the program, treating dnsPort as DNS, and attaches every hook.
-// Scheduler and syscall hooks are required; fault, block and DNS hooks are
-// optional and reported in Missing when the kernel lacks them.
-func Load(dnsPort uint16) (*Probe, error) {
+// Groups are the hook groups, in attach order. "sched" is always attached:
+// without it there is no timeline.
+var Groups = []string{"sched", "syscalls", "faults", "block", "dns"}
+
+// Load loads the program, treating dnsPort as DNS, and attaches the hook
+// groups in want (all when want is nil). The sched group is required; the
+// others are reported in Missing when the kernel lacks them.
+func Load(dnsPort uint16, want map[string]bool) (*Probe, error) {
 	if err := rlimit.RemoveMemlock(); err != nil {
 		return nil, fmt.Errorf("memlock: %w", err)
 	}
@@ -56,12 +60,16 @@ func Load(dnsPort uint16) (*Probe, error) {
 		progs    []*ebpf.Program
 	}{
 		{"sched", true, []*ebpf.Program{o.OnFork, o.OnExec, o.OnExit, o.OnSwitch, o.OnWaking, o.OnWakeupNew}},
-		{"syscalls", true, []*ebpf.Program{o.OnSysEnter, o.OnSysExit}},
+		{"syscalls", false, []*ebpf.Program{o.OnSysEnter, o.OnSysExit}},
 		{"faults", false, []*ebpf.Program{o.OnFaultEnter, o.OnFaultExit}},
 		{"block", false, []*ebpf.Program{o.OnBioStart, o.OnBioDone}},
 		{"dns", false, []*ebpf.Program{o.OnUdpSend, o.OnUdp6Send, o.OnUdpRecv, o.OnUdp6Recv}},
 	}
 	for _, g := range groups {
+		if want != nil && !want[g.name] && !g.required {
+			p.Missing[g.name] = "disabled by -hooks"
+			continue
+		}
 		var gl []link.Link
 		var gerr error
 		for _, prog := range g.progs {
