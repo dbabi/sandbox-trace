@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dbabi/sandbox-trace/internal/capture"
 	"github.com/dbabi/sandbox-trace/internal/cgroups"
 	"github.com/dbabi/sandbox-trace/internal/collect"
 	"github.com/dbabi/sandbox-trace/internal/probe"
@@ -65,7 +66,7 @@ func runCmd(args []string) (int, error) {
 		if p == "" {
 			continue
 		}
-		if err := checkWritable(p); err != nil {
+		if err := capture.CheckWritable(p); err != nil {
 			return 0, err
 		}
 	}
@@ -105,21 +106,4 @@ func runCmd(args []string) (int, error) {
 		return 0, err
 	}
 	return c.Meta.ExitCode, nil // 0 if -duration stopped tracing first
-}
-
-// checkWritable reports whether path can be created or replaced. It
-// leaves an existing file as it is, and removes a file it had to create.
-func checkWritable(path string) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err == nil {
-		f.Close()
-		return os.Remove(path)
-	}
-	if !errors.Is(err, os.ErrExist) {
-		return err
-	}
-	if f, err = os.OpenFile(path, os.O_WRONLY, 0); err != nil {
-		return err
-	}
-	return f.Close()
 }

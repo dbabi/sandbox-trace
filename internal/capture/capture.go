@@ -5,6 +5,7 @@ package capture
 import (
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -97,22 +98,62 @@ func (c *Capture) Redact() {
 
 // Create creates path, or empties it if it exists, for a capture, a
 // report or a Perfetto export. They hold the command line or process
-// names, so the file gets mode 0600, also when it existed before. Only a
-// regular file gets its mode changed, so
+// names, so the file gets mode 0600, also when it existed before. The
+// mode changes before the file is emptied, so a chmod that fails leaves
+// the old file as it was. Only a regular file gets its mode changed, so
 // /dev/null or a tty stays as it is.
 func Create(path string) (*os.File, error) {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE, 0o600)
 	if err != nil {
 		return nil, err
 	}
-	if fi, err := f.Stat(); err == nil && !fi.Mode().IsRegular() {
-		return f, nil
+	regular, err := restrict(f)
+	if err == nil && regular {
+		err = f.Truncate(0)
 	}
-	if err := f.Chmod(0o600); err != nil {
+	if err != nil {
 		f.Close()
 		return nil, err
 	}
 	return f, nil
+}
+
+// CheckWritable reports whether Create can write path, so that run can
+// stop before it traces. It removes a file it had to create, and leaves
+// what an existing file holds as it is. It sets the mode as Create would,
+// because the chmod can fail where opening the file works, as on a file
+// that another user owns.
+func CheckWritable(path string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	created := err == nil
+	if errors.Is(err, os.ErrExist) {
+		f, err = os.OpenFile(path, os.O_WRONLY, 0)
+	}
+	if err != nil {
+		return err
+	}
+	_, err = restrict(f)
+	err = errors.Join(err, f.Close())
+	if created {
+		err = errors.Join(err, os.Remove(path))
+	}
+	return err
+}
+
+// chmod is (*os.File).Chmod. A test replaces it with one that fails.
+var chmod = (*os.File).Chmod
+
+// restrict gives f mode 0600 if it is a regular file that group or others
+// can access, and reports whether it is a regular file.
+func restrict(f *os.File) (regular bool, err error) {
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() {
+		return false, err
+	}
+	if fi.Mode().Perm()&0o077 != 0 {
+		err = chmod(f, 0o600)
+	}
+	return true, err
 }
 
 // Save writes c gzip-compressed JSON, with mode 0600 (see Create).

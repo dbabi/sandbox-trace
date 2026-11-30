@@ -127,7 +127,8 @@ func TestFlagErrors(t *testing.T) {
 }
 
 // TestRunRejectsBadOutputPath: run checks its output paths before it
-// loads the probe or starts the command, and leaves existing files alone.
+// loads the probe or starts the command, and leaves what existing files
+// hold alone.
 func TestRunRejectsBadOutputPath(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("as root, a runCmd that passed the checks would trace for real")

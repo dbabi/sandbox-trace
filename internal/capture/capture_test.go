@@ -3,6 +3,7 @@ package capture
 import (
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -74,6 +75,85 @@ func TestSaveMode(t *testing.T) {
 		if err := c.Save(os.DevNull); err != nil {
 			t.Errorf("save to %s: %v", os.DevNull, err)
 		}
+	}
+}
+
+// TestCreateChmodFails: where a file can be opened for writing but its
+// mode cannot be changed, as one that another user owns, CheckWritable
+// fails, so run stops before it traces, and Create fails before it
+// empties the file. A file that group and others cannot read needs no
+// chmod, and neither does a new one.
+func TestCreateChmodFails(t *testing.T) {
+	refused := errors.New("chmod refused")
+	chmod = func(*os.File, os.FileMode) error { return refused }
+	defer func() { chmod = (*os.File).Chmod }()
+	dir := t.TempDir()
+	old := []byte("old bytes\n")
+	open, private := filepath.Join(dir, "open.json"), filepath.Join(dir, "private.json")
+	for p, mode := range map[string]os.FileMode{open: 0o644, private: 0o600} {
+		if err := os.WriteFile(p, old, mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(p, mode); err != nil { // whatever the umask
+			t.Fatal(err)
+		}
+	}
+	if err := CheckWritable(open); !errors.Is(err, refused) {
+		t.Errorf("CheckWritable of a 0644 file: %v, want the chmod error", err)
+	}
+	if f, err := Create(open); !errors.Is(err, refused) {
+		t.Errorf("Create of a 0644 file: %v, want the chmod error", err)
+		f.Close()
+	}
+	if b, err := os.ReadFile(open); err != nil || !bytes.Equal(b, old) {
+		t.Errorf("the 0644 file changed: %q, %v", b, err)
+	}
+	for _, p := range []string{private, filepath.Join(dir, "new.json")} {
+		if err := CheckWritable(p); err != nil {
+			t.Errorf("CheckWritable of %s: %v", filepath.Base(p), err)
+		}
+		f, err := Create(p)
+		if err != nil {
+			t.Errorf("Create of %s: %v", filepath.Base(p), err)
+			continue
+		}
+		f.Close()
+		if b, err := os.ReadFile(p); err != nil || len(b) != 0 {
+			t.Errorf("%s after Create: %q, %v, want it empty", filepath.Base(p), b, err)
+		}
+	}
+}
+
+// TestCheckWritable: the check removes a file it had to create, keeps
+// what an existing file holds while it gives it mode 0600 as Create
+// would, and leaves /dev/null as it is.
+func TestCheckWritable(t *testing.T) {
+	dir := t.TempDir()
+	fresh, old := filepath.Join(dir, "new.json"), filepath.Join(dir, "old.json")
+	oldBytes := []byte("old bytes\n")
+	if err := os.WriteFile(old, oldBytes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(old, 0o644); err != nil { // whatever the umask
+		t.Fatal(err)
+	}
+	for _, p := range []string{fresh, old, os.DevNull} {
+		if err := CheckWritable(p); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+	if _, err := os.Stat(fresh); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the check left %s behind (%v)", filepath.Base(fresh), err)
+	}
+	if b, err := os.ReadFile(old); err != nil || !bytes.Equal(b, oldBytes) {
+		t.Errorf("%s changed: %q, %v", filepath.Base(old), b, err)
+	}
+	fi, err := os.Stat(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fi.Mode().Perm() != 0o600 {
+		t.Errorf("%s: mode %v, want 0600", filepath.Base(old), fi.Mode())
 	}
 }
 
