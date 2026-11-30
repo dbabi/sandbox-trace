@@ -133,7 +133,19 @@ func TestTraceShellPipeline(t *testing.T) {
 			break
 		}
 	}
-	checkSlept(t, analyze.Analyze(c))
+	r := analyze.Analyze(c)
+	checkSlept(t, r)
+	// The tracer runs as collect.test: its release is found by its pid.
+	var release bool
+	for _, row := range r.ByDetail {
+		release = release || row.Name == "sandbox-trace: release"
+		if strings.Contains(row.Name, "(woken by collect.test)") {
+			t.Errorf("row %q: the tracer's wakeup is not the release", row.Name)
+		}
+	}
+	if !release {
+		t.Errorf("no sandbox-trace: release row; rows %v", r.ByDetail)
+	}
 }
 
 // checkSlept checks that a run with one 50 ms sleep is explained and puts

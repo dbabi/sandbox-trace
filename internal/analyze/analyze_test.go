@@ -204,6 +204,53 @@ func TestShimTimeIsTool(t *testing.T) {
 	}
 }
 
+func TestToolWakerByPID(t *testing.T) {
+	// The tracer, pid 4000, runs as sandbox-trace-l; thread 4002 releases
+	// the root.
+	const tracer = 4000
+	b := newTB()
+	b.add(event.Event{TS: 10, Type: event.Wakeup, Tid: 4002, Pid: tracer, Arg: root, Comm: "sandbox-trace-l"})
+	b.sw(10, 0, root, 0)
+	// Another untracked task named sandbox-trace, in another process.
+	b.sysIn(20, root, nrFutex)
+	b.sw(20, root, 0, 1)
+	b.add(event.Event{TS: 40, Type: event.Wakeup, Tid: 5000, Pid: 5000, Arg: root, Comm: toolComm})
+	b.sw(40, 0, root, 0)
+	b.sysOut(40, root)
+	// An irq that interrupted a tracer thread.
+	b.sysIn(50, root, nrClockNs)
+	b.sw(50, root, 0, 1)
+	b.add(event.Event{TS: 70, Type: event.Wakeup, Tid: 4002, Pid: tracer, Arg: root, B: 1, Comm: "sandbox-trace-l"})
+	b.sw(70, 0, root, 0)
+	b.sysOut(70, root)
+	b.sw(80, root, 0, event.TaskDead)
+	c := b.capture(0, 85)
+	c.Meta.ToolPid = tracer
+	r := Analyze(c)
+	checkPartition(t, r, 0)
+	for name, want := range map[string]uint64{
+		"sandbox-trace: release":                  10,
+		"blocked (woken by sandbox-trace-l)":      0,
+		"blocked: futex (woken by sandbox-trace)": 20,
+		"blocked: clock_nanosleep (woken by irq)": 20,
+	} {
+		if got := detail(r, name); got != want {
+			t.Errorf("%s: %d, want %d; rows %v", name, got, want, r.ByDetail)
+		}
+	}
+	// A capture without the tracer's pid matches the tracer by name.
+	c.Meta.ToolPid = 0
+	r = Analyze(c)
+	for name, want := range map[string]uint64{
+		"sandbox-trace: release":             20,
+		"blocked (woken by sandbox-trace-l)": 10,
+	} {
+		if got := detail(r, name); got != want {
+			t.Errorf("no tool pid: %s: %d, want %d; rows %v", name, got, want, r.ByDetail)
+		}
+	}
+}
+
 func TestBlockedOnChildFollowsChild(t *testing.T) {
 	b := newTB()
 	b.release(0, 0)

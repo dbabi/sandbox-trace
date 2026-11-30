@@ -180,6 +180,7 @@ func newCapture(args []string, l *launcher) *capture.Capture {
 			Kernel:       uname(),
 			Command:      args,
 			RootTid:      uint32(l.cmd.Process.Pid),
+			ToolPid:      uint32(os.Getpid()),
 			LaunchCgroup: l.cgIno,
 		},
 		Cgroups: map[uint64]string{l.cgIno: l.cgRel},

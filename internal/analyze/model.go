@@ -152,6 +152,7 @@ type model struct {
 	// The root's first execve, where the shim execs the command: its entry
 	// and its exec event (0 if not seen).
 	execIn, execDone uint64
+	toolPid          uint32 // capture.Meta.ToolPid
 }
 
 type execInfo struct {
@@ -245,7 +246,7 @@ func build(c *capture.Capture) *model {
 	copy(evs, c.Events)
 	sort.SliceStable(evs, func(i, j int) bool { return evs[i].TS < evs[j].TS })
 
-	m := &model{tids: map[uint32]*thread{}}
+	m := &model{tids: map[uint32]*thread{}, toolPid: c.Meta.ToolPid}
 	m.root = m.add(c.Meta.RootTid, c.Meta.RootTid, nil)
 	known := func(tid uint32) *thread { return m.tids[tid] }
 

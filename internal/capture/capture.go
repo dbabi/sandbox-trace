@@ -39,6 +39,10 @@ type Meta struct {
 	// LostRecords says which thread each dropped record was about, and
 	// when. Empty if the probe did not say.
 	LostRecords []LostRecord `json:"lost_records,omitempty"`
+	// ToolPid is the pid of sandbox-trace itself: a wakeup that one of its
+	// threads makes outside irq context is the release. 0 in older
+	// captures, which match the tracer by its task name.
+	ToolPid uint32 `json:"tool_pid,omitempty"`
 }
 
 // LostRecord is one type of record that the kernel dropped for one thread.

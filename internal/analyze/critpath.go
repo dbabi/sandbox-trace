@@ -111,7 +111,7 @@ func (w *walker) attribute(t *thread, from, to uint64, depth int) {
 		case Blocked:
 			if wk := iv.waker; wk != nil && wk != t && depth < maxDepth {
 				w.attribute(wk, s, e, depth+1)
-			} else if iv.wakerComm == toolComm && !iv.wakerIRQ {
+			} else if w.byTool(iv) {
 				w.emit(t, s, e, KindTool, "release", "")
 			} else if t == w.m.root && iv.start >= w.m.execIn && iv.start < w.m.execDone && !iv.wakerIRQ && iv.wakerPid == t.tgid {
 				// The shim's execve waits for the shim's own Go threads,
@@ -139,6 +139,20 @@ func (w *walker) attribute(t *thread, from, to uint64, depth int) {
 	}
 	if cursor < to {
 		w.emit(t, cursor, to, KindUnknown, "", "")
+	}
+}
+
+// byTool reports whether this tool ended the wait: a wakeup from one of
+// its threads, outside irq context (an irq can interrupt a tracer thread).
+// Captures without the tool's pid match it by task name.
+func (w *walker) byTool(iv *interval) bool {
+	switch {
+	case iv.wakerIRQ:
+		return false
+	case w.m.toolPid != 0:
+		return iv.wakerPid == w.m.toolPid
+	default:
+		return iv.wakerComm == toolComm
 	}
 }
 
