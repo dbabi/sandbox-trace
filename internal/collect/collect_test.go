@@ -4,6 +4,7 @@ package collect
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/dbabi/sandbox-trace/internal/analyze"
@@ -97,5 +98,24 @@ func TestHooksSubset(t *testing.T) {
 	}
 	if c.Meta.Missing["syscalls"] == "" {
 		t.Errorf("missing %v, want syscalls listed", c.Meta.Missing)
+	}
+}
+
+// TestTrackedMapFull keeps three children alive at once with room for two
+// tracked tasks: the failed inserts are counted and the report warns.
+func TestTrackedMapFull(t *testing.T) {
+	needRoot(t)
+	c, err := Run([]string{"/bin/sh", "-c", "sleep 0.2 & sleep 0.2 & sleep 0.2 & wait"}, Options{DNSPort: 53, MemInterval: -1, WakeupBytes: 256 << 10, MaxTracked: 2, Stdout: os.Stderr, Stderr: os.Stderr})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("tracked full %d, bio_inflight full %d", c.Meta.TrackedFull, c.Meta.BIOFull)
+	if c.Meta.TrackedFull == 0 {
+		t.Error("no failed insert into tracked counted")
+	}
+	var out strings.Builder
+	analyze.Analyze(c).WriteText(&out, analyze.TextOptions{})
+	if !strings.Contains(out.String(), "warning: tracked map full") {
+		t.Errorf("report has no tracked warning:\n%s", out.String())
 	}
 }

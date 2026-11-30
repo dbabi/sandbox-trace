@@ -38,8 +38,11 @@ type Options struct {
 	NoTrace bool
 	// WakeupBytes is the pending ring-buffer data that wakes the reader.
 	WakeupBytes uint64
-	Stdout      *os.File
-	Stderr      *os.File
+	// MaxTracked sizes the BPF map of tracked tasks (0: 65536). Tests set
+	// it small to fill the map.
+	MaxTracked uint32
+	Stdout     *os.File
+	Stderr     *os.File
 }
 
 // Shim is the body of the launch shim. It never returns on success.
@@ -194,7 +197,7 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	if opt.MemInterval <= 0 {
 		opt.MemInterval = 5 * time.Millisecond
 	}
-	p, err := probe.Load(opt.DNSPort, opt.Hooks, opt.WakeupBytes)
+	p, err := probe.Load(opt.DNSPort, opt.Hooks, opt.WakeupBytes, opt.MaxTracked)
 	if err != nil {
 		return nil, err
 	}
@@ -311,6 +314,9 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	<-samplerDone
 	if n, err := p.Lost(); err == nil {
 		c.Meta.Lost = n
+	}
+	if t, b, err := p.Full(); err == nil {
+		c.Meta.TrackedFull, c.Meta.BIOFull = t, b
 	}
 	// Resolve any cgroups still unnamed (they may already be gone).
 	all := cgroups.Resolve(cgroups.Root)

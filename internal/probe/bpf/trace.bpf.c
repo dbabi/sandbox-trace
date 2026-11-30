@@ -78,6 +78,21 @@ struct {
 	__type(value, u64);
 } lost SEC(".maps");
 
+// Inserts that failed because a map was full, by map. A task left out of
+// tracked is not traced, nor is anything it forks; a request left out of
+// bio_inflight gets no block I/O record.
+enum {
+	FULL_TRACKED = 0,
+	FULL_BIO = 1,
+};
+
+struct {
+	__uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+	__uint(max_entries, 2);
+	__type(key, u32);
+	__type(value, u64);
+} full SEC(".maps");
+
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
 	__uint(max_entries, 65536);
@@ -116,6 +131,14 @@ static __always_inline void count_lost(void)
 {
 	u32 k = 0;
 	u64 *c = bpf_map_lookup_elem(&lost, &k);
+
+	if (c)
+		(*c)++;
+}
+
+static __always_inline void count_full(u32 k)
+{
+	u64 *c = bpf_map_lookup_elem(&full, &k);
 
 	if (c)
 		(*c)++;
@@ -187,7 +210,8 @@ int BPF_PROG(on_fork, struct task_struct *parent, struct task_struct *child)
 
 	if (!is_tracked(ptid))
 		return 0;
-	bpf_map_update_elem(&tracked, &ctid, &one, BPF_ANY);
+	if (bpf_map_update_elem(&tracked, &ctid, &one, BPF_ANY))
+		count_full(FULL_TRACKED);
 	e = reserve(EV_FORK);
 	if (!e)
 		return 0;
@@ -209,7 +233,8 @@ int BPF_PROG(on_exec, struct task_struct *p, pid_t old_pid, struct linux_binprm 
 	if (tid != (u32)old_pid) {
 		u8 one = 1;
 
-		bpf_map_update_elem(&tracked, &tid, &one, BPF_ANY);
+		if (bpf_map_update_elem(&tracked, &tid, &one, BPF_ANY))
+			count_full(FULL_TRACKED);
 	}
 	e = bpf_ringbuf_reserve(&events, sizeof(*e), 0);
 	if (!e) {
@@ -379,7 +404,8 @@ int BPF_PROG(on_bio_start, struct request *rq)
 	s.pid = pt >> 32;
 	s.op = BPF_CORE_READ(rq, cmd_flags) & 0xff;
 	bpf_get_current_comm(s.comm, sizeof(s.comm));
-	bpf_map_update_elem(&bio_inflight, &key, &s, BPF_ANY);
+	if (bpf_map_update_elem(&bio_inflight, &key, &s, BPF_ANY))
+		count_full(FULL_BIO);
 	return 0;
 }
 

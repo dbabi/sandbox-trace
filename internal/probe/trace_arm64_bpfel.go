@@ -32,6 +32,7 @@ const (
 	traceMapBioInflight   = "bio_inflight"
 	traceMapEvents        = "events"
 	traceMapFaultStart    = "fault_start"
+	traceMapFull          = "full"
 	traceMapLost          = "lost"
 	traceMapTracked       = "tracked"
 	traceProgOnBioDone    = "on_bio_done"
@@ -121,6 +122,7 @@ type traceMapSpecs struct {
 	BioInflight *ebpf.MapSpec `ebpf:"bio_inflight"`
 	Events      *ebpf.MapSpec `ebpf:"events"`
 	FaultStart  *ebpf.MapSpec `ebpf:"fault_start"`
+	Full        *ebpf.MapSpec `ebpf:"full"`
 	Lost        *ebpf.MapSpec `ebpf:"lost"`
 	Tracked     *ebpf.MapSpec `ebpf:"tracked"`
 }
@@ -156,6 +158,7 @@ type traceMaps struct {
 	BioInflight *ebpf.Map `ebpf:"bio_inflight"`
 	Events      *ebpf.Map `ebpf:"events"`
 	FaultStart  *ebpf.Map `ebpf:"fault_start"`
+	Full        *ebpf.Map `ebpf:"full"`
 	Lost        *ebpf.Map `ebpf:"lost"`
 	Tracked     *ebpf.Map `ebpf:"tracked"`
 }
@@ -165,6 +168,7 @@ func (m *traceMaps) Close() error {
 		m.BioInflight,
 		m.Events,
 		m.FaultStart,
+		m.Full,
 		m.Lost,
 		m.Tracked,
 	)

@@ -1,6 +1,8 @@
 package analyze
 
 import (
+	"bytes"
+	"encoding/json"
 	"math/rand"
 	"strings"
 	"testing"
@@ -416,6 +418,45 @@ func TestSandboxStatsAndTimeline(t *testing.T) {
 	}
 	if !sawExec {
 		t.Errorf("timeline %+v", r.Timeline)
+	}
+}
+
+// TestMapFullReported checks that failed inserts into the BPF maps show in
+// the text and JSON reports, with a warning, even at explained 100%.
+func TestMapFullReported(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.sw(70, root, 0, event.TaskDead)
+	c := b.capture(0, 70)
+	c.Meta.TrackedFull, c.Meta.BIOFull = 2, 1
+	r := Analyze(c)
+	if r.Explained != 100 {
+		t.Fatalf("explained %.1f%%, want 100", r.Explained)
+	}
+	var out bytes.Buffer
+	r.WriteText(&out, TextOptions{})
+	for _, want := range []string{
+		"lost 0   map full: tracked 2, bio_inflight 1\n",
+		"warning: tracked map full 2 times; those tasks and all they forked were not traced",
+		"warning: bio_inflight map full 1 times; those block requests were not recorded",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("text report lacks %q:\n%s", want, out.String())
+		}
+	}
+	j, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(j, []byte(`"lost_events":0,"tracked_full":2,"bio_inflight_full":1,`)) {
+		t.Errorf("json report lacks the counts: %.200s", j)
+	}
+
+	c.Meta.TrackedFull, c.Meta.BIOFull = 0, 0
+	out.Reset()
+	Analyze(c).WriteText(&out, TextOptions{})
+	if strings.Contains(out.String(), "warning") {
+		t.Errorf("warning without a full map:\n%s", out.String())
 	}
 }
 

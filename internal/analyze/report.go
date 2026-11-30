@@ -83,14 +83,18 @@ type Mark struct {
 
 // Report is the analysis of one run.
 type Report struct {
-	Command  []string          `json:"command"`
-	Kernel   string            `json:"kernel"`
-	Arch     string            `json:"arch"`
-	ExitCode int               `json:"exit_code"`
-	Lost     uint64            `json:"lost_events"`
-	Events   int               `json:"events"`
-	Attached []string          `json:"attached_hooks"`
-	Missing  map[string]string `json:"missing_hooks,omitempty"`
+	Command  []string `json:"command"`
+	Kernel   string   `json:"kernel"`
+	Arch     string   `json:"arch"`
+	ExitCode int      `json:"exit_code"`
+	Lost     uint64   `json:"lost_events"`
+	// Inserts into the tracked and bio_inflight maps that failed because
+	// the map was full (see capture.Meta).
+	TrackedFull uint64            `json:"tracked_full"`
+	BIOFull     uint64            `json:"bio_inflight_full"`
+	Events      int               `json:"events"`
+	Attached    []string          `json:"attached_hooks"`
+	Missing     map[string]string `json:"missing_hooks,omitempty"`
 
 	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning
 	ExplainedNS uint64  `json:"explained_ns"`
@@ -120,15 +124,17 @@ func Analyze(c *capture.Capture) *Report {
 		end = m.end
 	}
 	r := &Report{
-		Command:  c.Meta.Command,
-		Kernel:   c.Meta.Kernel,
-		Arch:     c.Meta.Arch,
-		ExitCode: c.Meta.ExitCode,
-		Lost:     c.Meta.Lost,
-		Events:   len(c.Events),
-		Attached: c.Meta.Attached,
-		Missing:  c.Meta.Missing,
-		WallNS:   end - start,
+		Command:     c.Meta.Command,
+		Kernel:      c.Meta.Kernel,
+		Arch:        c.Meta.Arch,
+		ExitCode:    c.Meta.ExitCode,
+		Lost:        c.Meta.Lost,
+		TrackedFull: c.Meta.TrackedFull,
+		BIOFull:     c.Meta.BIOFull,
+		Events:      len(c.Events),
+		Attached:    c.Meta.Attached,
+		Missing:     c.Meta.Missing,
+		WallNS:      end - start,
 	}
 	r.Critical = criticalPath(m, c.Meta.Arch, c.Meta.RootTid, start, end)
 	r.ByKind, r.ByDetail, r.ByProcess = breakdowns(r.Critical, r.WallNS)

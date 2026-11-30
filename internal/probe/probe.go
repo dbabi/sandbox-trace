@@ -61,8 +61,9 @@ const DefaultWakeupBytes = 256 << 10
 // groups in want (all when want is nil). Only those groups' programs are
 // loaded. The sched group is required; the others are reported in Missing
 // when the kernel lacks them. wakeupBytes is the pending data that wakes
-// the reader (0: every record).
-func Load(dnsPort uint16, want map[string]bool, wakeupBytes uint64) (*Probe, error) {
+// the reader (0: every record). maxTracked, when not 0, replaces the
+// program's 65536 entries of the tracked map (tests use it to fill it).
+func Load(dnsPort uint16, want map[string]bool, wakeupBytes uint64, maxTracked uint32) (*Probe, error) {
 	if err := rlimit.RemoveMemlock(); err != nil {
 		return nil, fmt.Errorf("memlock: %w", err)
 	}
@@ -75,6 +76,9 @@ func Load(dnsPort uint16, want map[string]bool, wakeupBytes uint64) (*Probe, err
 	}
 	if err := spec.Variables["wakeup_bytes"].Set(wakeupBytes); err != nil {
 		return nil, fmt.Errorf("set wakeup_bytes: %w", err)
+	}
+	if maxTracked > 0 {
+		spec.Maps[traceMapTracked].MaxEntries = maxTracked
 	}
 	return load(spec, want)
 }
@@ -173,9 +177,23 @@ func (p *Probe) Flush() error { return p.rd.Flush() }
 
 // Lost returns how many records the kernel dropped because the ring buffer
 // was full.
-func (p *Probe) Lost() (uint64, error) {
+func (p *Probe) Lost() (uint64, error) { return sum(p.maps.Lost, 0) }
+
+// Full returns how many inserts failed because a map was full: into
+// tracked (tasks that were not traced) and into bio_inflight (block
+// requests that got no record).
+func (p *Probe) Full() (tracked, bio uint64, err error) {
+	if tracked, err = sum(p.maps.Full, 0); err != nil {
+		return 0, 0, err
+	}
+	bio, err = sum(p.maps.Full, 1)
+	return tracked, bio, err
+}
+
+// sum adds up the per-CPU values of key k in m.
+func sum(m *ebpf.Map, k uint32) (uint64, error) {
 	var per []uint64
-	if err := p.maps.Lost.Lookup(uint32(0), &per); err != nil {
+	if err := m.Lookup(k, &per); err != nil {
 		return 0, err
 	}
 	var n uint64

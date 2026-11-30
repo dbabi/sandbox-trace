@@ -148,7 +148,11 @@ critical-path segment).
 `wait()` returning) that the critical path assigned to a named cause.
 Anything without data counts as `unknown`: gaps from missed or lost
 events, or an inconsistent state. Since the path tiles the wall time,
-100% only says no data was missing. Whether the causes are *right* is what
+100% only says no gap was seen. A full BPF map loses data without a gap:
+a non-zero `map full` count in the report's first lines means data is
+missing even at `explained 100.0%`. `tracked` counts tasks that were not
+traced (nor anything they forked), `bio_inflight` block requests that got
+no record. Whether the causes are *right* is what
 the ground-truth workloads check
 ([scripts/validate.sh](scripts/validate.sh),
 [results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)):

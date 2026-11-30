@@ -14,18 +14,23 @@ import (
 
 // Meta describes the run.
 type Meta struct {
-	Version  int               `json:"version"`
-	Arch     string            `json:"arch"`   // GOARCH of the traced machine (syscall numbering)
-	Kernel   string            `json:"kernel"` // uname -r
-	Command  []string          `json:"command"`
-	RootTid  uint32            `json:"root_tid"`
-	StartNS  uint64            `json:"start_ns"` // CLOCK_MONOTONIC when the command was released
-	EndNS    uint64            `json:"end_ns"`   // CLOCK_MONOTONIC when wait() returned
-	ExitCode int               `json:"exit_code"`
-	Lost     uint64            `json:"lost"` // records the kernel dropped
-	Attached []string          `json:"attached"`
-	Missing  map[string]string `json:"missing,omitempty"`
-	DNSPort  uint16            `json:"dns_port"`
+	Version  int      `json:"version"`
+	Arch     string   `json:"arch"`   // GOARCH of the traced machine (syscall numbering)
+	Kernel   string   `json:"kernel"` // uname -r
+	Command  []string `json:"command"`
+	RootTid  uint32   `json:"root_tid"`
+	StartNS  uint64   `json:"start_ns"` // CLOCK_MONOTONIC when the command was released
+	EndNS    uint64   `json:"end_ns"`   // CLOCK_MONOTONIC when wait() returned
+	ExitCode int      `json:"exit_code"`
+	Lost     uint64   `json:"lost"` // records the kernel dropped
+	// TrackedFull and BIOFull count inserts that failed because a BPF map
+	// was full: tasks not traced (nor what they forked), and block
+	// requests not recorded.
+	TrackedFull uint64            `json:"tracked_full"`
+	BIOFull     uint64            `json:"bio_inflight_full"`
+	Attached    []string          `json:"attached"`
+	Missing     map[string]string `json:"missing,omitempty"`
+	DNSPort     uint16            `json:"dns_port"`
 	// LaunchCgroup is the cgroup sandbox-trace started the command in; it
 	// holds the runtime's host-side processes.
 	LaunchCgroup uint64 `json:"launch_cgroup"`
