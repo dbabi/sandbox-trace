@@ -2,3 +2,5 @@
 *.log
 internal/probe/bpf/vmlinux.h
 __pycache__/
+/sandbox-trace
+/BRIEF.md
