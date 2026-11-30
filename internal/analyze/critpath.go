@@ -69,20 +69,19 @@ func (w *walker) emit(t *thread, s, e uint64, k Kind, detail, waker string) {
 	w.out = append(w.out, seg)
 }
 
-// attribute explains [from, to) of thread tid: what was the work that tid
+// attribute explains [from, to) of thread t: what was the work that t
 // was doing, or waiting on, during that time. Blocked time is explained by
 // the thread that ended the wait, recursively; time before a thread was
 // born is explained by its parent.
-func (w *walker) attribute(tid uint32, from, to uint64, depth int) {
+func (w *walker) attribute(t *thread, from, to uint64, depth int) {
 	if to <= from {
 		return
 	}
-	t := w.m.threads[tid]
 	if t == nil {
 		w.emit(nil, from, to, KindUnknown, "", "")
 		return
 	}
-	if t.born > from && t.parent != 0 && depth < maxDepth {
+	if t.born > from && t.parent != nil && depth < maxDepth {
 		b := min(t.born, to)
 		w.attribute(t.parent, from, b, depth+1)
 		from = b
@@ -104,8 +103,8 @@ func (w *walker) attribute(tid uint32, from, to uint64, depth int) {
 		case Runnable:
 			w.emit(t, s, e, KindRunq, "", "")
 		case Blocked:
-			if wk := w.m.threads[iv.waker]; wk != nil && iv.waker != tid && depth < maxDepth {
-				w.attribute(iv.waker, s, e, depth+1)
+			if wk := iv.waker; wk != nil && wk != t && depth < maxDepth {
+				w.attribute(wk, s, e, depth+1)
 			} else if iv.wakerComm == toolComm && !iv.wakerIRQ {
 				w.emit(t, s, e, KindTool, "release", "")
 			} else {
@@ -175,7 +174,7 @@ func (w *walker) blockedReason(t *thread, iv *interval, s, e uint64) (Kind, stri
 		sc = syscalls.Name(w.arch, int64(x.v))
 	}
 	switch {
-	case spanAt(w.m.dns[t.tgid], at) != nil:
+	case spanAt(t.proc.dns, at) != nil:
 		return KindDNS, sc
 	case spanAt(t.faults, at) != nil:
 		if overlaps(t.bios, s, e) {
@@ -193,32 +192,32 @@ func (w *walker) blockedReason(t *thread, iv *interval, s, e uint64) (Kind, stri
 
 // criticalPath partitions [start, end) of the run. The root process is
 // followed until its last thread is gone; the rest is this tool reaping it.
-func criticalPath(m *model, arch string, root uint32, start, end uint64) []Segment {
+func criticalPath(m *model, arch string, start, end uint64) []Segment {
 	w := &walker{m: m, arch: arch}
+	lead := m.root
 	rootEnd := end
-	last := root
-	if gone := groupDeath(m, root); gone != 0 && gone < end {
+	last := lead
+	if gone := groupDeath(m, lead.proc); gone != 0 && gone < end {
 		rootEnd = gone
-		last = lastToDie(m, root)
+		last = lastToDie(m, lead.proc)
 	}
-	lead := m.threads[root]
 	leadEnd := rootEnd
-	if lead != nil && lead.dead != 0 && lead.dead < rootEnd {
+	if lead.dead != 0 && lead.dead < rootEnd {
 		leadEnd = lead.dead
 	}
-	w.attribute(root, start, leadEnd, 0)
+	w.attribute(lead, start, leadEnd, 0)
 	// Leader gone but other threads of the process still exiting.
 	w.attribute(last, leadEnd, rootEnd, 0)
 	w.emit(nil, rootEnd, end, KindTool, "reap", "")
 	return w.out
 }
 
-// groupDeath is when the last thread of process tgid died, 0 if one is
+// groupDeath is when the last thread of process p died, 0 if one is
 // still alive at the end of the capture.
-func groupDeath(m *model, tgid uint32) uint64 {
+func groupDeath(m *model, p *process) uint64 {
 	var last uint64
 	for _, t := range m.threads {
-		if t.tgid != tgid {
+		if t.proc != p {
 			continue
 		}
 		if t.dead == 0 {
@@ -229,15 +228,15 @@ func groupDeath(m *model, tgid uint32) uint64 {
 	return last
 }
 
-func lastToDie(m *model, tgid uint32) uint32 {
-	var tid uint32
+func lastToDie(m *model, p *process) *thread {
+	var lt *thread
 	var last uint64
 	for _, t := range m.threads {
-		if t.tgid == tgid && t.dead >= last {
-			tid, last = t.tid, t.dead
+		if t.proc == p && t.dead >= last {
+			lt, last = t, t.dead
 		}
 	}
-	return tid
+	return lt
 }
 
 // isMajor reports whether a fault result says the page came from storage.

@@ -25,9 +25,9 @@ const (
 type interval struct {
 	start, end uint64
 	state      State
-	// For Blocked: who ended the wait. waker 0 means no tracked or
+	// For Blocked: who ended the wait. waker nil means no tracked or
 	// identifiable waker (irq context, lost event, or unknown).
-	waker     uint32
+	waker     *thread
 	wakerIRQ  bool
 	wakerComm string
 	prevState uint64
@@ -45,18 +45,20 @@ type change struct {
 }
 
 type thread struct {
-	tid, tgid, parent uint32
-	born              uint64 // fork time; 0 if it existed before tracing
-	dead              uint64 // final context switch; 0 if alive at the end
-	pidns             uint64
-	iv                []interval
-	sys               []span // v = syscall nr
-	faults            []span // v = vm_fault_t
-	bios              []span // v = bytes
-	dns               []span // query to response
-	dnsQueries        int
-	comms             []change
-	cgs               []change
+	tid, tgid  uint32
+	proc       *process
+	parent     *thread
+	born       uint64 // fork time; 0 if it existed before tracing
+	dead       uint64 // final context switch; 0 if alive at the end
+	pidns      uint64
+	iv         []interval
+	sys        []span // v = syscall nr
+	faults     []span // v = vm_fault_t
+	bios       []span // v = bytes
+	dns        []span // query to response
+	dnsQueries int
+	comms      []change
+	cgs        []change
 
 	cur       State
 	since     uint64
@@ -65,30 +67,43 @@ type thread struct {
 	dnsOpen   uint64
 }
 
+// process is one thread group. A tgid that comes back after its process
+// died gets a new one.
+type process struct {
+	// dns is when any of its threads had a DNS query outstanding.
+	// Runtimes like Go send on one thread and wait on another.
+	dns []span
+}
+
 // model is the reconstructed per-thread history of a capture.
 type model struct {
-	threads map[uint32]*thread
-	// dns holds, per process, when any of its threads had a DNS query
-	// outstanding. Runtimes like Go send on one thread and wait on another.
-	dns   map[uint32][]span
-	execs []execInfo
-	end   uint64 // last timestamp in the capture or the run's end
+	// threads holds every thread, in the order they appeared. A tid that
+	// comes back after its thread died gets a new record.
+	threads []*thread
+	tids    map[uint32]*thread // the current record of each tid
+	root    *thread
+	execs   []execInfo
+	end     uint64 // last timestamp in the capture or the run's end
 }
 
 type execInfo struct {
 	ts       uint64
-	tid      uint32
+	t        *thread
 	filename string
 	pidns    uint64
 	cgid     uint64
 }
 
-func (m *model) get(tid uint32) *thread {
-	t := m.threads[tid]
-	if t == nil {
-		t = &thread{tid: tid, tgid: tid}
-		m.threads[tid] = t
+// add starts a record for tid in process p (a new process if p is nil).
+// It replaces the tid's earlier record: the kernel reuses a tid only after
+// its thread is gone.
+func (m *model) add(tid, tgid uint32, p *process) *thread {
+	if p == nil {
+		p = &process{}
 	}
+	t := &thread{tid: tid, tgid: tgid, proc: p}
+	m.threads = append(m.threads, t)
+	m.tids[tid] = t
 	return t
 }
 
@@ -145,6 +160,15 @@ func (t *thread) close(end uint64, iv interval) {
 	}
 }
 
+// finish closes the thread's last state and open syscall at ts.
+func (t *thread) finish(ts uint64) {
+	switch t.cur {
+	case Running, Runnable, Blocked:
+		t.close(ts, interval{state: t.cur, prevState: t.blockPrev})
+	}
+	t.closeSyscall(ts)
+}
+
 // build replays the events in time order through a per-thread state
 // machine. Only threads that are the root or were forked by a tracked
 // thread get a history; switches and wakeups of other tasks are ignored.
@@ -153,9 +177,9 @@ func build(c *capture.Capture) *model {
 	copy(evs, c.Events)
 	sort.SliceStable(evs, func(i, j int) bool { return evs[i].TS < evs[j].TS })
 
-	m := &model{threads: map[uint32]*thread{}, dns: map[uint32][]span{}}
-	m.get(c.Meta.RootTid)
-	known := func(tid uint32) *thread { return m.threads[tid] }
+	m := &model{tids: map[uint32]*thread{}}
+	m.root = m.add(c.Meta.RootTid, c.Meta.RootTid, nil)
+	known := func(tid uint32) *thread { return m.tids[tid] }
 
 	for _, e := range evs {
 		if e.TS > m.end {
@@ -169,9 +193,18 @@ func build(c *capture.Capture) *model {
 			}
 			p.setComm(e.TS, e.Comm)
 			p.setCg(e.TS, e.Cgid)
-			ch := m.get(e.Arg)
-			ch.tgid = uint32(e.B)
-			ch.parent = e.Tid
+			if old := known(e.Arg); old != nil && old.cur != Dead {
+				// Its final switch was lost: it was gone before its tid
+				// came back.
+				old.finish(e.TS)
+				old.cur, old.dead = Dead, e.TS
+			}
+			var proc *process
+			if uint32(e.B) == p.tgid {
+				proc = p.proc // a new thread of the parent's process
+			}
+			ch := m.add(e.Arg, uint32(e.B), proc)
+			ch.parent = p
 			ch.born = e.TS
 			ch.pidns = e.A
 			ch.setComm(e.TS, e.Comm)
@@ -189,7 +222,7 @@ func build(c *capture.Capture) *model {
 			t.setComm(e.TS, e.Comm)
 			t.setCg(e.TS, e.Cgid)
 			t.pidns = e.A
-			m.execs = append(m.execs, execInfo{ts: e.TS, tid: t.tid, filename: e.Filename, pidns: e.A, cgid: e.Cgid})
+			m.execs = append(m.execs, execInfo{ts: e.TS, t: t, filename: e.Filename, pidns: e.A, cgid: e.Cgid})
 		case event.Exit:
 			if t := known(e.Tid); t != nil {
 				t.setComm(e.TS, e.Comm)
@@ -202,8 +235,9 @@ func build(c *capture.Capture) *model {
 			switch t.cur {
 			case Blocked, Unknown:
 				iv := interval{state: Blocked, wakerComm: e.Comm, wakerIRQ: e.B == 1, prevState: t.blockPrev}
-				if !iv.wakerIRQ {
-					iv.waker = e.Tid
+				// A dead thread's tid may now belong to an untracked task.
+				if wk := known(e.Tid); !iv.wakerIRQ && wk != nil && wk.cur != Dead {
+					iv.waker = wk
 				}
 				if t.cur == Unknown {
 					t.since = 0 // asleep since before tracing started
@@ -291,21 +325,14 @@ func build(c *capture.Capture) *model {
 		m.end = c.Meta.EndNS
 	}
 	for _, t := range m.threads {
-		switch t.cur {
-		case Running, Runnable, Blocked:
-			t.close(m.end, interval{state: t.cur, prevState: t.blockPrev})
-		}
-		t.closeSyscall(m.end)
+		t.finish(m.end)
 		if t.dnsOpen != 0 {
 			t.dns = append(t.dns, span{start: t.dnsOpen, end: m.end})
 			t.dnsOpen = 0
 		}
-		m.dns[t.tgid] = append(m.dns[t.tgid], t.dns...)
+		t.proc.dns = merge(append(t.proc.dns, t.dns...))
 		sort.Slice(t.faults, func(i, j int) bool { return t.faults[i].start < t.faults[j].start })
 		sort.Slice(t.bios, func(i, j int) bool { return t.bios[i].start < t.bios[j].start })
-	}
-	for id, ss := range m.dns {
-		m.dns[id] = merge(ss)
 	}
 	return m
 }

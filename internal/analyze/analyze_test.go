@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io/fs"
 	"math/rand"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -337,6 +338,160 @@ func TestWakerBornDuringWaitUsesParent(t *testing.T) {
 	// history covers [30,50) (runnable 30..31, running 31..50).
 	if per[101] != 20 || per[102] != 20 {
 		t.Errorf("per tid %v, want A=20 B=20", per)
+	}
+}
+
+// TestReusedTid replays tid 101 coming back after its thread died.
+func TestReusedTid(t *testing.T) {
+	const ns = 4026531836
+	// Root forks process 101 and waits for it. 101 runs 20..50, wakes root
+	// at 49 and exits at 50 (its final switch is lost unless dead).
+	first := func(b *tb, dead bool) {
+		b.release(0, 0)
+		b.fork(10, root, 101, 101)
+		b.comm[101] = "child"
+		b.wake(10, root, 101)
+		b.sysIn(20, root, nrWait4)
+		b.sw(20, root, 101, 1)
+		b.exec(20, 101, "/bin/child", ns)
+		b.wake(49, 101, root)
+		if dead {
+			b.sw(50, 101, root, event.TaskDead)
+		} else {
+			b.sw(50, 0, root, 0)
+		}
+		b.sysOut(51, root)
+	}
+	// Root forks process 101 again at 60 and waits for it; root exits at 100.
+	again := func(b *tb) {
+		b.fork(60, root, 101, 101)
+		b.comm[101] = "child"
+		b.wake(60, root, 101)
+		b.sysIn(70, root, nrWait4)
+		b.sw(70, root, 101, 1)
+		b.exec(70, 101, "/bin/child", ns)
+		b.wake(89, 101, root)
+		b.sw(90, 101, root, event.TaskDead)
+		b.sysOut(91, root)
+		b.sw(100, root, 0, event.TaskDead)
+	}
+	type exit struct {
+		ns  uint64
+		tid uint32
+	}
+	cases := []struct {
+		name           string
+		events         func(b *tb)
+		end            uint64
+		perTid         map[uint32]uint64
+		perProc        map[string]uint64
+		reap           uint64
+		exits          []exit
+		threads, procs int
+	}{
+		{
+			name:    "fork again after exit",
+			events:  func(b *tb) { first(b, true); again(b) },
+			end:     105,
+			perTid:  map[uint32]uint64{root: 52, 101: 29 + 19, 0: 5},
+			perProc: map[string]uint64{"runc": 52, "child": 48},
+			reap:    5,
+			exits:   []exit{{50, 101}, {90, 101}, {100, root}},
+			threads: 3, procs: 3,
+		},
+		{
+			// The first 101 is closed when its tid comes back at 60.
+			name:    "first final switch lost",
+			events:  func(b *tb) { first(b, false); again(b) },
+			end:     105,
+			perTid:  map[uint32]uint64{root: 52, 101: 29 + 19, 0: 5},
+			perProc: map[string]uint64{"runc": 52, "child": 48},
+			reap:    5,
+			exits:   []exit{{60, 101}, {90, 101}, {100, root}},
+			threads: 3, procs: 3,
+		},
+		{
+			// The second 101 is a thread of root's process, alive at the
+			// end: root's process has not ended, so nothing is reap.
+			name: "second is a live thread of root",
+			events: func(b *tb) {
+				first(b, true)
+				b.fork(60, root, 101, root)
+				b.wake(60, root, 101)
+				b.sw(65, 0, 101, 0)
+				b.sw(90, root, 0, event.TaskDead)
+			},
+			end:     100,
+			perTid:  map[uint32]uint64{root: 20 + 1 + 40 + 10, 101: 29},
+			perProc: map[string]uint64{"runc": 61, "child": 29},
+			exits:   []exit{{50, 101}, {90, root}},
+			threads: 3, procs: 2,
+		},
+		{
+			// An untracked task that got the dead 101's tid wakes root.
+			name: "untracked waker with a dead tid",
+			events: func(b *tb) {
+				first(b, true)
+				b.sysIn(60, root, nrFutex)
+				b.sw(60, root, 0, 1)
+				b.add(event.Event{TS: 80, Type: event.Wakeup, Tid: 101, Arg: root, Comm: "other"})
+				b.sw(80, 0, root, 0)
+				b.sysOut(80, root)
+				b.sw(90, root, 0, event.TaskDead)
+			},
+			end:     95,
+			perTid:  map[uint32]uint64{root: 20 + 1 + 10 + 20 + 10, 101: 29, 0: 5},
+			perProc: map[string]uint64{"runc": 61, "child": 29},
+			reap:    5,
+			exits:   []exit{{50, 101}, {90, root}},
+			threads: 2, procs: 2,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := newTB()
+			tc.events(b)
+			r := Analyze(b.capture(0, tc.end))
+			checkPartition(t, r, 0)
+			perTid := map[uint32]uint64{}
+			var reap uint64
+			for _, s := range r.Critical {
+				perTid[s.Tid] += s.End - s.Start
+				if s.Kind == KindTool && s.Detail == "reap" {
+					reap += s.End - s.Start
+				}
+			}
+			if !reflect.DeepEqual(perTid, tc.perTid) {
+				t.Errorf("per tid %v, want %v", perTid, tc.perTid)
+			}
+			perProc := map[string]uint64{}
+			for _, row := range r.ByProcess {
+				perProc[row.Name] = row.NS
+			}
+			if !reflect.DeepEqual(perProc, tc.perProc) {
+				t.Errorf("per process %v, want %v", perProc, tc.perProc)
+			}
+			if reap != tc.reap {
+				t.Errorf("reap %d, want %d", reap, tc.reap)
+			}
+			var exits []exit
+			for _, mk := range r.Timeline {
+				if mk.What == "exit" {
+					exits = append(exits, exit{mk.NS, mk.Tid})
+				}
+			}
+			if !reflect.DeepEqual(exits, tc.exits) {
+				t.Errorf("exits %v, want %v", exits, tc.exits)
+			}
+			if sb := r.Sandboxes[0]; len(r.Sandboxes) != 1 || sb.Threads != tc.threads || sb.Procs != tc.procs {
+				t.Errorf("sandboxes %d, threads %d procs %d, want 1, %d, %d", len(r.Sandboxes), sb.Threads, sb.Procs, tc.threads, tc.procs)
+			}
+			if tc.name == "untracked waker with a dead tid" {
+				if got := detail(r, "blocked: futex (woken by other)"); got != 20 {
+					t.Errorf("futex %d; rows %v", got, r.ByDetail)
+				}
+			}
+		})
 	}
 }
 

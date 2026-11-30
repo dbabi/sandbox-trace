@@ -140,7 +140,7 @@ func Analyze(c *capture.Capture) *Report {
 		IRQCheckOff: c.Meta.IRQCheckOff,
 		WallNS:      end - start,
 	}
-	r.Critical = criticalPath(m, c.Meta.Arch, c.Meta.RootTid, start, end)
+	r.Critical = criticalPath(m, c.Meta.Arch, start, end)
 	r.ByKind, r.ByDetail, r.ByProcess = breakdowns(r.Critical, r.WallNS)
 	for _, s := range r.Critical {
 		if s.Kind != KindUnknown {
@@ -204,15 +204,11 @@ func timeline(m *model, c *capture.Capture, start uint64) ([]Mark, uint64) {
 		}
 		return ts - start
 	}
-	rootNS := uint64(0)
-	if t := m.threads[c.Meta.RootTid]; t != nil {
-		rootNS = t.pidns
-	}
+	rootNS := m.root.pidns
 	var marks []Mark
 	var ready uint64
 	for _, x := range m.execs {
-		t := m.threads[x.tid]
-		mk := Mark{NS: rel(x.ts), Tid: x.tid, Comm: t.commAt(x.ts), Cgid: x.cgid, PidNS: x.pidns, What: "exec", Detail: x.filename}
+		mk := Mark{NS: rel(x.ts), Tid: x.t.tid, Comm: x.t.commAt(x.ts), Cgid: x.cgid, PidNS: x.pidns, What: "exec", Detail: x.filename}
 		if rootNS == 0 {
 			rootNS = x.pidns
 		}
@@ -223,8 +219,8 @@ func timeline(m *model, c *capture.Capture, start uint64) ([]Mark, uint64) {
 		marks = append(marks, mk)
 	}
 	for _, t := range m.threads {
-		if t.born != 0 && t.parent != 0 {
-			if p := m.threads[t.parent]; p != nil && p.pidns != 0 && t.pidns != p.pidns {
+		if t.born != 0 && t.parent != nil {
+			if p := t.parent; p.pidns != 0 && t.pidns != p.pidns {
 				marks = append(marks, Mark{NS: rel(t.born), Tid: t.tid, Comm: t.commAt(t.born), Cgid: t.cgAt(t.born), PidNS: t.pidns, What: "fork into new pidns"})
 			}
 		}
@@ -287,15 +283,15 @@ func sandboxes(m *model, c *capture.Capture, r *Report, start, end uint64) []*Sa
 		nr uint64
 	}
 	sc := map[key]*SyscallStat{}
-	threads := map[uint64]map[uint32]bool{}
-	procs := map[uint64]map[uint32]bool{}
+	threads := map[uint64]map[*thread]bool{}
+	procs := map[uint64]map[*process]bool{}
 	pidns := map[uint64]map[uint64]bool{}
 	note := func(cg uint64, t *thread) {
 		if threads[cg] == nil {
-			threads[cg], procs[cg], pidns[cg] = map[uint32]bool{}, map[uint32]bool{}, map[uint64]bool{}
+			threads[cg], procs[cg], pidns[cg] = map[*thread]bool{}, map[*process]bool{}, map[uint64]bool{}
 		}
-		threads[cg][t.tid] = true
-		procs[cg][t.tgid] = true
+		threads[cg][t] = true
+		procs[cg][t.proc] = true
 		if t.pidns != 0 {
 			pidns[cg][t.pidns] = true
 		}
