@@ -1,4 +1,5 @@
-# Unit tests on amd64 and arm64, the root-only BPF integration tests, and lint.
+# Unit tests on amd64 and arm64, analyze on macOS, the root-only BPF
+# integration tests, and lint.
 # Action versions are pinned by commit, as in dbabi/agentbox.
 name: ci
 on:
@@ -67,16 +68,29 @@ jobs:
           { sudo ./probe.test -test.v -test.count=1 && sudo ./collect.test -test.v -test.count=1 && sudo ./cli.test -test.v -test.count=1 -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
           cat integration.log
           if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
+  macos:
+    # Off Linux the CLI builds run_other.go instead of run_linux.go, and
+    # analyze must still replay a recorded capture.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: go run ./cmd/sandbox-trace analyze internal/analyze/testdata/runc-true.json.gz
   # The ruleset requires a check named test; it passes only if every leg passed.
   test:
-    needs: [unit, integration]
+    needs: [unit, integration, macos]
     if: always()
     runs-on: ubuntu-26.04
     steps:
-      - run: test "$UNIT" = success && test "$INTEGRATION" = success
+      - run: test "$UNIT" = success && test "$INTEGRATION" = success && test "$MACOS" = success
         env:
           UNIT: '${{ needs.unit.result }}'
           INTEGRATION: '${{ needs.integration.result }}'
+          MACOS: '${{ needs.macos.result }}'
   lint:
     runs-on: ubuntu-26.04
     steps:

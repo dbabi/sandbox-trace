@@ -155,9 +155,10 @@ Findings from these traces:
    timelines stay per cgroup only: a memory sample has only a cgroup.
 
 `-record file` saves the raw events. `sandbox-trace analyze file`
-re-analyzes them on any OS (`-json` writes the full report, including every
-critical-path segment). `sandbox-trace redact in out` copies a capture with
-every argument of the command after argv[0] replaced by `<redacted>`.
+re-analyzes them on Linux or macOS, the OSes CI checks (`-json` writes the
+full report, including every critical-path segment). `sandbox-trace redact
+in out` copies a capture with every argument of the command after argv[0]
+replaced by `<redacted>`.
 
 ## What "explained" means, and how it was checked
 

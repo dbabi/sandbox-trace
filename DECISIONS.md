@@ -24,7 +24,7 @@ to files under `results/`.
 5. **The kernel side only filters and timestamps; all attribution is in
    Go.** The aggregation logic is unit-tested (synthetic schedules, a
    randomized partition property test, a real recorded capture), and
-   captures can be re-analyzed offline on any OS.
+   captures can be re-analyzed offline on Linux or macOS (CI checks both).
 6. **Critical path by following wakers, not per-thread sums.** The bpftrace
    prototype showed per-thread sums overlap: runc off-CPU 323 ms inside a
    ~40 ms start ([results/proto/coldstart-runc.txt](results/proto/coldstart-runc.txt)).

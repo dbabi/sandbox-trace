@@ -34,8 +34,8 @@ change).
   - `memory.current` per cgroup
 - Critical-path partition of wall time, plus per-cgroup and per-PID-namespace
   sums, per-cgroup timelines and a process-event timeline.
-- `-record` / `analyze`: offline re-analysis on any OS; `-json` writes the
-  full report.
+- `-record` / `analyze`: offline re-analysis on Linux or macOS (CI checks
+  both); `-json` writes the full report.
 - `-perfetto`: thread states and the critical path as Chrome trace JSON
   for ui.perfetto.dev ([results/perfetto/](results/perfetto/)).
 - Ground-truth validation of each category
