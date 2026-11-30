@@ -72,6 +72,9 @@ type thread struct {
 	blockPrev uint64 // sched prev_state of the current Blocked stretch
 	sysOpen   bool
 	sysDoubt  *span // dropped syscall records, until the next syscall record
+	// A waking came while it ran. If its next switch-out is a sleep and no
+	// waking comes before the switch-in, that waking ended the sleep.
+	wokeRunning bool
 }
 
 // process is one thread group. A tgid that comes back after its process
@@ -339,6 +342,12 @@ func build(c *capture.Capture) *model {
 				}
 				t.close(e.TS, iv)
 				t.cur, t.since = Runnable, e.TS
+				t.wokeRunning = false
+			case Running:
+				// try_to_wake_up fires sched_waking before it looks at the
+				// task. A task that was about to sleep is put back on a run
+				// queue once it is off the CPU, with no second waking.
+				t.wokeRunning = true
 			}
 		case event.Switch:
 			if p := known(e.Tid); p != nil && p.cur != Dead {
@@ -358,6 +367,7 @@ func build(c *capture.Capture) *model {
 					p.closeSyscall(e.TS)
 				case e.B == 1 || e.A == 0:
 					p.cur, p.since = Runnable, e.TS
+					p.wokeRunning = false
 				default:
 					p.cur, p.since = Blocked, e.TS
 					p.blockPrev = e.A
@@ -369,7 +379,8 @@ func build(c *capture.Capture) *model {
 					n.close(e.TS, interval{state: Runnable})
 				case Blocked:
 					// Woken without a wakeup record. Unknown if the capture
-					// says one was dropped while it ran or slept.
+					// says one was dropped while it ran or slept; runnable
+					// since the switch-out if a waking came while it ran.
 					iv := interval{state: Blocked, prevState: n.blockPrev}
 					from := n.since
 					if k := len(n.iv); k > 0 {
@@ -377,6 +388,8 @@ func build(c *capture.Capture) *model {
 					}
 					if d := n.wakeLost; d != nil && d.start <= e.TS && from < d.end {
 						iv.state = Unknown
+					} else if n.wokeRunning {
+						iv = interval{state: Runnable}
 					}
 					n.close(e.TS, iv)
 				case Running:
@@ -384,6 +397,7 @@ func build(c *capture.Capture) *model {
 					n.close(e.TS, interval{state: Unknown})
 				}
 				n.cur, n.since = Running, e.TS
+				n.wokeRunning = false
 			}
 		case event.SysEnter:
 			t := known(e.Tid)

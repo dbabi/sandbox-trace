@@ -940,6 +940,53 @@ func TestRunqueueStats(t *testing.T) {
 	}
 }
 
+// TestWakeBeforeSwitchOut: thread 101 wakes the root while the root still
+// runs, just before its sleeping switch-out.
+func TestWakeBeforeSwitchOut(t *testing.T) {
+	for _, second := range []bool{false, true} {
+		b := newTB()
+		b.release(0, 0)
+		b.fork(1, root, 101, root)
+		b.wake(1, root, 101)
+		b.sw(1, 0, 101, 0) // 101 runs on another CPU
+		b.sysIn(10, root, nrFutex)
+		b.wake(11, 101, root)
+		b.sw(12, root, 0, 1)
+		if second {
+			b.wake(20, 101, root) // the waking that ended this sleep
+		}
+		b.sw(30, 0, root, 0)
+		b.sysOut(30, root)
+		b.sw(40, 101, 0, event.TaskDead)
+		b.sw(50, root, 0, event.TaskDead)
+		r := Analyze(b.capture(0, 55))
+		checkPartition(t, r, 0)
+		per := map[uint32]uint64{}
+		for _, s := range r.Critical {
+			per[s.Tid] += s.End - s.Start
+		}
+		sb := r.Sandboxes[0]
+		k := sumKind(r)
+		if !second {
+			// Runnable from the switch-out: the early waking ended the sleep.
+			if k[KindRunq] != 18 || k[KindBlocked] != 0 || per[101] != 0 {
+				t.Errorf("one waking: runq %d blocked %d, 101 on path %d; want 18, 0, 0", k[KindRunq], k[KindBlocked], per[101])
+			}
+			if sb.RunqNS != 18 || sb.RunqWaits != 1 || sb.RunqMax != 18 {
+				t.Errorf("one waking: cgroup runq %d waits %d max %d, want 18 1 18", sb.RunqNS, sb.RunqWaits, sb.RunqMax)
+			}
+			continue
+		}
+		// Blocked until the second waking, which the walk follows.
+		if per[101] != 8 || k[KindRunq] != 10 || k[KindBlocked] != 0 {
+			t.Errorf("two wakings: 101 on path %d, runq %d, blocked %d; want 8, 10, 0", per[101], k[KindRunq], k[KindBlocked])
+		}
+		if sb.RunqNS != 10 || sb.RunqWaits != 1 || sb.RunqMax != 10 {
+			t.Errorf("two wakings: cgroup runq %d waits %d max %d, want 10 1 10", sb.RunqNS, sb.RunqWaits, sb.RunqMax)
+		}
+	}
+}
+
 // TestRandomPartition feeds random but well-formed schedules of several
 // threads and checks the critical path always tiles the wall time.
 func TestRandomPartition(t *testing.T) {
