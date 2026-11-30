@@ -18,14 +18,16 @@ func newTestSampler(lookup func(uint64) (string, bool)) (*sampler, *capture.Capt
 	}, c
 }
 
-// TestSamplerSlowLookup blocks the lookup of a new cgroup for 20 ms: the
-// named cgroup still gets its samples every 5 ms meanwhile.
+// TestSamplerSlowLookup blocks the lookup of a new cgroup for 100 ms: the
+// named cgroup still gets its samples every 5 ms meanwhile. A lookup that
+// blocked the loop would give none. 100 ms, not 20: under go test -race
+// ./... in the 4-vCPU VM the loop once got no tick for 23 ms.
 func TestSamplerSlowLookup(t *testing.T) {
 	var s *sampler
 	var from, to uint64
 	s, c := newTestSampler(func(uint64) (string, bool) {
 		from = s.now()
-		time.Sleep(20 * time.Millisecond)
+		time.Sleep(100 * time.Millisecond)
 		to = s.now()
 		return "/x", true
 	})
@@ -36,7 +38,7 @@ func TestSamplerSlowLookup(t *testing.T) {
 		close(done)
 	}()
 	newCg <- 4
-	time.Sleep(30 * time.Millisecond)
+	time.Sleep(110 * time.Millisecond)
 	close(newCg)
 	<-done
 	n := 0
@@ -49,7 +51,7 @@ func TestSamplerSlowLookup(t *testing.T) {
 		}
 	}
 	if n < 3 {
-		t.Errorf("%d samples of cgroup 1 during the 20 ms lookup, want >= 3; samples %v", n, c.Mem)
+		t.Errorf("%d samples of cgroup 1 during the 100 ms lookup, want >= 3; samples %v", n, c.Mem)
 	}
 	if c.Cgroups[4] != "/x" {
 		t.Errorf("cgroup 4 named %q, want /x", c.Cgroups[4])
