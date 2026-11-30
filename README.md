@@ -313,6 +313,10 @@ Flags:
 - `-notrace`, `-wakeup-bytes 262144`
 - `-top`, `-timeline`
 
+`run` writes the text report to stdout, and the traced command's stdout
+and stderr to stderr. So `run -- cmd > report.txt` saves only the report,
+and `run -- cmd | grep x` filters the report, not the command's output.
+
 `run` exits with:
 
 - the command's exit code, or 128 + the signal number if a signal killed
