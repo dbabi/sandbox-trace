@@ -1,9 +1,10 @@
 workload: /usr/bin/bpftrace --version
-runs: 5 per config, interleaved; cold page cache: 1
-host load at end: 0.24 0.13 0.16 1/172 29492
+runs: 9 per config, interleaved; cold page cache: 1
+host load at end: 0.58 0.29 0.13 1/175 9334
 config                                      median_us  samples_us
-untraced                                        84329  x1.00  476303 84329 57973 50685 103623 
-sched                                           59475  x0.71  86445 59475 55329 50441 78890 
-sched,syscalls                                  64424  x0.76  84289 64424 63417 43240 64535 
-sched,syscalls,faults                           78054  x0.93  141389 78054 64204 71993 94694 
-sched,syscalls,faults,block,dns                 75529  x0.90  80734 71759 69948 83054 75529 
+untraced                                        83415  x1.00  248998 55124 83415 222545 124223 64510 62977 84979 56546 
+sched                                           72698  x0.87  153825 52680 84977 63282 81126 60095 75541 60104 72698 
+sched,syscalls                                  68451  x0.82  66267 59386 119808 81292 61793 80147 76998 68451 58468 
+sched,syscalls,faults                           81474  x0.98  105870 54407 81474 153599 65021 102839 89522 75670 59311 
+sched,syscalls,faults,block,dns                 80382  x0.96  78804 80382 99977 83069 197220 64632 62231 66168 93619 
+sched,syscalls,faults,block,dns+nomem           77823  x0.93  66384 192714 71994 69283 105507 62972 77823 95677 113607 

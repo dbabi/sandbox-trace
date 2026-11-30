@@ -70,9 +70,9 @@ type model struct {
 	threads map[uint32]*thread
 	// dns holds, per process, when any of its threads had a DNS query
 	// outstanding. Runtimes like Go send on one thread and wait on another.
-	dns map[uint32][]span
-	execs   []execInfo
-	end     uint64 // last timestamp in the capture or the run's end
+	dns   map[uint32][]span
+	execs []execInfo
+	end   uint64 // last timestamp in the capture or the run's end
 }
 
 type execInfo struct {

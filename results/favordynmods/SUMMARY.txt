@@ -1,0 +1,12 @@
+runc cold start (Alpine /bin/true), 15 runs per mode, interleaved; kernel 7.0.0-38-generic
+cgroup2 base options: nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
+favordynmods     untraced_med     traced_med  rcu_wait_on_crit_path
+off                   23200us        21474us                  467us
+on                    20845us        24910us                  332us
+
+off untraced_us: 42487 17047 21959 32224 24104 16593 21019 19072 29562 23769 23200 31304 20591 37683 18402 
+off traced_us:   62169 17482 19275 20678 21474 16187 17419 25041 35720 20601 52839 28688 28631 20058 25861 
+off rcu_us:      6326 174 188 192 478 117 104 308 2066 529 1672 467 1472 381 488 
+on untraced_us: 21649 13864 20203 33254 20507 13648 18402 21467 17716 24440 22230 23666 18411 24547 20845 
+on traced_us:   37298 14533 40769 26098 25337 15614 17523 23718 19884 23562 24910 29488 20970 69365 51897 
+on rcu_us:      267 126 302 290 506 174 278 1450 618 332 561 690 192 2127 1504 

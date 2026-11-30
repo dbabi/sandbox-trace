@@ -1,0 +1,17 @@
+#!/usr/bin/env bpftrace
+// Where do runc threads sleep when an RCU kthread is what wakes them?
+// Saves the kernel stack at each runc sleep; counts it when the waker is an
+// rcu_* kthread. Usage: bpftrace proto/rcu-waits.bt -c 'runc run <id>'
+tracepoint:sched:sched_switch
+/strncmp(args.prev_comm, "runc", 4) == 0 && args.prev_state != 0/
+{
+  @sleep_stack[args.prev_pid] = kstack(14);
+  @sleep_ts[args.prev_pid] = nsecs;
+}
+tracepoint:sched:sched_waking
+/strncmp(comm, "rcu_", 4) == 0 && @sleep_ts[args.pid]/
+{
+  @rcu_wait_us[@sleep_stack[args.pid]] = sum((nsecs - @sleep_ts[args.pid]) / 1000);
+  @rcu_wakeups[comm] = count();
+}
+END { clear(@sleep_stack); clear(@sleep_ts); }

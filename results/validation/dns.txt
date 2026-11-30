@@ -1,41 +1,41 @@
 $ sandbox-trace run -dns-port 18141 -- ./bin/dnsstub -addr 127.0.0.1:18141   # stub delay 50ms
-answer in 59.395ms
+answer in 50.929ms
 sandbox-trace: ./bin/dnsstub -addr 127.0.0.1:18141  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 101.78 ms   explained 100.0%   events 1481   lost 0
+wall 61.79 ms   explained 100.0%   events 1369   lost 0
 
 where the wall time went (critical path; sums to wall)
-  DNS wait                                           58.24 ms   57.2%  ###########
-  page fault                                         22.81 ms   22.4%  ####
-  run-queue wait                                      7.18 ms    7.1%  #
-  cpu: syscall                                        5.40 ms    5.3%  #
-  blocked                                             4.73 ms    4.6%  #
-  cpu: user                                           3.38 ms    3.3%  #
-  sandbox-trace                                       0.04 ms    0.0%  
+  DNS wait                                           50.73 ms   82.1%  ################
+  page fault                                          4.45 ms    7.2%  #
+  run-queue wait                                      1.92 ms    3.1%  #
+  blocked                                             1.80 ms    2.9%  #
+  cpu: syscall                                        1.65 ms    2.7%  #
+  cpu: user                                           1.14 ms    1.8%  
+  sandbox-trace                                       0.10 ms    0.2%  
 
 top items on the critical path
-  DNS wait: epoll_pwait (woken by irq)               58.24 ms   57.2%  ###########
-  page fault: blocked (woken by kworker/0:0)         16.86 ms   16.6%  ###
-  run-queue wait                                      7.18 ms    7.1%  #
-  page fault: on-cpu                                  5.95 ms    5.8%  #
-  cpu: user                                           3.38 ms    3.3%  #
-  cpu: syscall: execve                                2.50 ms    2.5%  
-  blocked (woken by kworker/0:0)                      2.08 ms    2.0%  
-  blocked: execve (woken by kworker/0:0)              1.56 ms    1.5%  
-  ...                                                 4.04 ms    4.0%  (42 more)
+  DNS wait: epoll_pwait (woken by irq)               50.73 ms   82.1%  ################
+  page fault: blocked (woken by kworker/0:3)          2.81 ms    4.5%  #
+  run-queue wait                                      1.92 ms    3.1%  #
+  page fault: on-cpu                                  1.64 ms    2.7%  #
+  cpu: user                                           1.14 ms    1.8%  
+  blocked (woken by kworker/0:3)                      0.75 ms    1.2%  
+  cpu: syscall: execve                                0.50 ms    0.8%  
+  blocked: write (woken by kworker/0:3)               0.50 ms    0.8%  
+  ...                                                 1.81 ms    2.9%  (40 more)
 
 critical path by process
-  dnsstub                                            94.14 ms   92.5%  ##################
-  exe                                                 7.60 ms    7.5%  #
+  dnsstub                                            60.35 ms   97.7%  ####################
+  exe                                                 1.34 ms    2.2%  
 
-per cgroup (all threads, not only the critical path; bucket 2.54 ms)
-  [launch] /sandbox-trace-32528  pidns [4026531836]  procs 1 threads 6  active +0.10 ms..+101.75 ms
-    critical 101.75 ms  on-cpu 19.07 ms  run-queue 14.39 ms (97 waits, max 1.70 ms)
-    page faults 373 (major 25) 25.04 ms  syscalls 404 414.47 ms  block I/O 0 req 0 B 0.00 ms  DNS 1 queries 59.38 ms (max 59.38 ms)
-    memory.current 3.2 MiB -> peak 16.4 MiB -> 5.6 MiB (19 samples)
-    top syscalls: futex 322.19 ms x24, epoll_pwait 58.61 ms x2, execve 18.05 ms x1, nanosleep 10.09 ms x36, write 2.22 ms x2
-    cpu |+.+    -+=+-%+@#                      .+|  (@ = 1 CPU busy)
-    mem |  : : : : - * # %%  %% % %  % % %%     @|  (@ = 16.4 MiB)
+per cgroup (all threads, not only the critical path; bucket 1.54 ms)
+  [launch] /sandbox-trace-7306  pidns [4026531836]  procs 1 threads 6  active +0.04 ms..+61.69 ms
+    critical 61.69 ms  on-cpu 5.70 ms  run-queue 3.54 ms (77 waits, max 0.42 ms)
+    page faults 364 (major 25) 5.81 ms  syscalls 384 319.17 ms  block I/O 0 req 0 B 0.00 ms  DNS 1 queries 50.92 ms (max 50.92 ms)
+    memory.current 5.0 MiB -> peak 16.7 MiB -> 16.5 MiB (12 samples)
+    top syscalls: futex 262.20 ms x20, epoll_pwait 50.80 ms x2, nanosleep 2.54 ms x19, execve 1.51 ms x1, write 0.71 ms x2
+    cpu |-=:+@*                                :-|  (@ = 1 CPU busy)
+    mem |   -   @ @   @  @   @  @  @  @   @  @  %|  (@ = 16.7 MiB)
 
 timeline
-  +   18.446 ms  exec                       dnsstub          tid 32535   pidns 4026531836  ./bin/dnsstub
-  +  100.277 ms  exit                       dnsstub          tid 32535   pidns 4026531836  
+  +    1.598 ms  exec                       dnsstub          tid 7313    pidns 4026531836  ./bin/dnsstub
+  +   60.264 ms  exit                       dnsstub          tid 7313    pidns 4026531836  

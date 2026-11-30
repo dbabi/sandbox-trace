@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Cold-start comparison across OCI runtimes. For each runtime, interleaved:
-# one untraced start and one traced start, RUNS times. Keeps every report
+# one untraced start (same launcher, -notrace) and one traced start, RUNS
+# times. Keeps every report
 # and capture, and writes a summary with medians.
 # Run inside the VM as root from the repo root.
 set -euo pipefail
@@ -27,9 +28,8 @@ declare -A untraced
 for ((i = 0; i < runs && ${SUMMARY_ONLY:-0} != 1; i++)); do
   for r in "${order[@]}"; do
     read -ra c <<<"${cmd[$r]}"
-    s=$(date +%s%N)
-    "${c[@]}" "sandbox-trace-u$i" >/dev/null 2>&1
-    untraced[$r]+="$(( ($(date +%s%N) - s) / 1000 )) "
+    "$bin" run -notrace -json "$js/u.json" -- "${c[@]}" "sandbox-trace-u$i" >/dev/null 2>&1
+    untraced[$r]+="$(jq '.wall_ns/1000|floor' "$js/u.json") "
     "$bin" run -record "$out/$r-$i.json.gz" -json "$js/$r-$i.json" -- "${c[@]}" "sandbox-trace-t$i" >"$out/$r-$i.txt" 2>&1
   done
 done

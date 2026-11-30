@@ -3,8 +3,8 @@
 # growing hook sets, interleaved round-robin so host noise hits all configs.
 # Run inside the VM as root from the repo root.
 # Usage: overhead.sh <name> <runs> -- <command...>
-# Untraced wall: fork+exec+wait from bash. Traced wall: the report's wall
-# (release of the command to wait() returning), so BPF load is excluded.
+# Both are the report's wall (release of the command to wait() returning)
+# through the same launcher; "untraced" uses -notrace, so no probe is loaded.
 set -euo pipefail
 
 name=${1:?name}
@@ -25,9 +25,8 @@ for ((i = 0; i < runs; i++)); do
   for c in "${configs[@]}"; do
     prep
     if [ "$c" = untraced ]; then
-      s=$(date +%s%N)
-      "$@" >/dev/null 2>&1
-      ms=$(( ($(date +%s%N) - s) / 1000 ))
+      "$bin" run -notrace -json /tmp/sandbox-trace-oh.json -- "$@" >/dev/null 2>&1
+      ms=$(jq '.wall_ns/1000|floor' /tmp/sandbox-trace-oh.json)
     else
       mem=5ms
       case $c in *+nomem) mem=-1ms ;; esac

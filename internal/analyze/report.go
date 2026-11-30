@@ -89,6 +89,7 @@ type Report struct {
 	ExitCode int               `json:"exit_code"`
 	Lost     uint64            `json:"lost_events"`
 	Events   int               `json:"events"`
+	Attached []string          `json:"attached_hooks"`
 	Missing  map[string]string `json:"missing_hooks,omitempty"`
 
 	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning
@@ -125,6 +126,7 @@ func Analyze(c *capture.Capture) *Report {
 		ExitCode: c.Meta.ExitCode,
 		Lost:     c.Meta.Lost,
 		Events:   len(c.Events),
+		Attached: c.Meta.Attached,
 		Missing:  c.Meta.Missing,
 		WallNS:   end - start,
 	}

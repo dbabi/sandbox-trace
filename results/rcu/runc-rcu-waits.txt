@@ -1,0 +1,157 @@
+### run 1: bpftrace proto/rcu-waits.bt -c "runc run sandbox-trace-rcu1"
+Attached 3 probes
+
+
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        dissolve_on_fput+364
+        __fput+804
+        ____fput+32
+        task_work_run+120
+        do_exit+468
+        do_group_exit+60
+        get_signal+2500
+        arch_do_signal_or_restart+160
+]: 21
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        do_umount+344
+        path_umount+152
+        __arm64_sys_umount+176
+]: 212
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        dissolve_on_fput+364
+        __fput+804
+        fput_close_sync+68
+        __arm64_sys_close+68
+]: 1284
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        de_thread+168
+        begin_new_exec+200
+        load_elf_binary+984
+        exec_binprm+264
+        bprm_execve.part.0+392
+        bprm_execve+72
+        do_execveat_common.isra.0+456
+        __arm64_sys_execve+84
+]: 2830
+@rcu_wakeups[rcu_exp_gp_kthr]: 7
+### run 2: bpftrace proto/rcu-waits.bt -c "runc run sandbox-trace-rcu2"
+Attached 3 probes
+
+
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        do_umount+344
+        path_umount+152
+        __arm64_sys_umount+176
+]: 19
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        dissolve_on_fput+364
+        __fput+804
+        ____fput+32
+        task_work_run+120
+        do_exit+468
+        do_group_exit+60
+        get_signal+2500
+        arch_do_signal_or_restart+160
+]: 28
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        do_nanosleep+116
+        hrtimer_nanosleep+148
+        __arm64_sys_nanosleep+176
+]: 83
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        dissolve_on_fput+364
+        __fput+804
+        fput_close_sync+68
+        __arm64_sys_close+68
+]: 100
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        de_thread+168
+        begin_new_exec+200
+        load_elf_binary+984
+        exec_binprm+264
+        bprm_execve.part.0+392
+        bprm_execve+72
+        do_execveat_common.isra.0+456
+        __arm64_sys_execve+84
+]: 1540
+@rcu_wakeups[rcu_exp_gp_kthr]: 8
+### run 3: bpftrace proto/rcu-waits.bt -c "runc run sandbox-trace-rcu3"
+Attached 3 probes
+
+
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        dissolve_on_fput+364
+        __fput+804
+        ____fput+32
+        task_work_run+120
+        do_exit+468
+        do_group_exit+60
+        get_signal+2500
+        arch_do_signal_or_restart+160
+]: 79
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        do_umount+344
+        path_umount+152
+        __arm64_sys_umount+176
+]: 84
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        synchronize_rcu_expedited+484
+        namespace_unlock+556
+        dissolve_on_fput+364
+        __fput+804
+        fput_close_sync+68
+        __arm64_sys_close+68
+]: 135
+@rcu_wait_us[
+        __schedule+1196
+        schedule+64
+        de_thread+168
+        begin_new_exec+200
+        load_elf_binary+984
+        exec_binprm+264
+        bprm_execve.part.0+392
+        bprm_execve+72
+        do_execveat_common.isra.0+456
+        __arm64_sys_execve+84
+]: 2065
+@rcu_wakeups[rcu_exp_gp_kthr]: 7

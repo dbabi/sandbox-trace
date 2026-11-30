@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Does the cgroup2 "favordynmods" mount option remove the RCU grace-period
+# wait that sandbox-trace shows in runc's cgroup.procs write?
+# Interleaves runs with the option off and on (remount between runs).
+# Run inside the VM as root from the repo root. Restores the option to off.
+set -euo pipefail
+
+runs=${RUNS:-15}
+repo=$PWD
+bin=$repo/bin/sandbox-trace
+out=$repo/results/favordynmods
+bundle=/var/lib/sandbox-trace/bundles/true
+mkdir -p "$out"
+base=$(findmnt -no OPTIONS /sys/fs/cgroup | tr ',' '\n' | grep -v -e '^rw$' -e '^favordynmods$' -e '^seclabel$' | paste -sd, -)
+
+set_mode() { # off|on
+  if [ "$1" = on ]; then
+    mount -o "remount,$base,favordynmods" /sys/fs/cgroup
+  else
+    mount -o "remount,$base" /sys/fs/cgroup
+  fi
+}
+trap 'set_mode off' EXIT
+
+cd "$bundle"
+declare -A untraced traced rcu
+for ((i = 0; i < runs; i++)); do
+  for m in off on; do
+    set_mode "$m"
+    s=$(date +%s%N)
+    runc run "sandbox-trace-f$i" >/dev/null 2>&1
+    untraced[$m]+="$(( ($(date +%s%N) - s) / 1000 )) "
+    "$bin" run -record "$out/$m-$i.json.gz" -json "/tmp/sandbox-trace-fdm.json" -- runc run "sandbox-trace-g$i" >"$out/$m-$i.txt" 2>&1
+    traced[$m]+="$(jq '.wall_ns/1000|floor' /tmp/sandbox-trace-fdm.json) "
+    rcu[$m]+="$(jq '[.by_detail[] | select(.name | test("woken by rcu")) | .ns] | add // 0 | ./1000|floor' /tmp/sandbox-trace-fdm.json) "
+  done
+done
+
+median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}'; }
+{
+  echo "runc cold start (Alpine /bin/true), $runs runs per mode, interleaved; kernel $(uname -r)"
+  echo "cgroup2 base options: $base"
+  printf '%-14s %14s %14s %22s\n' favordynmods untraced_med traced_med rcu_wait_on_crit_path
+  for m in off on; do
+    printf '%-14s %12sus %12sus %20sus\n' "$m" "$(echo "${untraced[$m]}" | median)" "$(echo "${traced[$m]}" | median)" "$(echo "${rcu[$m]}" | median)"
+  done
+  echo
+  for m in off on; do
+    echo "$m untraced_us: ${untraced[$m]}"
+    echo "$m traced_us:   ${traced[$m]}"
+    echo "$m rcu_us:      ${rcu[$m]}"
+  done
+} | tee "$out/SUMMARY.txt"

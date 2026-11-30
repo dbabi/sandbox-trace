@@ -32,9 +32,12 @@ const ShimArg = "__sandbox-trace-shim"
 type Options struct {
 	DNSPort     uint16
 	Hooks       map[string]bool // hook groups to attach; nil = all
-	MemInterval time.Duration // <0 disables memory sampling
-	Stdout      *os.File
-	Stderr      *os.File
+	MemInterval time.Duration   // <0 disables memory sampling
+	// NoTrace runs the command through the same launcher without loading
+	// any probe, to measure the untraced wall time the same way.
+	NoTrace bool
+	Stdout  *os.File
+	Stderr  *os.File
 }
 
 // Shim is the body of the launch shim. It never returns on success.
@@ -73,8 +76,118 @@ func uname() string {
 	return unix.ByteSliceToString(u.Release[:])
 }
 
+// launcher starts the command in its own cgroup through the shim and holds
+// it just before exec until release.
+type launcher struct {
+	cmd     *exec.Cmd
+	cgIno   uint64
+	cgRel   string
+	release *os.File
+	cleanup []func()
+}
+
+func (l *launcher) close() {
+	for i := len(l.cleanup) - 1; i >= 0; i-- {
+		l.cleanup[i]()
+	}
+}
+
+// startLauncher creates the launch cgroup (so the runtime's host-side
+// processes are separated from this tool and the caller's session), starts
+// the shim in it and waits until the shim is blocked waiting for release.
+func startLauncher(args []string, opt Options) (*launcher, error) {
+	l := &launcher{cgRel: fmt.Sprintf("/sandbox-trace-%d", os.Getpid())}
+	dir := filepath.Join(cgroups.Root, l.cgRel)
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return nil, fmt.Errorf("create launch cgroup: %w", err)
+	}
+	l.cleanup = append(l.cleanup, func() { os.Remove(dir) })
+	fail := func(err error) (*launcher, error) {
+		l.close()
+		return nil, err
+	}
+	cgfd, err := unix.Open(dir, unix.O_DIRECTORY|unix.O_RDONLY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return fail(err)
+	}
+	l.cleanup = append(l.cleanup, func() { unix.Close(cgfd) })
+	var st unix.Stat_t
+	if err := unix.Fstat(cgfd, &st); err != nil {
+		return fail(err)
+	}
+	l.cgIno = st.Ino
+	relR, relW, err := os.Pipe()
+	if err != nil {
+		return fail(err)
+	}
+	l.release = relW
+	l.cleanup = append(l.cleanup, func() { relR.Close(); relW.Close() })
+	readyR, readyW, err := os.Pipe()
+	if err != nil {
+		return fail(err)
+	}
+	l.cleanup = append(l.cleanup, func() { readyR.Close(); readyW.Close() })
+	l.cmd = exec.Command("/proc/self/exe", append([]string{ShimArg}, args...)...)
+	l.cmd.Stdin, l.cmd.Stdout, l.cmd.Stderr = os.Stdin, opt.Stdout, opt.Stderr
+	l.cmd.ExtraFiles = []*os.File{relR, readyW}
+	l.cmd.SysProcAttr = &syscall.SysProcAttr{UseCgroupFD: true, CgroupFD: cgfd}
+	if err := l.cmd.Start(); err != nil {
+		return fail(err)
+	}
+	relR.Close()
+	readyW.Close()
+	if _, err := readyR.Read(make([]byte, 1)); err != nil {
+		l.cmd.Wait()
+		return fail(fmt.Errorf("launch shim did not start: %w", err))
+	}
+	return l, nil
+}
+
+// run releases the command and waits for it. It fills StartNS, EndNS and
+// ExitCode.
+func (l *launcher) run(m *capture.Meta) error {
+	m.StartNS = monoNow()
+	if _, err := l.release.Write([]byte{1}); err != nil {
+		l.cmd.Process.Kill()
+	}
+	l.release.Close()
+	werr := l.cmd.Wait()
+	m.EndNS = monoNow()
+	if l.cmd.ProcessState != nil {
+		m.ExitCode = l.cmd.ProcessState.ExitCode()
+	}
+	var ee *exec.ExitError
+	if werr != nil && !errors.As(werr, &ee) {
+		return werr
+	}
+	return nil
+}
+
+func newCapture(args []string, l *launcher) *capture.Capture {
+	return &capture.Capture{
+		Meta: capture.Meta{
+			Version:      capture.Version,
+			Arch:         runtime.GOARCH,
+			Kernel:       uname(),
+			Command:      args,
+			RootTid:      uint32(l.cmd.Process.Pid),
+			LaunchCgroup: l.cgIno,
+		},
+		Cgroups: map[uint64]string{l.cgIno: l.cgRel},
+	}
+}
+
 // Run traces args until the command exits.
 func Run(args []string, opt Options) (*capture.Capture, error) {
+	if opt.NoTrace {
+		l, err := startLauncher(args, opt)
+		if err != nil {
+			return nil, err
+		}
+		defer l.close()
+		c := newCapture(args, l)
+		return c, l.run(&c.Meta)
+	}
 	sampleMem := opt.MemInterval >= 0
 	if opt.MemInterval <= 0 {
 		opt.MemInterval = 5 * time.Millisecond
@@ -84,69 +197,16 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 		return nil, err
 	}
 	defer p.Close()
-
-	// Own cgroup for the command, so the runtime's host-side processes are
-	// separated from this tool and the caller's session.
-	launchRel := fmt.Sprintf("/sandbox-trace-%d", os.Getpid())
-	launchDir := filepath.Join(cgroups.Root, launchRel)
-	if err := os.Mkdir(launchDir, 0o755); err != nil {
-		return nil, fmt.Errorf("create launch cgroup: %w", err)
-	}
-	defer os.Remove(launchDir)
-	cgfd, err := unix.Open(launchDir, unix.O_DIRECTORY|unix.O_RDONLY|unix.O_CLOEXEC, 0)
+	l, err := startLauncher(args, opt)
 	if err != nil {
 		return nil, err
 	}
-	defer unix.Close(cgfd)
-	var st unix.Stat_t
-	if err := unix.Fstat(cgfd, &st); err != nil {
-		return nil, err
-	}
-
-	rd, wr, err := os.Pipe()
-	if err != nil {
-		return nil, err
-	}
-	defer rd.Close()
-	defer wr.Close()
-	cmd := exec.Command("/proc/self/exe", append([]string{ShimArg}, args...)...)
-	cmd.Stdin = os.Stdin
-	cmd.Stdout = opt.Stdout
-	cmd.Stderr = opt.Stderr
-	readyR, readyW, err := os.Pipe()
-	if err != nil {
-		return nil, err
-	}
-	defer readyR.Close()
-	cmd.ExtraFiles = []*os.File{rd, readyW}
-	cmd.SysProcAttr = &syscall.SysProcAttr{UseCgroupFD: true, CgroupFD: cgfd}
-	if err := cmd.Start(); err != nil {
-		return nil, err
-	}
-	rd.Close()
-	readyW.Close()
-	if _, err := readyR.Read(make([]byte, 1)); err != nil {
-		cmd.Wait()
-		return nil, fmt.Errorf("launch shim did not start: %w", err)
-	}
-
-	c := &capture.Capture{
-		Meta: capture.Meta{
-			Version:      capture.Version,
-			Arch:         runtime.GOARCH,
-			Kernel:       uname(),
-			Command:      args,
-			RootTid:      uint32(cmd.Process.Pid),
-			Attached:     p.Attached,
-			Missing:      p.Missing,
-			DNSPort:      opt.DNSPort,
-			LaunchCgroup: st.Ino,
-		},
-		Cgroups: map[uint64]string{st.Ino: launchRel},
-	}
-	if err := p.Track(cmd.Process.Pid); err != nil {
-		cmd.Process.Kill()
-		cmd.Wait()
+	defer l.close()
+	c := newCapture(args, l)
+	c.Meta.Attached, c.Meta.Missing, c.Meta.DNSPort = p.Attached, p.Missing, opt.DNSPort
+	if err := p.Track(l.cmd.Process.Pid); err != nil {
+		l.cmd.Process.Kill()
+		l.cmd.Wait()
 		return nil, err
 	}
 
@@ -238,16 +298,7 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 		}
 	}()
 
-	c.Meta.StartNS = monoNow()
-	if _, err := wr.Write([]byte{1}); err != nil {
-		cmd.Process.Kill()
-	}
-	wr.Close()
-	werr := cmd.Wait()
-	c.Meta.EndNS = monoNow()
-	if cmd.ProcessState != nil {
-		c.Meta.ExitCode = cmd.ProcessState.ExitCode()
-	}
+	werr := l.run(&c.Meta)
 
 	// Every record of the now-dead tree is already in the ring buffer.
 	rerr := p.Flush()
@@ -271,9 +322,5 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	if rerr != nil {
 		return c, rerr
 	}
-	var ee *exec.ExitError
-	if werr != nil && !errors.As(werr, &ee) {
-		return c, werr
-	}
-	return c, nil
+	return c, werr
 }

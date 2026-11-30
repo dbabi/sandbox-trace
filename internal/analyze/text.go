@@ -85,6 +85,10 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		o.Timeline = 40
 	}
 	fmt.Fprintf(w, "sandbox-trace: %s  (exit %d, kernel %s/%s)\n", strings.Join(r.Command, " "), r.ExitCode, r.Kernel, r.Arch)
+	if r.Events == 0 && len(r.Attached) == 0 {
+		fmt.Fprintf(w, "wall %s   (not traced)\n", ms(r.WallNS))
+		return
+	}
 	fmt.Fprintf(w, "wall %s   explained %.1f%%", ms(r.WallNS), r.Explained)
 	if r.ReadyNS > 0 {
 		fmt.Fprintf(w, "   first exec in new pidns +%s", ms(r.ReadyNS))
