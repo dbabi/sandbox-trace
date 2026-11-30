@@ -8,6 +8,7 @@ all: lint test build
 
 build:
 	$(GO) build -o bin/sandbox-trace ./cmd/sandbox-trace
+	$(GO) build -o bin/dnsstub ./tools/dnsstub
 
 vmlinux:
 	bpftool btf dump file /sys/kernel/btf/vmlinux format c > internal/probe/bpf/vmlinux.h

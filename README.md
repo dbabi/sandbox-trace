@@ -303,6 +303,9 @@ cd /var/lib/sandbox-trace/bundles/true
 sudo ~/workplace/sandbox-trace/bin/sandbox-trace run -- runc run demo
 ```
 
+`make build` (part of `make all`) builds `bin/sandbox-trace` and
+`bin/dnsstub`, the loopback DNS stub that `scripts/validate.sh` needs.
+
 The BPF objects are committed. `make generate` rebuilds them, which needs
 clang, bpftool and a BTF kernel.
 
