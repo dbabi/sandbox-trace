@@ -22,8 +22,10 @@ import (
 	"github.com/dbabi/sandbox-trace/internal/probe"
 )
 
-// ShimArg is argv[1] that makes the binary act as the launch shim: wait for
-// one byte on fd 3, then exec argv[2:].
+// ShimArg is argv[1] that makes the binary act as the launch shim: write
+// one byte to fd 4 (ready), wait for one byte on fd 3 (release), then exec
+// argv[2:]. The handshake keeps the shim's own Go runtime start-up out of
+// the traced window.
 const ShimArg = "__sandbox-trace-shim"
 
 // Options control a run.
@@ -39,16 +41,20 @@ func Shim(args []string) error {
 	if len(args) == 0 {
 		return errors.New("shim: no command")
 	}
-	release := os.NewFile(3, "release")
+	release, ready := os.NewFile(3, "release"), os.NewFile(4, "ready")
+	path, err := exec.LookPath(args[0])
+	if err != nil {
+		return err
+	}
+	if _, err := ready.Write([]byte{1}); err != nil {
+		return fmt.Errorf("shim: signal ready: %w", err)
+	}
+	ready.Close()
 	b := make([]byte, 1)
 	if _, err := release.Read(b); err != nil {
 		return fmt.Errorf("shim: wait for release: %w", err)
 	}
 	release.Close()
-	path, err := exec.LookPath(args[0])
-	if err != nil {
-		return err
-	}
 	return syscall.Exec(path, args, os.Environ())
 }
 
@@ -105,12 +111,22 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = opt.Stdout
 	cmd.Stderr = opt.Stderr
-	cmd.ExtraFiles = []*os.File{rd}
+	readyR, readyW, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	defer readyR.Close()
+	cmd.ExtraFiles = []*os.File{rd, readyW}
 	cmd.SysProcAttr = &syscall.SysProcAttr{UseCgroupFD: true, CgroupFD: cgfd}
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
 	rd.Close()
+	readyW.Close()
+	if _, err := readyR.Read(make([]byte, 1)); err != nil {
+		cmd.Wait()
+		return nil, fmt.Errorf("launch shim did not start: %w", err)
+	}
 
 	c := &capture.Capture{
 		Meta: capture.Meta{
@@ -162,7 +178,8 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	samplerDone := make(chan struct{})
 	go func() {
 		defer close(samplerDone)
-		pending := map[uint64]bool{}
+		pending := map[uint64]int{} // id -> failed lookups
+		var lastWalk time.Time
 		t := time.NewTicker(opt.MemInterval)
 		defer t.Stop()
 		for {
@@ -174,16 +191,23 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 				_, ok := c.Cgroups[id]
 				mu.Unlock()
 				if !ok {
-					pending[id] = true
+					pending[id] = 0
 				}
 			case <-t.C:
-				if len(pending) > 0 {
+				// Walking cgroupfs costs CPU the traced command could use:
+				// at most every 20ms, and give up on ids that never appear.
+				if len(pending) > 0 && time.Since(lastWalk) >= 20*time.Millisecond {
+					lastWalk = time.Now()
 					all := cgroups.Resolve(cgroups.Root)
 					mu.Lock()
-					for id := range pending {
+					for id, n := range pending {
 						if path, ok := all[id]; ok {
 							c.Cgroups[id] = path
 							delete(pending, id)
+						} else if n >= 25 {
+							delete(pending, id)
+						} else {
+							pending[id] = n + 1
 						}
 					}
 					mu.Unlock()

@@ -212,8 +212,13 @@ func build(c *capture.Capture) *model {
 			if p := known(e.Tid); p != nil && p.cur != Dead {
 				p.setComm(e.TS, e.Comm)
 				p.setCg(e.TS, e.Cgid)
-				if p.cur == Running {
+				switch p.cur {
+				case Running:
 					p.close(e.TS, interval{state: Running})
+				case Runnable, Blocked:
+					// Missed the switch-in: running for part of it, but
+					// not known which part.
+					p.close(e.TS, interval{state: Unknown})
 				}
 				switch {
 				case e.A&event.TaskDead != 0:
@@ -233,6 +238,9 @@ func build(c *capture.Capture) *model {
 				case Blocked:
 					// Woken without a wakeup record (lost or not traced).
 					n.close(e.TS, interval{state: Blocked, prevState: n.blockPrev})
+				case Running:
+					// Missed the switch-out: state since then is unknown.
+					n.close(e.TS, interval{state: Unknown})
 				}
 				n.cur, n.since = Running, e.TS
 			}

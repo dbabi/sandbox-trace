@@ -1,0 +1,484 @@
+package analyze
+
+import (
+	"math/rand"
+	"strings"
+	"testing"
+
+	"github.com/dbabi/sandbox-trace/internal/capture"
+	"github.com/dbabi/sandbox-trace/internal/event"
+)
+
+// arm64 syscall numbers used below.
+const (
+	nrRead     = 63
+	nrFutex    = 98
+	nrClockNs  = 115
+	nrRecvfrom = 207
+	nrWait4    = 260
+)
+
+const (
+	root  = 100
+	cgA   = 7 // launch cgroup
+	cgB   = 8 // container cgroup
+	tool  = 1 // this tool's pid (untracked)
+	kwork = 2 // an untracked kernel thread
+)
+
+// tb builds a synthetic capture. Times are in ns from 0.
+type tb struct {
+	evs  []event.Event
+	comm map[uint32]string
+	cg   map[uint32]uint64
+}
+
+func newTB() *tb {
+	return &tb{comm: map[uint32]string{root: "runc", tool: toolComm, kwork: "kworker/0:1"}, cg: map[uint32]uint64{root: cgA}}
+}
+
+func (b *tb) add(e event.Event) {
+	if e.Comm == "" {
+		e.Comm = b.comm[e.Tid]
+	}
+	if e.Cgid == 0 {
+		e.Cgid = b.cg[e.Tid]
+	}
+	b.evs = append(b.evs, e)
+}
+
+func (b *tb) wake(ts uint64, waker, wakee uint32) {
+	b.add(event.Event{TS: ts, Type: event.Wakeup, Tid: waker, Arg: wakee})
+}
+func (b *tb) wakeIRQ(ts uint64, wakee uint32) {
+	b.add(event.Event{TS: ts, Type: event.Wakeup, Tid: 0, Arg: wakee, B: 1, Comm: "swapper/1"})
+}
+func (b *tb) sw(ts uint64, prev, next uint32, state uint64) {
+	b.add(event.Event{TS: ts, Type: event.Switch, Tid: prev, Arg: next, A: state})
+}
+func (b *tb) fork(ts uint64, parent, child, tgid uint32) {
+	b.comm[child] = b.comm[parent]
+	b.cg[child] = b.cg[parent]
+	b.add(event.Event{TS: ts, Type: event.Fork, Tid: parent, Arg: child, B: uint64(tgid), A: 4026531836})
+}
+func (b *tb) sysIn(ts uint64, tid uint32, nr uint64) {
+	b.add(event.Event{TS: ts, Type: event.SysEnter, Tid: tid, A: nr})
+}
+func (b *tb) sysOut(ts uint64, tid uint32) {
+	b.add(event.Event{TS: ts, Type: event.SysExit, Tid: tid})
+}
+func (b *tb) fault(s, e uint64, tid uint32, ret uint64) {
+	b.add(event.Event{TS: e, Type: event.Fault, Tid: tid, A: s, B: ret})
+}
+func (b *tb) bio(s, e uint64, tid uint32, n uint64) {
+	b.add(event.Event{TS: e, Type: event.BIO, Tid: tid, A: s, B: n})
+}
+func (b *tb) dns(ts uint64, tid uint32, dir uint64) {
+	b.add(event.Event{TS: ts, Type: event.DNS, Tid: tid, A: dir})
+}
+func (b *tb) exec(ts uint64, tid uint32, file string, pidns uint64) {
+	b.add(event.Event{TS: ts, Type: event.Exec, Tid: tid, Arg: tid, A: pidns, Filename: file})
+}
+
+// release wakes the root at ts and runs it from ts+run.
+func (b *tb) release(ts, run uint64) {
+	b.wake(ts, tool, root)
+	b.sw(ts+run, 0, root, 0)
+}
+
+func (b *tb) capture(start, end uint64) *capture.Capture {
+	return &capture.Capture{
+		Meta:    capture.Meta{Version: capture.Version, Arch: "arm64", RootTid: root, StartNS: start, EndNS: end, LaunchCgroup: cgA, Command: []string{"runc", "run", "x"}},
+		Cgroups: map[uint64]string{cgA: "/sandbox-trace-1", cgB: "/x"},
+		Events:  b.evs,
+	}
+}
+
+func sumKind(r *Report) map[Kind]uint64 {
+	m := map[Kind]uint64{}
+	for _, s := range r.Critical {
+		m[s.Kind] += s.End - s.Start
+	}
+	return m
+}
+
+func detail(r *Report, name string) uint64 {
+	for _, row := range r.ByDetail {
+		if row.Name == name {
+			return row.NS
+		}
+	}
+	return 0
+}
+
+// checkPartition asserts the critical path tiles [0, wall) exactly.
+func checkPartition(t *testing.T, r *Report, start uint64) {
+	t.Helper()
+	cur := start
+	for i, s := range r.Critical {
+		if s.Start != cur || s.End <= s.Start {
+			t.Fatalf("segment %d %+v does not continue at %d", i, s, cur)
+		}
+		cur = s.End
+	}
+	if cur-start != r.WallNS {
+		t.Fatalf("critical path covers %d ns, wall is %d", cur-start, r.WallNS)
+	}
+}
+
+func TestSingleThread(t *testing.T) {
+	b := newTB()
+	b.release(10, 2)          // blocked until 10 (tool), runnable 10..12
+	b.sysIn(20, root, nrRead) // user 12..20
+	b.sysOut(30, root)        // syscall 20..30
+	b.sw(100, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 105))
+	checkPartition(t, r, 0)
+	k := sumKind(r)
+	want := map[Kind]uint64{KindTool: 10 + 5, KindRunq: 2, KindUser: 8 + 70, KindSyscall: 10}
+	for kind, ns := range want {
+		if k[kind] != ns {
+			t.Errorf("%s: got %d, want %d (all: %v)", kind, k[kind], ns, k)
+		}
+	}
+	if r.Explained != 100 {
+		t.Errorf("explained %.1f, want 100", r.Explained)
+	}
+	if got := detail(r, "cpu: syscall: read"); got != 10 {
+		t.Errorf("read: %d", got)
+	}
+}
+
+func TestBlockedOnChildFollowsChild(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.fork(20, root, 101, 101)
+	b.wake(21, root, 101) // wake_up_new_task
+	b.sysIn(30, root, nrWait4)
+	b.sw(30, root, 0, 1) // root sleeps in wait4
+	b.sw(40, 0, 101, 0)  // child runnable 21..40, runs 40..
+	b.wake(79, 101, root)
+	b.sw(80, 101, 0, event.TaskDead)
+	b.sw(85, 0, root, 0)
+	b.sysOut(86, root)
+	b.sw(90, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 90))
+	checkPartition(t, r, 0)
+	// Root's wait [30,79) is explained by the child: runnable 30..40
+	// (it was waiting for a CPU since 21), then running 40..79.
+	k := sumKind(r)
+	if k[KindRunq] != 10+6 { // child 30..40 + root 79..85
+		t.Errorf("runq %d, want 16 (%v)", k[KindRunq], k)
+	}
+	if k[KindBlocked] != 0 {
+		t.Errorf("blocked %d, want 0: the wait is fully explained by the child", k[KindBlocked])
+	}
+	var childNS uint64
+	for _, s := range r.Critical {
+		if s.Tid == 101 {
+			childNS += s.End - s.Start
+		}
+	}
+	if childNS != 79-30 {
+		t.Errorf("child on critical path %d ns, want %d", childNS, 79-30)
+	}
+}
+
+func TestBlockedWokenByIRQ(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.sysIn(10, root, nrClockNs)
+	b.sw(10, root, 0, 1)
+	b.wakeIRQ(60, root)
+	b.sw(61, 0, root, 0)
+	b.sysOut(61, root)
+	b.sw(70, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 70))
+	checkPartition(t, r, 0)
+	if got := detail(r, "blocked: clock_nanosleep (woken by irq)"); got != 50 {
+		t.Errorf("nanosleep blocked %d, want 50; rows %v", got, r.ByDetail)
+	}
+}
+
+func TestUntrackedWakerNamed(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.sysIn(10, root, nrFutex)
+	b.sw(10, root, 0, 1)
+	b.wake(40, kwork, root)
+	b.sw(40, 0, root, 0)
+	b.sysOut(40, root)
+	b.sw(50, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 50))
+	if got := detail(r, "blocked: futex (woken by kworker/0:1)"); got != 30 {
+		t.Errorf("got %d; rows %v", got, r.ByDetail)
+	}
+}
+
+func TestFaultAndIO(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	// Major fault 10..50 with a read request 12..48; blocked 12..48.
+	b.sw(12, root, 0, 2)
+	b.bio(12, 48, root, 4096)
+	b.wakeIRQ(48, root)
+	b.sw(48, 0, root, 0)
+	b.fault(10, 50, root, event.VMFaultMajor)
+	// read() blocked on its own block request 60..90.
+	b.sysIn(55, root, nrRead)
+	b.sw(60, root, 0, 2)
+	b.bio(60, 90, root, 8192)
+	b.wakeIRQ(90, root)
+	b.sw(90, 0, root, 0)
+	b.sysOut(95, root)
+	b.sw(100, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 100))
+	checkPartition(t, r, 0)
+	if got := detail(r, "page fault: blocked on I/O (woken by irq)"); got != 36 {
+		t.Errorf("fault I/O %d; rows %v", got, r.ByDetail)
+	}
+	if got := detail(r, "page fault: on-cpu"); got != 2+2 {
+		t.Errorf("fault on-cpu %d", got)
+	}
+	if got := detail(r, "block I/O wait: read (woken by irq)"); got != 30 {
+		t.Errorf("read I/O %d; rows %v", got, r.ByDetail)
+	}
+	sb := r.Sandboxes[0]
+	if sb.Faults != 1 || sb.Major != 1 || sb.FaultNS != 40 {
+		t.Errorf("faults %+v", sb)
+	}
+	if sb.BIOs != 2 || sb.BIOBytes != 12288 || sb.BIONS != 36+30 {
+		t.Errorf("bios %d %d %d", sb.BIOs, sb.BIOBytes, sb.BIONS)
+	}
+}
+
+func TestDNSWait(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.dns(10, root, event.DNSQuery)
+	b.sysIn(11, root, nrRecvfrom)
+	b.sw(12, root, 0, 1)
+	b.wakeIRQ(40, root)
+	b.sw(41, 0, root, 0)
+	b.dns(42, root, event.DNSResponse)
+	b.sysOut(42, root)
+	b.sw(50, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 50))
+	if got := detail(r, "DNS wait: recvfrom (woken by irq)"); got != 28 {
+		t.Errorf("dns %d; rows %v", got, r.ByDetail)
+	}
+	sb := r.Sandboxes[0]
+	if sb.DNSQueries != 1 || sb.DNSNS != 32 || sb.DNSMax != 32 {
+		t.Errorf("dns stats %d %d %d", sb.DNSQueries, sb.DNSNS, sb.DNSMax)
+	}
+}
+
+func TestWakerBornDuringWaitUsesParent(t *testing.T) {
+	// Root forks A, then blocks; A forks B (after root blocked), B wakes root.
+	// Root's wait before B existed is explained by A, which created B.
+	b := newTB()
+	b.release(0, 0)
+	b.fork(5, root, 101, 101)
+	b.wake(5, root, 101)
+	b.sw(10, root, 101, 1) // root blocks, A runs 10..
+	b.fork(30, 101, 102, 101)
+	b.wake(30, 101, 102)
+	b.sw(31, 101, 102, 1) // A blocks forever, B runs 31..
+	b.wake(50, 102, root)
+	b.sw(51, 102, root, event.TaskDead)
+	b.sw(60, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 60))
+	checkPartition(t, r, 0)
+	per := map[uint32]uint64{}
+	for _, s := range r.Critical {
+		per[s.Tid] += s.End - s.Start
+	}
+	// [10,50): B born at 30 -> parent A explains [10,30); B's own
+	// history covers [30,50) (runnable 30..31, running 31..50).
+	if per[101] != 20 || per[102] != 20 {
+		t.Errorf("per tid %v, want A=20 B=20", per)
+	}
+}
+
+func TestGapIsUnknown(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	// A second switch-in without a switch-out: 0..20 is unknown.
+	b.sw(20, 0, root, 0)
+	b.sw(30, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 30))
+	checkPartition(t, r, 0)
+	if k := sumKind(r); k[KindUnknown] != 20 || r.ExplainedNS != 10 {
+		t.Errorf("unknown %d explained %d, want 20 and 10", k[KindUnknown], r.ExplainedNS)
+	}
+}
+
+func TestCycleTerminates(t *testing.T) {
+	// Malformed: A and B each claim the other woke them over the same time.
+	b := newTB()
+	b.release(0, 0)
+	b.fork(1, root, 101, 101)
+	b.sw(2, root, 101, 1)
+	b.sw(3, 101, 0, 1)
+	b.wake(50, 101, root)
+	b.wake(50, root, 101)
+	b.sw(51, 0, root, 0)
+	b.sw(60, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 60))
+	checkPartition(t, r, 0)
+}
+
+func TestSandboxStatsAndTimeline(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.exec(1, root, "/usr/sbin/runc", 4026531836)
+	b.fork(10, root, 101, 101)
+	b.cg[101] = cgB
+	b.wake(10, root, 101)
+	b.sw(20, root, 101, 1) // root blocked, child runs 20..60 in cgB
+	b.exec(30, 101, "/bin/true", 4026532000)
+	b.wake(60, 101, root)
+	b.sw(60, 101, root, event.TaskDead)
+	b.sw(70, root, 0, event.TaskDead)
+	c := b.capture(0, 70)
+	c.Mem = []capture.MemSample{{TS: 15, Cgid: cgB, Bytes: 100}, {TS: 40, Cgid: cgB, Bytes: 900}, {TS: 65, Cgid: cgB, Bytes: 300}}
+	r := Analyze(c)
+	checkPartition(t, r, 0)
+	var sb *Sandbox
+	for _, s := range r.Sandboxes {
+		if s.Cgid == cgB {
+			sb = s
+		}
+	}
+	if sb == nil {
+		t.Fatalf("no sandbox for cgroup %d: %+v", cgB, r.Sandboxes)
+	}
+	if !r.Sandboxes[0].Launch {
+		t.Error("launch cgroup should sort first")
+	}
+	if sb.OnCPU != 40 || sb.MemFirst != 100 || sb.MemPeak != 900 || sb.MemLast != 300 || sb.MemSamples != 3 {
+		t.Errorf("sandbox %+v", sb)
+	}
+	if r.ReadyNS != 30 {
+		t.Errorf("ready %d, want 30", r.ReadyNS)
+	}
+	var sum uint64
+	for _, bk := range sb.Buckets {
+		sum += bk.OnCPU
+	}
+	if sum != sb.OnCPU {
+		t.Errorf("bucket on-cpu %d != %d", sum, sb.OnCPU)
+	}
+	if sb.CritNS != 40 {
+		t.Errorf("critical in container %d, want 40", sb.CritNS)
+	}
+	var sawExec bool
+	for _, mk := range r.Timeline {
+		if strings.HasPrefix(mk.What, "exec (first in new pidns)") && mk.Detail == "/bin/true" {
+			sawExec = true
+		}
+	}
+	if !sawExec {
+		t.Errorf("timeline %+v", r.Timeline)
+	}
+}
+
+func TestRunqueueStats(t *testing.T) {
+	b := newTB()
+	b.release(0, 5)
+	b.sw(10, root, 0, 0) // preempted: runnable 10..25
+	b.sw(25, 0, root, 0)
+	b.sw(30, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 30))
+	sb := r.Sandboxes[0]
+	if sb.RunqNS != 5+15 || sb.RunqWaits != 2 || sb.RunqMax != 15 {
+		t.Errorf("runq %d waits %d max %d", sb.RunqNS, sb.RunqWaits, sb.RunqMax)
+	}
+}
+
+// TestRandomPartition feeds random but well-formed schedules of several
+// threads and checks the critical path always tiles the wall time.
+func TestRandomPartition(t *testing.T) {
+	rng := rand.New(rand.NewSource(1))
+	for iter := 0; iter < 300; iter++ {
+		b := newTB()
+		b.release(0, 1)
+		tids := []uint32{root}
+		state := map[uint32]State{root: Running}
+		var ts uint64 = 2
+		for step := 0; step < 60; step++ {
+			ts += uint64(1 + rng.Intn(20))
+			cur := tids[rng.Intn(len(tids))]
+			switch rng.Intn(6) {
+			case 0: // fork
+				if state[cur] == Running && len(tids) < 6 {
+					child := uint32(200 + len(tids))
+					b.fork(ts, cur, child, child)
+					b.wake(ts, cur, child)
+					tids = append(tids, child)
+					state[child] = Runnable
+				}
+			case 1: // block
+				if state[cur] == Running {
+					b.sysIn(ts, cur, nrFutex)
+					b.sw(ts, cur, 0, 1)
+					state[cur] = Blocked
+				}
+			case 2: // wake by a running thread or irq
+				if state[cur] == Blocked {
+					waker := tids[rng.Intn(len(tids))]
+					if state[waker] == Running && waker != cur {
+						b.wake(ts, waker, cur)
+					} else {
+						b.wakeIRQ(ts, cur)
+					}
+					state[cur] = Runnable
+				}
+			case 3: // run
+				if state[cur] == Runnable {
+					b.sw(ts, 0, cur, 0)
+					state[cur] = Running
+				}
+			case 4: // preempt
+				if state[cur] == Running {
+					b.sw(ts, cur, 0, 0)
+					state[cur] = Runnable
+				}
+			case 5: // fault
+				if state[cur] == Running {
+					b.fault(ts, ts+3, cur, 0)
+					ts += 3
+				}
+			}
+		}
+		end := ts + 10
+		r := Analyze(b.capture(0, end))
+		checkPartition(t, r, 0)
+	}
+}
+
+// TestRealCapture replays a recorded runc cold start (Lima VM, kernel 7.0,
+// arm64) through the whole pipeline.
+func TestRealCapture(t *testing.T) {
+	c, err := capture.Load("testdata/runc-true.json.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Analyze(c)
+	checkPartition(t, r, c.Meta.StartNS)
+	if r.Explained < 90 {
+		t.Errorf("explained %.1f%%, want >= 90", r.Explained)
+	}
+	if r.ReadyNS == 0 || r.ReadyNS >= r.WallNS {
+		t.Errorf("ready %d of wall %d", r.ReadyNS, r.WallNS)
+	}
+	var sawContainer bool
+	for _, sb := range r.Sandboxes {
+		if !sb.Launch && len(sb.PidNS) > 1 {
+			sawContainer = true
+		}
+	}
+	if !sawContainer {
+		t.Error("no container cgroup with its own pid namespace")
+	}
+}
