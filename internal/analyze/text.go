@@ -3,6 +3,8 @@ package analyze
 import (
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -107,8 +109,8 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		fmt.Fprintf(w, "   first exec in new pidns +%s", ms(r.ReadyNS))
 	}
 	fmt.Fprintf(w, "   events %d   lost %d   map full: tracked %d, bio_inflight %d, cgroups_seen %d\n", r.Events, r.Lost, r.TrackedFull, r.BIOFull, r.CgroupsFull)
-	for k, v := range r.Missing {
-		fmt.Fprintf(w, "warning: %s hooks not attached (%s); that time shows up elsewhere\n", k, v)
+	for _, k := range slices.Sorted(maps.Keys(r.Missing)) {
+		fmt.Fprintf(w, "warning: %s hooks not attached (%s); that time shows up elsewhere\n", k, r.Missing[k])
 	}
 	if r.IRQCheckOff != "" {
 		fmt.Fprintf(w, "warning: irq-context check off (%s); a wakeup from an interrupt names the interrupted task as the waker\n", r.IRQCheckOff)
