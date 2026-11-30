@@ -13,6 +13,8 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 bin=$repo/bin/sandbox-trace
 out=$repo/results/wakeup
 mkdir -p "$out"
+tmp=$(mktemp -d -t sandbox-trace-wakeup.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
 cold=${COLD:-0}
 
 labels=(untraced wake-every-event wake-256KiB)
@@ -22,8 +24,8 @@ for ((i = 0; i < runs; i++)); do
   for j in "${!labels[@]}"; do
     if [ "$cold" = 1 ]; then sync; echo 3 >/proc/sys/vm/drop_caches; fi
     read -ra f <<<"${flags[$j]}"
-    "$bin" run "${f[@]}" -json /tmp/sandbox-trace-wk.json -- "$@" >/dev/null 2>&1
-    samples[${labels[$j]}]+="$(jq '.wall_ns/1000|floor' /tmp/sandbox-trace-wk.json) "
+    "$bin" run "${f[@]}" -json "$tmp/wk.json" -- "$@" >/dev/null 2>&1
+    samples[${labels[$j]}]+="$(jq '.wall_ns/1000|floor' "$tmp/wk.json") "
   done
 done
 

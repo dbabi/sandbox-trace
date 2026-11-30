@@ -10,8 +10,10 @@ set -euo pipefail
 repo=$PWD
 bin=${BIN:-./bin/sandbox-trace}
 out=${OUT:-$repo/results/validation}
-tmp=/var/tmp/sandbox-trace-validate
-mkdir -p "$out" "$tmp"
+# Scratch on a disk (/var/tmp, not tmpfs): the block I/O cases read a blob here.
+tmp=$(mktemp -d /var/tmp/sandbox-trace-validate.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$out"
 # The traced DNS client runs from the VM's disk, not from the host-shared mount.
 cp ./bin/dnsstub "$tmp/dnsstub"
 TIMEFORMAT='%3R %3U %3S' # bash time: elapsed, user, sys (s)
@@ -104,7 +106,7 @@ check runq 'run-queue wait share' % 65 85 'share(kind("run-queue wait"))'
 
 # 4a. O_DIRECT 4 KiB reads (no page cache, no readahead): each read waits
 #     on its own request, expect mostly "block I/O wait: read".
-[ -f "$tmp/blob" ] || dd if=/dev/urandom of="$tmp/blob" bs=1M count=64 status=none
+dd if=/dev/urandom of="$tmp/blob" bs=1M count=64 status=none
 sync
 # /bin/dd on Ubuntu 26.04 is uutils, whose iflag=direct fails with EINVAL.
 run blockio-direct -- /usr/bin/gnudd if="$tmp/blob" of=/dev/null bs=4k count=2048 iflag=direct
@@ -131,7 +133,7 @@ check majorfault 'page fault: blocked on I/O + block I/O wait share (untraced: m
 # 6. DNS answered after 50 ms by a loopback stub: expect ~50 ms "DNS wait".
 "$tmp/dnsstub" -serve -addr 127.0.0.1:18141 -delay 50ms &
 stub=$!
-trap 'kill $stub 2>/dev/null || true' EXIT
+trap 'kill $stub 2>/dev/null || true; rm -rf "$tmp"' EXIT
 sleep 0.2
 run dns -dns-port 18141 -- "$tmp/dnsstub" -addr 127.0.0.1:18141
 check dns 'DNS wait' ' ms' 45 55 'kind("DNS wait") | ms'

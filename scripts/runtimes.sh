@@ -11,8 +11,9 @@ repo=$PWD
 bin=$repo/bin/sandbox-trace
 bundle=${BUNDLE:-/var/lib/sandbox-trace/bundles/true}
 out=${OUT:-$repo/results/runtimes}
-js=/tmp/sandbox-trace-runtimes # full JSON reports; 'analyze' regenerates them from the captures
-mkdir -p "$out" "$js"
+mkdir -p "$out"
+js=$(mktemp -d -t sandbox-trace-runtimes.XXXXXX) # full JSON reports
+trap 'rm -rf "$js"' EXIT
 
 declare -A cmd=(
   [runc]="runc run"
@@ -22,7 +23,7 @@ declare -A cmd=(
 )
 read -ra order <<<"${RUNTIMES:-runc crun runsc-systrap runsc-kvm}"
 
-cd "$bundle"
+[ "${SUMMARY_ONLY:-0}" = 1 ] || cd "$bundle"
 declare -A untraced
 [ "${SUMMARY_ONLY:-0}" = 1 ] && [ -f "$out/untraced.txt" ] && while read -r r v; do untraced[$r]=$v; done <"$out/untraced.txt"
 for ((i = 0; i < runs && ${SUMMARY_ONLY:-0} != 1; i++)); do
@@ -39,6 +40,14 @@ done
 if [ "${SUMMARY_ONLY:-0}" != 1 ]; then
   for r in "${order[@]}"; do echo "$r ${untraced[$r]}"; done >"$out/untraced.txt"
 fi
+
+# The summary reads the full JSON reports. Rebuild missing ones (all of them
+# with SUMMARY_ONLY=1) from the captures in $out.
+for r in "${order[@]}"; do
+  for ((i = 0; i < runs; i++)); do
+    [ -f "$js/$r-$i.json" ] || "$bin" analyze -json "$js/$r-$i.json" "$out/$r-$i.json.gz" >/dev/null
+  done
+done
 
 median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}'; }
 # shares prints the median pct of each row in the rows field $2 of the

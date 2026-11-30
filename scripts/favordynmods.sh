@@ -20,7 +20,8 @@ set_mode() { # off|on
     mount -o "remount,$base" /sys/fs/cgroup
   fi
 }
-trap 'set_mode off' EXIT
+tmp=$(mktemp -d -t sandbox-trace-fdm.XXXXXX)
+trap 'rm -rf "$tmp"; set_mode off' EXIT
 
 cd "$bundle"
 declare -A untraced traced rcu
@@ -32,9 +33,9 @@ for ((i = 0; i < runs; i++)); do
     untraced[$m]+="$(( ($(date +%s%N) - s) / 1000 )) "
     # As in the untraced start, the command's stdout and stderr (sandbox-trace's
     # stderr) are /dev/null. Only the report goes to $out, after the command exits.
-    "$bin" run -record "$out/$m-$i.json.gz" -json "/tmp/sandbox-trace-fdm.json" -- runc run "sandbox-trace-g$i" >"$out/$m-$i.txt" 2>/dev/null
-    traced[$m]+="$(jq '.wall_ns/1000|floor' /tmp/sandbox-trace-fdm.json) "
-    rcu[$m]+="$(jq '[.by_detail[] | select(.name | test("woken by rcu")) | .ns] | add // 0 | ./1000|floor' /tmp/sandbox-trace-fdm.json) "
+    "$bin" run -record "$out/$m-$i.json.gz" -json "$tmp/fdm.json" -- runc run "sandbox-trace-g$i" >"$out/$m-$i.txt" 2>/dev/null
+    traced[$m]+="$(jq '.wall_ns/1000|floor' "$tmp/fdm.json") "
+    rcu[$m]+="$(jq '[.by_detail[] | select(.name | test("woken by rcu")) | .ns] | add // 0 | ./1000|floor' "$tmp/fdm.json") "
   done
 done
 
