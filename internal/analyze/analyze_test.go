@@ -384,6 +384,12 @@ func TestAliveAtEnd(t *testing.T) {
 	if js, _ := json.Marshal(r); !strings.Contains(string(js), `"alive_at_end":[{"pid":101,"comm":"sleep"},{"pid":103,"comm":"runc"}]`) {
 		t.Errorf("JSON: %s", js)
 	}
+	r.Alive = r.Alive[:1]
+	text.Reset()
+	r.WriteText(&text, TextOptions{})
+	if !strings.Contains(text.String(), "warning: 1 process besides the command was still running at the end: 101 sleep\n") {
+		t.Errorf("no warning for one process in\n%s", text.String())
+	}
 }
 
 func TestSkippedRecords(t *testing.T) {

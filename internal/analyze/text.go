@@ -150,7 +150,11 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		for _, p := range r.Alive {
 			ps = append(ps, fmt.Sprintf("%d %s", p.PID, p.Comm))
 		}
-		fmt.Fprintf(w, "warning: %d processes besides the command were still running at the end: %s\n", len(r.Alive), strings.Join(ps, ", "))
+		who := fmt.Sprintf("%d processes besides the command were", len(r.Alive))
+		if len(r.Alive) == 1 {
+			who = "1 process besides the command was"
+		}
+		fmt.Fprintf(w, "warning: %s still running at the end: %s\n", who, strings.Join(ps, ", "))
 	}
 
 	fmt.Fprintf(w, "\nwhere the wall time went (critical path; sums to wall)\n")

@@ -94,7 +94,8 @@ Findings from these traces:
 ## How it works
 
 1. **Launch.** The command starts through a small shim in its own cgroup
-   (`/sys/fs/cgroup/sandbox-trace-<pid>`, via `CLONE_INTO_CGROUP`). The shim
+   (`/sys/fs/cgroup/sandbox-trace-<pid>`, or `sandbox-trace-<pid>-2`, `-3`,
+   ... if an earlier run left one behind; via `CLONE_INTO_CGROUP`). The shim
    waits on a pipe. Its PID goes into a BPF map, then the shim is released
    and execs the command. Each fork of a tracked task adds the child to the
    map. This follows daemonless runtimes (runc, crun, runsc, podman with
