@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"math/rand"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -125,15 +126,21 @@ func detail(r *Report, name string) uint64 {
 // checkPartition asserts the critical path tiles [0, wall) exactly.
 func checkPartition(t *testing.T, r *Report, start uint64) {
 	t.Helper()
+	checkTiles(t, r.Critical, start, r.WallNS)
+}
+
+// checkTiles asserts segs tile [start, start+n) with no gap or overlap.
+func checkTiles(t *testing.T, segs []Segment, start, n uint64) {
+	t.Helper()
 	cur := start
-	for i, s := range r.Critical {
+	for i, s := range segs {
 		if s.Start != cur || s.End <= s.Start {
 			t.Fatalf("segment %d %+v does not continue at %d", i, s, cur)
 		}
 		cur = s.End
 	}
-	if cur-start != r.WallNS {
-		t.Fatalf("critical path covers %d ns, wall is %d", cur-start, r.WallNS)
+	if cur-start != n {
+		t.Fatalf("segments cover %d ns, want %d", cur-start, n)
 	}
 }
 
@@ -994,7 +1001,9 @@ func TestCycleTerminates(t *testing.T) {
 	checkPartition(t, r, 0)
 }
 
-func TestSandboxStatsAndTimeline(t *testing.T) {
+// sandboxRun: the root forks 101 into cgB, and 101 execs /bin/true in a
+// new PID namespace at 30.
+func sandboxRun() *capture.Capture {
 	b := newTB()
 	b.release(0, 0)
 	b.exec(1, root, "/usr/sbin/runc", 4026531836)
@@ -1006,7 +1015,11 @@ func TestSandboxStatsAndTimeline(t *testing.T) {
 	b.wake(60, 101, root)
 	b.sw(60, 101, root, event.TaskDead)
 	b.sw(70, root, 0, event.TaskDead)
-	c := b.capture(0, 70)
+	return b.capture(0, 70)
+}
+
+func TestSandboxStatsAndTimeline(t *testing.T) {
+	c := sandboxRun()
 	c.Mem = []capture.MemSample{{TS: 15, Cgid: cgB, Bytes: 100}, {TS: 40, Cgid: cgB, Bytes: 900}, {TS: 65, Cgid: cgB, Bytes: 300}}
 	r := Analyze(c)
 	checkPartition(t, r, 0)
@@ -1105,6 +1118,72 @@ func TestIRQCheckOffReported(t *testing.T) {
 	}
 	if j, err := json.Marshal(r); err != nil || !bytes.Contains(j, []byte(`"irq_check_off":"no addresses"`)) {
 		t.Errorf("json report lacks irq_check_off (%v): %.300s", err, j)
+	}
+}
+
+func TestReadyPartition(t *testing.T) {
+	r := Analyze(sandboxRun())
+	if r.ReadyNS != 30 {
+		t.Fatalf("ready %d, want 30", r.ReadyNS)
+	}
+	checkTiles(t, r.ReadyPath, 0, r.ReadyNS)
+	// The walk starts at 101, which waited in the run queue 10..20. A walk
+	// from the root sees the root on a CPU then.
+	want := []Row{{Name: string(KindUser), NS: 20, Pct: pct(20, 30)}, {Name: string(KindRunq), NS: 10, Pct: pct(10, 30)}}
+	if !slices.Equal(r.ReadyByKind, want) {
+		t.Errorf("ready by kind %+v, want %+v", r.ReadyByKind, want)
+	}
+	var user uint64
+	for _, s := range r.Critical {
+		if s.Kind == KindUser && s.Start < r.ReadyNS {
+			user += min(s.End, r.ReadyNS) - s.Start
+		}
+	}
+	if user != 30 {
+		t.Errorf("the full path has %d ns of cpu: user before the exec, want 30", user)
+	}
+
+	// The capture ends while the root still runs.
+	b := newTB()
+	b.release(0, 0)
+	b.exec(1, root, "/usr/sbin/runc", 4026531836)
+	b.fork(5, root, 101, 101)
+	b.wake(5, root, 101)
+	b.sw(10, root, 101, 0) // root preempted, 101 runs 10..25
+	b.exec(20, 101, "/bin/true", 4026532000)
+	b.sw(25, 101, root, 1)
+	r = Analyze(b.capture(0, 40))
+	checkPartition(t, r, 0)
+	if r.ReadyNS != 20 {
+		t.Fatalf("ready %d, want 20", r.ReadyNS)
+	}
+	checkTiles(t, r.ReadyPath, 0, r.ReadyNS)
+
+	c, err := capture.Load("testdata/runc-true.json.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r = Analyze(c)
+	if r.ReadyNS == 0 {
+		t.Fatal("runc-true has no exec in a new pidns")
+	}
+	checkTiles(t, r.ReadyPath, c.Meta.StartNS, r.ReadyNS)
+
+	// No exec in a new pidns: no ready partition, in the JSON or the text.
+	b = newTB()
+	b.release(0, 0)
+	b.exec(1, root, "/usr/sbin/runc", 4026531836)
+	b.sw(10, root, 0, event.TaskDead)
+	r = Analyze(b.capture(0, 10))
+	j, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.ReadyNS != 0 || r.ReadyPath != nil || r.ReadyByKind != nil || strings.Contains(string(j), `"ready_path"`) || strings.Contains(string(j), `"ready_by_kind"`) {
+		t.Errorf("ready partition without an exec in a new pidns: %s", j)
+	}
+	if out := text(r, TextOptions{}); strings.Contains(out, "first exec in new pidns") {
+		t.Errorf("text has a ready partition:\n%s", out)
 	}
 }
 

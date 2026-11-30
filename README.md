@@ -133,6 +133,12 @@ Findings from these traces:
 
    The segments tile the wall time exactly. A randomized test checks this
    on 300 synthetic schedules.
+
+   A second walk covers the time to the sandbox's first program: from the
+   release to the first exec in a new PID namespace. It starts at the
+   thread that exec'd, follows the same rules, and tiles that time. The
+   report prints it as its own by-kind table, in percent of that time, so
+   the program's run and the runtime's teardown are not mixed into it.
 5. **Per-cgroup stats** sum over all threads, not just the critical path:
    - on-CPU time, run-queue time (total and max)
    - faults (and major faults), syscalls by name. Syscall time runs from

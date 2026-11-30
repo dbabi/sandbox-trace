@@ -116,6 +116,11 @@ type Report struct {
 	// ReadyNS is when the first process in a new PID namespace exec'd
 	// (the sandbox's first program), relative to start; 0 if none.
 	ReadyNS uint64 `json:"ready_ns"`
+	// ReadyPath is the critical path from release to that exec; it tiles
+	// [start, start+ReadyNS). ReadyByKind sums it by kind, in percent of
+	// ReadyNS. Both are empty when ReadyNS is 0.
+	ReadyPath   []Segment `json:"ready_path,omitempty"`
+	ReadyByKind []Row     `json:"ready_by_kind,omitempty"`
 
 	ByKind    []Row `json:"by_kind"`
 	ByDetail  []Row `json:"by_detail"`
@@ -171,7 +176,15 @@ func Analyze(c *capture.Capture) *Report {
 		r.Explained = 100 * float64(r.ExplainedNS) / float64(r.WallNS)
 		r.Specific = 100 * float64(r.SpecificNS) / float64(r.WallNS)
 	}
-	r.Timeline, r.ReadyNS = timeline(m, c, start)
+	var readyT *thread
+	r.Timeline, r.ReadyNS, readyT = timeline(m, c, start)
+	if r.ReadyNS > 0 {
+		// Walk back from the thread that exec'd, with the same rules.
+		w := &walker{m: m, arch: c.Meta.Arch}
+		w.attribute(readyT, start, start+r.ReadyNS, 0)
+		r.ReadyPath = w.out
+		r.ReadyByKind, _, _ = breakdowns(m, r.ReadyPath, r.ReadyNS)
+	}
 	r.BucketNS = max(1, (r.WallNS+Buckets-1)/Buckets)
 	r.Sandboxes = sandboxes(m, c, r, start, end)
 	return r
@@ -247,7 +260,9 @@ func procRows(m *model, sums map[uint32]uint64, wall uint64) []Row {
 	return out
 }
 
-func timeline(m *model, c *capture.Capture, start uint64) ([]Mark, uint64) {
+// timeline returns the marks, and when and by which thread the first exec
+// in a new PID namespace happened.
+func timeline(m *model, c *capture.Capture, start uint64) ([]Mark, uint64, *thread) {
 	rel := func(ts uint64) uint64 {
 		if ts < start {
 			return 0
@@ -257,13 +272,14 @@ func timeline(m *model, c *capture.Capture, start uint64) ([]Mark, uint64) {
 	rootNS := m.root.pidns
 	var marks []Mark
 	var ready uint64
+	var readyT *thread
 	for _, x := range m.execs {
 		mk := Mark{NS: rel(x.ts), Tid: x.t.tid, Comm: x.t.commAt(x.ts), Cgid: x.cgid, PidNS: x.pidns, What: "exec", Detail: x.filename}
 		if rootNS == 0 {
 			rootNS = x.pidns
 		}
 		if x.pidns != rootNS && ready == 0 && x.ts >= start {
-			ready = rel(x.ts)
+			ready, readyT = rel(x.ts), x.t
 			mk.What = "exec (first in new pidns)"
 		}
 		marks = append(marks, mk)
@@ -289,7 +305,7 @@ func timeline(m *model, c *capture.Capture, start uint64) ([]Mark, uint64) {
 		}
 		return marks[i].Tid < marks[j].Tid
 	})
-	return marks, ready
+	return marks, ready, readyT
 }
 
 // clip returns the part of [s, e) inside [lo, hi).

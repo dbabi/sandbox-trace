@@ -9,6 +9,14 @@ where the wall time went (critical path; sums to wall)
   page fault                                         11.91 ms    2.1%  
   sandbox-trace                                       4.89 ms    0.8%  
 
+where the time to the first exec in new pidns went (critical path; sums to +544.37 ms)
+  run-queue wait                                    286.27 ms   52.6%  ###########
+  cpu: user                                          92.49 ms   17.0%  ###
+  cpu: syscall                                       89.25 ms   16.4%  ###
+  blocked                                            59.46 ms   10.9%  ##
+  page fault                                         12.22 ms    2.2%  
+  sandbox-trace                                       4.68 ms    0.9%  
+
 top items on the critical path
   run-queue wait                                    289.69 ms   50.1%  ##########
   cpu: user                                          92.24 ms   15.9%  ###

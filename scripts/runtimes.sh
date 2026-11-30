@@ -39,6 +39,13 @@ if [ "${SUMMARY_ONLY:-0}" != 1 ]; then
 fi
 
 median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}'; }
+# shares prints the median pct of each row in the rows field $2 of the
+# reports of runtime $1.
+shares() {
+  for i in $(seq 0 $((runs - 1))); do F=$2 jq -r '.[env.F][] | "\(.name)\t\(.pct)"' "$js/$1-$i.json"; done |
+    awk -F'\t' '{v[$1]=v[$1] " " $2} END {for (k in v) print k "\t" v[k]}' |
+    while IFS=$'\t' read -r k vs; do printf '  %6.1f%%  %s\n' "$(echo "$vs" | median)" "$k"; done | sort -rn
+}
 {
   echo "cold start of an Alpine /bin/true container; $runs runs per runtime, interleaved"
   echo "kernel $(uname -r); VM load at end $(cut -d' ' -f1-3 /proc/loadavg); $(date -u +%FT%TZ)"
@@ -59,8 +66,14 @@ median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[i
   echo "median share of traced wall time by category"
   for r in "${order[@]}"; do
     echo "$r:"
-    for i in $(seq 0 $((runs - 1))); do jq -r '.by_kind[] | "\(.name)\t\(.pct)"' "$js/$r-$i.json"; done |
-      awk -F'\t' '{v[$1]=v[$1] " " $2} END {for (k in v) print k "\t" v[k]}' |
-      while IFS=$'\t' read -r k vs; do printf '  %6.1f%%  %s\n' "$(echo "$vs" | median)" "$k"; done | sort -rn
+    shares "$r" by_kind
+  done
+  echo
+  echo "median share of the time to the first exec in new pidns by category"
+  echo "(not runsc: its first exec in new pidns is runsc itself, not the container's program)"
+  for r in "${order[@]}"; do
+    case $r in runsc*) continue ;; esac
+    echo "$r:"
+    shares "$r" ready_by_kind
   done
 } | tee "$out/SUMMARY.txt"

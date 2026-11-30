@@ -68,6 +68,7 @@ func TestWriteTextLimits(t *testing.T) {
 		rows  []Row
 	}{
 		{"where the wall time went", r.ByKind},
+		{"where the time to the first exec in new pidns went", r.ReadyByKind},
 		{"top items on the critical path", r.ByDetail},
 		{"critical path by process", r.ByProcess},
 	} {

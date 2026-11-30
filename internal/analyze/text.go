@@ -133,6 +133,10 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 
 	fmt.Fprintf(w, "\nwhere the wall time went (critical path; sums to wall)\n")
 	table(w, r.ByKind, o.Top)
+	if r.ReadyNS > 0 {
+		fmt.Fprintf(w, "\nwhere the time to the first exec in new pidns went (critical path; sums to +%s)\n", ms(r.ReadyNS))
+		table(w, r.ReadyByKind, o.Top)
+	}
 	fmt.Fprintf(w, "\ntop items on the critical path\n")
 	table(w, r.ByDetail, o.Top)
 	fmt.Fprintf(w, "\ncritical path by process (tgid, last name, last exec)\n")
