@@ -30,9 +30,9 @@ where the wall time went (critical path; sums to wall)
   blocked                                             1.69 ms    7.6%  ##
   sandbox-trace                                       0.11 ms    0.5%
 
-critical path by process
-  runc                                               12.18 ms   55.1%  ###########
-  runc:[2:INIT]                                       7.18 ms   32.5%  #######
+critical path by process (tgid, last name, last exec)
+  15258 runc (/usr/sbin/runc)                        11.59 ms   52.5%  ##########
+  15277 true (/bin/true)                              7.78 ms   35.2%  #######
   ...
 per cgroup (all threads, not only the critical path; bucket 0.55 ms)
   [sandbox] /sandbox-trace-t10  pidns [4026531836 4026532419]  procs 3 threads 9  active +7.94 ms..+20.64 ms
@@ -65,9 +65,10 @@ needs it), which makes the guest's clock reads slow (see below). Source:
 
 Findings from these traces:
 
-- **runc** spends 55% of its critical path in the parent `runc` process and
-  33% in `runc:[2:INIT]`. Its blocked waits include expedited RCU grace
-  periods from mount-namespace teardown. A bpftrace stack probe found them
+- **runc** spends 52% of its critical path in the parent `runc` process and
+  35% in the container process (`runc:[2:INIT]`, which execs `/bin/true`).
+  Its blocked waits include expedited RCU grace periods from
+  mount-namespace teardown. A bpftrace stack probe found them
   in `synchronize_rcu_expedited` called from `namespace_unlock`, reached
   from `umount` and from `close()` of detached mount trees
   (`dissolve_on_fput`). These waits take 0.1 to 6.3 ms per start (median
@@ -77,7 +78,7 @@ Findings from these traces:
 - **crun** is 3x faster than runc. Half its wall time is CPU inside
   syscalls. Its biggest single wait is an `fchown` that a kworker completes
   (1.57 ms, 18% of the median run, [crun-7](results/runtimes/crun-7.txt)).
-- **gVisor**: 61% of the critical path is in `gvisor_sentry`
+- **gVisor**: 58% of the critical path is in the `gvisor_sentry` process
   ([runsc-systrap-7](results/runtimes/runsc-systrap-7.txt)) and 29% (median)
   is run-queue wait: the Sentry's Go threads wait for a CPU. With the KVM
   platform, 27% of the time is on CPU inside `ioctl` (`KVM_RUN`, i.e. guest

@@ -548,6 +548,51 @@ func TestDNSRetransmit(t *testing.T) {
 	}
 }
 
+func TestByProcessKeysByTgid(t *testing.T) {
+	// Three processes named runc: the root, 101, and 102, which execs
+	// /bin/true and is then named true.
+	b := newTB()
+	b.release(0, 0)
+	b.fork(10, root, 101, 101)
+	b.wake(10, root, 101)
+	b.sysIn(20, root, nrWait4)
+	b.sw(20, root, 101, 1) // root waits 20..70 for 101
+	b.fork(30, 101, 102, 102)
+	b.wake(30, 101, 102)
+	b.sw(40, 101, 102, 1) // 101 waits 40..60 for 102
+	b.sysIn(45, 102, nrExecve)
+	b.comm[102] = "true"
+	b.exec(50, 102, "/bin/true", 4026531836)
+	b.sysOut(52, 102)
+	b.wake(60, 102, 101)
+	b.sw(60, 102, 101, event.TaskDead)
+	b.wake(70, 101, root)
+	b.sw(70, 101, root, event.TaskDead)
+	b.sysOut(70, root)
+	b.sw(85, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 85))
+	checkPartition(t, r, 0)
+	want := []Row{
+		{Tgid: root, Name: "runc", NS: 20 + 15},
+		{Tgid: 101, Name: "runc", NS: 20 + 10},
+		{Tgid: 102, Name: "true", Exec: "/bin/true", NS: 5 + 15},
+	}
+	if len(r.ByProcess) != len(want) {
+		t.Fatalf("by process %+v, want %+v", r.ByProcess, want)
+	}
+	for i, w := range want {
+		w.Pct = pct(w.NS, r.WallNS)
+		if r.ByProcess[i] != w {
+			t.Errorf("row %d: %+v, want %+v", i, r.ByProcess[i], w)
+		}
+	}
+	var out strings.Builder
+	r.WriteText(&out, TextOptions{})
+	if !strings.Contains(out.String(), "\n  102 true (/bin/true)    ") {
+		t.Errorf("no row for process 102:\n%s", out.String())
+	}
+}
+
 func TestMerge(t *testing.T) {
 	got := merge([]span{{10, 20, 0}, {1, 5, 0}, {4, 8, 0}, {20, 25, 0}})
 	want := []span{{1, 8, 0}, {10, 25, 0}}

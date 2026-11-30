@@ -36,6 +36,8 @@ type Segment struct {
 	// Waker names who ended a blocked wait outside the traced tree
 	// ("irq", a kernel thread, another process).
 	Waker string `json:"waker,omitempty"`
+
+	t *thread // the record of Tid: a reused tid has more than one
 }
 
 // toolComm is this tool's task name; it wakes the command to start it.
@@ -63,11 +65,11 @@ func (w *walker) emit(t *thread, s, e uint64, k Kind, detail, waker string) {
 	}
 	seg := Segment{Start: s, End: e, Kind: k, Detail: detail, Waker: waker}
 	if t != nil {
-		seg.Tid, seg.Comm, seg.Cgid = t.tid, t.commAt(e-1), t.cgAt(e-1)
+		seg.Tid, seg.Comm, seg.Cgid, seg.t = t.tid, t.commAt(e-1), t.cgAt(e-1), t
 	}
 	if n := len(w.out); n > 0 {
 		l := &w.out[n-1]
-		if l.End == s && l.Tid == seg.Tid && l.Kind == k && l.Detail == detail && l.Waker == waker && l.Comm == seg.Comm && l.Cgid == seg.Cgid {
+		if l.End == s && l.t == seg.t && l.Kind == k && l.Detail == detail && l.Waker == waker && l.Comm == seg.Comm && l.Cgid == seg.Cgid {
 			l.End = e
 			return
 		}

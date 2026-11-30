@@ -9,7 +9,11 @@ import (
 
 // Row is one line of a breakdown.
 type Row struct {
+	// Tgid and Exec are set in by-process rows only: the process, and the
+	// last file it exec'd. Name is then the process's last name.
+	Tgid uint32  `json:"tgid,omitempty"`
 	Name string  `json:"name"`
+	Exec string  `json:"exec,omitempty"`
 	NS   uint64  `json:"ns"`
 	Pct  float64 `json:"pct"` // of wall time
 }
@@ -151,7 +155,7 @@ func Analyze(c *capture.Capture) *Report {
 	}
 	r.LostThreads = len(tids)
 	r.Critical = criticalPath(m, c.Meta.Arch, start, end)
-	r.ByKind, r.ByDetail, r.ByProcess = breakdowns(r.Critical, r.WallNS)
+	r.ByKind, r.ByDetail, r.ByProcess = breakdowns(m, r.Critical, r.WallNS)
 	for _, s := range r.Critical {
 		if s.Kind != KindUnknown {
 			r.ExplainedNS += s.End - s.Start
@@ -191,8 +195,8 @@ func rows(sums map[string]uint64, wall uint64) []Row {
 	return out
 }
 
-func breakdowns(segs []Segment, wall uint64) (kind, detail, proc []Row) {
-	k, d, p := map[string]uint64{}, map[string]uint64{}, map[string]uint64{}
+func breakdowns(m *model, segs []Segment, wall uint64) (kind, detail, proc []Row) {
+	k, d, p := map[string]uint64{}, map[string]uint64{}, map[uint32]uint64{}
 	for _, s := range segs {
 		n := s.End - s.Start
 		k[string(s.Kind)] += n
@@ -204,11 +208,40 @@ func breakdowns(segs []Segment, wall uint64) (kind, detail, proc []Row) {
 			name += " (woken by " + s.Waker + ")"
 		}
 		d[name] += n
-		if s.Kind != KindTool && s.Kind != KindUnknown {
-			p[s.Comm] += n
+		if s.t != nil && s.Kind != KindTool && s.Kind != KindUnknown {
+			p[s.t.tgid] += n
 		}
 	}
-	return rows(k, wall), rows(d, wall), rows(p, wall)
+	return rows(k, wall), rows(d, wall), procRows(m, p, wall)
+}
+
+// procRows makes one row per process. A process is named by its leader's
+// last name and the last file any of its threads exec'd.
+func procRows(m *model, sums map[uint32]uint64, wall uint64) []Row {
+	leader, exec := map[uint32]*thread{}, map[uint32]string{}
+	for _, t := range m.threads {
+		if t.tid == t.tgid {
+			leader[t.tgid] = t
+		}
+	}
+	for _, x := range m.execs {
+		exec[x.t.tgid] = x.filename
+	}
+	out := make([]Row, 0, len(sums))
+	for tgid, ns := range sums {
+		name := "?"
+		if t := leader[tgid]; t != nil {
+			name = t.commAt(m.end)
+		}
+		out = append(out, Row{Tgid: tgid, Name: name, Exec: exec[tgid], NS: ns, Pct: pct(ns, wall)})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].NS != out[j].NS {
+			return out[i].NS > out[j].NS
+		}
+		return out[i].Tgid < out[j].Tgid
+	})
+	return out
 }
 
 func timeline(m *model, c *capture.Capture, start uint64) ([]Mark, uint64) {

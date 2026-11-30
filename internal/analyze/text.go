@@ -57,8 +57,21 @@ func table(w io.Writer, rs []Row, top int) {
 			fmt.Fprintf(w, "  %-48s %10s %6.1f%%  (%d more)\n", "...", ms(rest), 0.0+pctOf(rs[top:]), len(rs)-top)
 			break
 		}
-		fmt.Fprintf(w, "  %-48s %10s %6.1f%%  %s\n", trunc(r.Name, 48), ms(r.NS), r.Pct, bar(r.Pct))
+		fmt.Fprintf(w, "  %-48s %10s %6.1f%%  %s\n", trunc(r.label(), 48), ms(r.NS), r.Pct, bar(r.Pct))
 	}
+}
+
+// label is a row's text. A by-process row starts with the tgid and ends
+// with the last file the process exec'd.
+func (r Row) label() string {
+	if r.Tgid == 0 {
+		return r.Name
+	}
+	s := fmt.Sprintf("%d %s", r.Tgid, r.Name)
+	if r.Exec != "" {
+		s += " (" + r.Exec + ")"
+	}
+	return s
 }
 
 func pctOf(rs []Row) float64 {
@@ -120,7 +133,7 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	table(w, r.ByKind, o.Top)
 	fmt.Fprintf(w, "\ntop items on the critical path\n")
 	table(w, r.ByDetail, o.Top)
-	fmt.Fprintf(w, "\ncritical path by process\n")
+	fmt.Fprintf(w, "\ncritical path by process (tgid, last name, last exec)\n")
 	table(w, r.ByProcess, o.Top)
 
 	fmt.Fprintf(w, "\nper cgroup (all threads, not only the critical path; bucket %s)\n", ms(r.BucketNS))
