@@ -28,9 +28,8 @@ declare -A untraced traced rcu
 for ((i = 0; i < runs; i++)); do
   for m in off on; do
     set_mode "$m"
-    s=$(date +%s%N)
-    runc run "sandbox-trace-f$i" >/dev/null 2>&1
-    untraced[$m]+="$(( ($(date +%s%N) - s) / 1000 )) "
+    "$bin" run -notrace -json "$tmp/u.json" -- runc run "sandbox-trace-f$i" >/dev/null 2>&1
+    untraced[$m]+="$(jq '.wall_ns/1000|floor' "$tmp/u.json") "
     # As in the untraced start, the command's stdout and stderr (sandbox-trace's
     # stderr) are /dev/null. Only the report goes to $out, after the command exits.
     "$bin" run -record "$out/$m-$i.json.gz" -json "$tmp/fdm.json" -- runc run "sandbox-trace-g$i" >"$out/$m-$i.txt" 2>/dev/null
