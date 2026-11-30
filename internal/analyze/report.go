@@ -181,6 +181,9 @@ type Report struct {
 	PidNamespaces []*PidNamespace `json:"pid_namespaces"` // sorted by inode number
 	Timeline      []Mark          `json:"timeline"`
 	Critical      []Segment       `json:"critical_path"`
+
+	m     *model // thread histories, for WritePerfetto
+	start uint64 // start of the run window
 }
 
 // Buckets is the number of timeline slices per sandbox.
@@ -207,6 +210,8 @@ func Analyze(c *capture.Capture) *Report {
 		Missing:     c.Meta.Missing,
 		IRQCheckOff: c.Meta.IRQCheckOff,
 		WallNS:      end - start,
+		m:           m,
+		start:       start,
 	}
 	tids := map[uint32]bool{}
 	for _, l := range c.Meta.LostRecords {
@@ -262,15 +267,20 @@ func rows(sums map[string]uint64, wall uint64) []Row {
 	return out
 }
 
+// name is the segment's kind and detail, as in "cpu: syscall: read".
+func (s Segment) name() string {
+	if s.Detail == "" {
+		return string(s.Kind)
+	}
+	return string(s.Kind) + ": " + s.Detail
+}
+
 func breakdowns(m *model, segs []Segment, wall uint64) (kind, detail, proc []Row) {
 	k, d, p := map[string]uint64{}, map[string]uint64{}, map[uint32]uint64{}
 	for _, s := range segs {
 		n := s.End - s.Start
 		k[string(s.Kind)] += n
-		name := string(s.Kind)
-		if s.Detail != "" {
-			name += ": " + s.Detail
-		}
+		name := s.name()
 		if s.Waker != "" {
 			name += " (woken by " + s.Waker + ")"
 		}

@@ -138,3 +138,17 @@ to files under `results/`.
     The tie went to Whit, and the refinement and critic rounds that
     followed were all on Whit. All five concepts are kept in
     `mascot/concepts/`. CI rebuilds the kit and fails if anything changes.
+26. **Perfetto export (`-perfetto`): Chrome trace JSON written from the
+    analysis model, one track per thread plus one for the critical path.**
+    Entry 22 planned a formatter over the JSON report, but the report has
+    no thread states. So `WritePerfetto` in `internal/analyze` reads the
+    thread histories that `Analyze` keeps, and `-json` does not change.
+    Times are µs with three decimals, counted from the release: 39% to 67%
+    of the critical-path segments in `results/validation/*.json` are
+    shorter than 1 µs, and Perfetto's JSON importer rounds fractional µs to
+    the nearest ns. Every slice is clipped to the run window, because a
+    root that was asleep when tracing started is Blocked from timestamp 0
+    (597.9 s before the run in `results/runtimes/runc-10.json.gz`). Records
+    carry no CPU number, so there are thread tracks but no CPU tracks. The
+    critical path is a made-up process with pid 4194304 (2^22, above any
+    Linux pid), sorted first.

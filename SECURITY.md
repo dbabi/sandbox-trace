@@ -17,7 +17,8 @@ Report security problems privately. Do not put any details in a public issue.
   `CAP_SYS_ADMIN`. It loads tracing programs into the kernel and creates a
   cgroup under `/sys/fs/cgroup`.
 - A capture (`-record`) and a JSON report (`-json`) hold the traced command
-  line, process names, file names passed to `exec`, and cgroup paths. If a
-  secret is in a command line, it is in the capture. Check a capture before
-  you share it or attach it to an issue.
+  line, process names, file names passed to `exec`, and cgroup paths. A
+  Perfetto export (`-perfetto`) holds process and thread names. If a secret
+  is in a command line, it is in the capture. Check a capture or an export
+  before you share it or attach it to an issue.
 - `tools/dnsstub` listens only on a loopback address. It refuses any other.

@@ -36,6 +36,8 @@ change).
   sums, per-cgroup timelines and a process-event timeline.
 - `-record` / `analyze`: offline re-analysis on any OS; `-json` writes the
   full report.
+- `-perfetto`: thread states and the critical path as Chrome trace JSON
+  for ui.perfetto.dev ([results/perfetto/](results/perfetto/)).
 - Ground-truth validation of each category
   ([results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)).
 - Overhead measured with a no-probe baseline (runc x1.09, worst case
@@ -44,15 +46,13 @@ change).
 
 ## Next (not started)
 
-1. Export to Perfetto / Chrome trace format: a formatter over the JSON
-   critical path and thread states.
-2. `-cgroup` mode for daemon-based runtimes (dockerd/containerd), where
+1. `-cgroup` mode for daemon-based runtimes (dockerd/containerd), where
    the work is not in the command's process tree.
-3. x86-64: test the amd64 object, including its irq-context check through
+2. x86-64: test the amd64 object, including its irq-context check through
    the per-CPU preempt count (`in_irq_ctx` in the BPF code).
-4. Guest-side tracing for Firecracker (host side would follow the VMM
+3. Guest-side tracing for Firecracker (host side would follow the VMM
    process; guest side needs an agent in the guest kernel).
-5. Lower per-syscall cost (~0.5 µs now), e.g. aggregate syscalls
+4. Lower per-syscall cost (~0.5 µs now), e.g. aggregate syscalls
    in-kernel off the critical path.
 
 ## Runs for the owner's x86 PC (later)
@@ -61,7 +61,7 @@ Nested KVM did work here (gVisor KVM platform), but every guest-kernel
 clock read traps under nested virt, so these are better on bare metal:
 
 - runsc `--platform=kvm` cold starts, without nested virt
-- Firecracker and Kata cold starts, host side, and the guest side once (4)
+- Firecracker and Kata cold starts, host side, and the guest side once (3)
   exists
 - the whole `scripts/runtimes.sh` set on x86-64, to test the amd64 object
   and its irq-waker check

@@ -300,7 +300,7 @@ clang, bpftool and a BTF kernel.
 
 Flags:
 
-- `-json file`, `-record file`
+- `-json file`, `-perfetto file`, `-record file`
 - `-hooks sched,syscalls,faults,block,dns`
 - `-dns-port 53`
 - `-mem-interval 5ms` (negative turns it off)
@@ -330,7 +330,10 @@ The bpftrace prototypes are in [proto/](proto/).
   and **`perf sched timehist`**. They give the same thread-state model, but
   you record a system-wide ftrace or perf trace and analyze it by hand.
   They know nothing about containers or cgroups, and have no DNS or
-  block-request attribution per waiter. Exporting to Perfetto is planned.
+  block-request attribution per waiter. `-perfetto file` writes
+  sandbox-trace's thread states (one track per thread) and critical path
+  (one more track) as Chrome trace JSON for ui.perfetto.dev, for example
+  [results/perfetto/runc-10.json](results/perfetto/runc-10.json).
 - **Inspektor Gadget** (container-aware eBPF gadgets: exec, DNS, top,
   profile). It is per-container observability for Kubernetes, with no
   start-up critical path and no "where did these 22 ms go".
