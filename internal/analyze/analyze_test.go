@@ -1226,6 +1226,25 @@ func TestWakeBeforeSwitchOut(t *testing.T) {
 	}
 }
 
+func TestSandboxSyscallTime(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.sysIn(10, root, nrRead)
+	b.sw(15, root, 0, 1) // on CPU 10..15, blocked 15..25
+	b.wakeIRQ(25, root)
+	b.sw(27, 0, root, 0) // runnable 25..27, on CPU 27..30
+	b.sysOut(30, root)
+	b.sw(40, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 40))
+	sb := r.Sandboxes[0]
+	if sb.Syscalls != 1 || sb.SyscallNS != 20 || sb.SyscallCPU != 5+3 {
+		t.Errorf("cgroup: %d syscalls, %d ns, on-cpu %d; want 1, 20 and 8", sb.Syscalls, sb.SyscallNS, sb.SyscallCPU)
+	}
+	if want := (SyscallStat{Name: "read", Count: 1, NS: 20, OnCPU: 5 + 3}); len(sb.TopSyscalls) != 1 || sb.TopSyscalls[0] != want {
+		t.Errorf("top syscalls %+v, want [%+v]", sb.TopSyscalls, want)
+	}
+}
+
 // TestRandomPartition feeds random but well-formed schedules of several
 // threads and checks the critical path always tiles the wall time.
 func TestRandomPartition(t *testing.T) {
@@ -1306,6 +1325,14 @@ func TestRealCapture(t *testing.T) {
 	for _, sb := range r.Sandboxes {
 		if !sb.Launch && len(sb.PidNS) > 1 {
 			sawContainer = true
+		}
+		if sb.SyscallCPU > sb.SyscallNS {
+			t.Errorf("%s: syscall on-cpu %d > total %d", sb.Path, sb.SyscallCPU, sb.SyscallNS)
+		}
+		for _, s := range sb.TopSyscalls {
+			if s.OnCPU > s.NS {
+				t.Errorf("%s: %s on-cpu %d > total %d", sb.Path, s.Name, s.OnCPU, s.NS)
+			}
 		}
 	}
 	if !sawContainer {

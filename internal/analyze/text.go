@@ -148,8 +148,8 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 			tag, sb.Path, sb.PidNS, sb.Procs, sb.Threads, ms(sb.FirstNS), ms(sb.LastNS))
 		fmt.Fprintf(w, "    critical %s  on-cpu %s  run-queue %s (%d waits, max %s)\n",
 			ms(sb.CritNS), ms(sb.OnCPU), ms(sb.RunqNS), sb.RunqWaits, ms(sb.RunqMax))
-		fmt.Fprintf(w, "    page faults %d (major %d) %s  syscalls %d %s  block I/O %d req %s %s  DNS %d queries %s (max %s)\n",
-			sb.Faults, sb.Major, ms(sb.FaultNS), sb.Syscalls, ms(sb.SyscallNS), sb.BIOs, bytesStr(sb.BIOBytes), ms(sb.BIONS), sb.DNSQueries, ms(sb.DNSNS), ms(sb.DNSMax))
+		fmt.Fprintf(w, "    page faults %d (major %d) %s  syscalls %d %s (on-cpu %s)  block I/O %d req %s %s  DNS %d queries %s (max %s)\n",
+			sb.Faults, sb.Major, ms(sb.FaultNS), sb.Syscalls, ms(sb.SyscallNS), ms(sb.SyscallCPU), sb.BIOs, bytesStr(sb.BIOBytes), ms(sb.BIONS), sb.DNSQueries, ms(sb.DNSNS), ms(sb.DNSMax))
 		if sb.MemSamples > 0 {
 			fmt.Fprintf(w, "    memory.current %s -> peak %s -> %s (%d samples)\n", bytesStr(sb.MemFirst), bytesStr(sb.MemPeak), bytesStr(sb.MemLast), sb.MemSamples)
 		} else {
@@ -161,7 +161,7 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 				if i == 5 {
 					break
 				}
-				parts = append(parts, fmt.Sprintf("%s %s x%d", s.Name, ms(s.NS), s.Count))
+				parts = append(parts, fmt.Sprintf("%s %s (on-cpu %s) x%d", s.Name, ms(s.NS), ms(s.OnCPU), s.Count))
 			}
 			fmt.Fprintf(w, "    top syscalls: %s\n", strings.Join(parts, ", "))
 		}

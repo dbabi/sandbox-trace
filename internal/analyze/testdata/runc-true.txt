@@ -32,16 +32,16 @@ critical path by process (tgid, last name, last exec)
 per cgroup (all threads, not only the critical path; bucket 14.46 ms)
   [launch] /sandbox-trace-27114  pidns [4026531836]  procs 3 threads 19  active +0.00 ms..+578.14 ms
     critical 406.56 ms  on-cpu 237.36 ms  run-queue 457.45 ms (539 waits, max 46.08 ms)
-    page faults 1181 (major 5) 21.20 ms  syscalls 1724 4735.04 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    page faults 1181 (major 5) 21.20 ms  syscalls 1724 4735.04 ms (on-cpu 97.36 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
     memory.current 3.5 MiB -> peak 29.6 MiB -> 2.8 MiB (82 samples)
-    top syscalls: futex 2609.51 ms x286, read 1255.48 ms x42, epoll_pwait 317.14 ms x11, nanosleep 178.31 ms x155, recvfrom 149.49 ms x3
+    top syscalls: futex 2609.51 ms (on-cpu 3.07 ms) x286, read 1255.48 ms (on-cpu 0.68 ms) x42, epoll_pwait 317.14 ms (on-cpu 0.22 ms) x11, nanosleep 178.31 ms (on-cpu 10.94 ms) x155, recvfrom 149.49 ms (on-cpu 0.04 ms) x3
     cpu |@@@:.  %%@@@@  :.%-+@@@: .     .:  :....|  (@ = 1 CPU busy)
     mem |.........=**  ####%%%%%%%%%%%%%%@@@@@@ .|  (@ = 29.6 MiB)
   [sandbox] /sandbox-trace-r1  pidns [4026531836 4026532429]  procs 3 threads 8  active +238.31 ms..+547.44 ms
     critical 171.57 ms  on-cpu 79.17 ms  run-queue 249.21 ms (259 waits, max 68.49 ms)
-    page faults 983 (major 0) 33.43 ms  syscalls 1918 1659.56 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    page faults 983 (major 0) 33.43 ms  syscalls 1918 1659.56 ms (on-cpu 17.18 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
     memory.current 256.0 KiB -> peak 13.4 MiB -> 13.4 MiB (50 samples)
-    top syscalls: futex 1277.74 ms x62, nanosleep 238.67 ms x137, recvfrom 54.10 ms x4, openat 47.09 ms x71, umount2 18.45 ms x1
+    top syscalls: futex 1277.74 ms (on-cpu 0.98 ms) x62, nanosleep 238.67 ms (on-cpu 3.34 ms) x137, recvfrom 54.10 ms (on-cpu 0.04 ms) x4, openat 47.09 ms (on-cpu 0.46 ms) x71, umount2 18.45 ms (on-cpu 0.06 ms) x1
     cpu |                =.@@.  :.......:.  +@+  |  (@ = 1 CPU busy)
     mem |                .=+#%%%%%%%%%%%@@@@@@@  |  (@ = 13.4 MiB)
 

@@ -37,14 +37,15 @@ critical path by process (tgid, last name, last exec)
 per cgroup (all threads, not only the critical path; bucket 0.55 ms)
   [sandbox] /sandbox-trace-t10  pidns [4026531836 4026532419]  procs 3 threads 9  active +7.94 ms..+20.64 ms
     critical 9.24 ms  on-cpu 10.68 ms  run-queue 8.83 ms (132 waits, max 2.13 ms)
-    page faults 975 (major 0) 2.18 ms  syscalls 1824 61.01 ms  block I/O 0 req ...
+    page faults 975 (major 0) 2.18 ms  syscalls 1824 61.01 ms (on-cpu 4.93 ms)  block I/O 0 req ...
     memory.current 14.9 MiB -> peak 15.1 MiB -> 15.1 MiB (2 samples)
     cpu |              =@@@@@@:=%@@@+. =**%+@#-  |  (@ = 1 CPU busy)
 ```
 
-Full report: [results/runtimes/runc-10.txt](results/runtimes/runc-10.txt).
-Every number in this README comes from a file under [results/](results/),
-together with the command that produced it.
+Full report: [results/runtimes/runc-10.txt](results/runtimes/runc-10.txt),
+printed by `sandbox-trace analyze results/runtimes/runc-10.json.gz` from the
+run's capture. Every number in this README comes from a file under
+[results/](results/), together with the command that produced it.
 
 ## Results
 
@@ -134,7 +135,9 @@ Findings from these traces:
    on 300 synthetic schedules.
 5. **Per-cgroup stats** sum over all threads, not just the critical path:
    - on-CPU time, run-queue time (total and max)
-   - faults (and major faults), syscalls by name
+   - faults (and major faults), syscalls by name. Syscall time runs from
+     entry to exit, so it includes waits; the report also shows its
+     on-CPU part.
    - block requests and bytes, DNS queries and latency
    - `memory.current`, sampled every 5 ms, plus 40-bucket CPU and memory
      timelines

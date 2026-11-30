@@ -19,11 +19,13 @@ type Row struct {
 }
 
 // SyscallStat sums one syscall over a sandbox (all threads, not just the
-// critical path).
+// critical path). NS runs from entry to exit, so it includes waits; OnCPU
+// is the part of it spent running.
 type SyscallStat struct {
 	Name  string `json:"name"`
 	Count int    `json:"count"`
 	NS    uint64 `json:"ns"`
+	OnCPU uint64 `json:"oncpu_ns"`
 }
 
 // Bucket is one time slice of a sandbox's timeline. Times are summed over
@@ -54,7 +56,8 @@ type Sandbox struct {
 	Major      int    `json:"major_faults"`
 	FaultNS    uint64 `json:"fault_ns"`
 	Syscalls   int    `json:"syscalls"`
-	SyscallNS  uint64 `json:"syscall_ns"`
+	SyscallNS  uint64 `json:"syscall_ns"`       // entry to exit, so it includes waits
+	SyscallCPU uint64 `json:"syscall_oncpu_ns"` // the running part of SyscallNS
 	BIOs       int    `json:"bios"`
 	BIOBytes   uint64 `json:"bio_bytes"`
 	BIONS      uint64 `json:"bio_ns"`
@@ -295,6 +298,18 @@ func clip(s, e, lo, hi uint64) (uint64, uint64, bool) {
 	return s, e, e > s
 }
 
+// onCPU is how long t was Running during [s, e).
+func onCPU(t *thread, s, e uint64) uint64 {
+	var n uint64
+	i := sort.Search(len(t.iv), func(i int) bool { return t.iv[i].end > s })
+	for ; i < len(t.iv) && t.iv[i].start < e; i++ {
+		if iv := &t.iv[i]; iv.state == Running {
+			n += min(iv.end, e) - max(iv.start, s)
+		}
+	}
+	return n
+}
+
 func sandboxes(m *model, c *capture.Capture, r *Report, start, end uint64) []*Sandbox {
 	by := map[uint64]*Sandbox{}
 	get := func(id uint64) *Sandbox {
@@ -386,16 +401,19 @@ func sandboxes(m *model, c *capture.Capture, r *Report, start, end uint64) []*Sa
 				continue
 			}
 			s, e := x.start, min(x.end, end)
+			cpu := onCPU(t, s, e)
 			cg := t.cgAt(x.start)
 			sb := get(cg)
 			sb.Syscalls++
 			sb.SyscallNS += e - s
+			sb.SyscallCPU += cpu
 			k := key{cg, x.v}
 			if sc[k] == nil {
 				sc[k] = &SyscallStat{Name: syscalls.Name(c.Meta.Arch, int64(x.v))}
 			}
 			sc[k].Count++
 			sc[k].NS += e - s
+			sc[k].OnCPU += cpu
 		}
 		for _, b := range t.bios {
 			s, e, ok := clip(b.start, b.end, start, end)
