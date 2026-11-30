@@ -9,9 +9,10 @@ args=("$@")
 [ ${#args[@]} -eq 0 ] && args=(/bin/true)
 
 ver=3.22.8
-tarball=/var/cache/sandbox-trace/alpine-minirootfs-${ver}-aarch64.tar.gz
-sha=/var/cache/sandbox-trace/alpine-minirootfs-${ver}-aarch64.tar.gz.sha256
-url=https://dl-cdn.alpinelinux.org/alpine/v${ver%.*}/releases/aarch64/alpine-minirootfs-${ver}-aarch64.tar.gz
+arch=$(uname -m) # aarch64 or x86_64, the names Alpine uses
+tarball=/var/cache/sandbox-trace/alpine-minirootfs-${ver}-${arch}.tar.gz
+sha=/var/cache/sandbox-trace/alpine-minirootfs-${ver}-${arch}.tar.gz.sha256
+url=https://dl-cdn.alpinelinux.org/alpine/v${ver%.*}/releases/${arch}/alpine-minirootfs-${ver}-${arch}.tar.gz
 
 mkdir -p /var/cache/sandbox-trace
 if [ ! -f "$tarball" ]; then
