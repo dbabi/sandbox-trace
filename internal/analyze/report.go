@@ -101,6 +101,7 @@ type Report struct {
 	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning
 	ExplainedNS uint64  `json:"explained_ns"`
 	Explained   float64 `json:"explained_pct"`
+	LostThreads int     `json:"lost_threads,omitempty"` // threads the capture says lost records; 0 if it does not say
 	// ReadyNS is when the first process in a new PID namespace exec'd
 	// (the sandbox's first program), relative to start; 0 if none.
 	ReadyNS uint64 `json:"ready_ns"`
@@ -140,6 +141,11 @@ func Analyze(c *capture.Capture) *Report {
 		IRQCheckOff: c.Meta.IRQCheckOff,
 		WallNS:      end - start,
 	}
+	tids := map[uint32]bool{}
+	for _, l := range c.Meta.LostRecords {
+		tids[l.Tid] = true
+	}
+	r.LostThreads = len(tids)
 	r.Critical = criticalPath(m, c.Meta.Arch, start, end)
 	r.ByKind, r.ByDetail, r.ByProcess = breakdowns(r.Critical, r.WallNS)
 	for _, s := range r.Critical {

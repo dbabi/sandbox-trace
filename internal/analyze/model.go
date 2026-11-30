@@ -30,6 +30,7 @@ type interval struct {
 	waker     *thread
 	wakerIRQ  bool
 	wakerComm string
+	wakerLost bool // the waker is a task whose fork record was dropped
 	prevState uint64
 }
 
@@ -60,12 +61,18 @@ type thread struct {
 	dnsQueries int
 	comms      []change
 	cgs        []change
+	// Time that dropped records leave in doubt: on-CPU time whose split
+	// into user, syscall and fault is unknown, and own waits whose cause
+	// is unknown.
+	cpuLost, waitLost []span
+	wakeLost          *span // when wakeups of this thread were dropped
 
 	cur       State
 	since     uint64
 	blockPrev uint64 // sched prev_state of the current Blocked stretch
 	sysOpen   bool
 	dnsOpen   uint64
+	sysDoubt  *span // dropped syscall records, until the next syscall record
 }
 
 // process is one thread group. A tgid that comes back after its process
@@ -74,6 +81,18 @@ type process struct {
 	// dns is when any of its threads had a DNS query outstanding.
 	// Runtimes like Go send on one thread and wait on another.
 	dns []span
+	// dnsLost is when a dropped DNS record leaves its DNS state unknown.
+	dnsLost  []span
+	dnsDoubt *span // dropped DNS records, until the process's next DNS record
+}
+
+// widen adds span w to *d, or starts it.
+func widen(d *span, w span) *span {
+	if d == nil {
+		return &w
+	}
+	d.start, d.end = min(d.start, w.start), max(d.end, w.end)
+	return d
 }
 
 // model is the reconstructed per-thread history of a capture.
@@ -182,7 +201,37 @@ func build(c *capture.Capture) *model {
 	m.root = m.add(c.Meta.RootTid, c.Meta.RootTid, nil)
 	known := func(tid uint32) *thread { return m.tids[tid] }
 
+	// Records the kernel dropped, in time order. Each one puts the time
+	// whose cause depends on it in doubt.
+	drops := append([]capture.LostRecord(nil), c.Meta.LostRecords...)
+	sort.Slice(drops, func(i, j int) bool { return drops[i].First < drops[j].First })
+	orphans := map[uint32]bool{} // tasks whose fork record, or an ancestor's, was dropped
+	drop := func(d capture.LostRecord) {
+		w := span{start: d.First, end: max(d.Last, d.First+1)}
+		t := known(d.Tid)
+		switch {
+		case d.Type == event.Fork:
+			orphans[d.Tid] = true
+		case t == nil:
+		case d.Type == event.Wakeup:
+			t.wakeLost = widen(t.wakeLost, w)
+		case d.Type == event.SysEnter || d.Type == event.SysExit:
+			t.sysDoubt = widen(t.sysDoubt, w)
+		case d.Type == event.Fault:
+			t.cpuLost = append(t.cpuLost, w)
+			t.waitLost = append(t.waitLost, w)
+		case d.Type == event.BIO:
+			t.waitLost = append(t.waitLost, w)
+		case d.Type == event.DNS:
+			t.proc.dnsDoubt = widen(t.proc.dnsDoubt, w)
+		}
+	}
+
 	for _, e := range evs {
+		for len(drops) > 0 && drops[0].First < e.TS {
+			drop(drops[0])
+			drops = drops[1:]
+		}
 		if e.TS > m.end {
 			m.end = e.TS
 		}
@@ -190,6 +239,9 @@ func build(c *capture.Capture) *model {
 		case event.Fork:
 			p := known(e.Tid)
 			if p == nil {
+				if orphans[e.Tid] {
+					orphans[e.Arg] = true
+				}
 				continue
 			}
 			p.setComm(e.TS, e.Comm)
@@ -239,6 +291,8 @@ func build(c *capture.Capture) *model {
 				// A dead thread's tid may now belong to an untracked task.
 				if wk := known(e.Tid); !iv.wakerIRQ && wk != nil && wk.cur != Dead {
 					iv.waker = wk
+				} else if !iv.wakerIRQ && orphans[e.Tid] {
+					iv.wakerLost = true
 				}
 				if t.cur == Unknown {
 					t.since = 0 // asleep since before tracing started
@@ -274,8 +328,17 @@ func build(c *capture.Capture) *model {
 				case Runnable:
 					n.close(e.TS, interval{state: Runnable})
 				case Blocked:
-					// Woken without a wakeup record (lost or not traced).
-					n.close(e.TS, interval{state: Blocked, prevState: n.blockPrev})
+					// Woken without a wakeup record. Unknown if the capture
+					// says one was dropped while it ran or slept.
+					iv := interval{state: Blocked, prevState: n.blockPrev}
+					from := n.since
+					if k := len(n.iv); k > 0 {
+						from = n.iv[k-1].start
+					}
+					if d := n.wakeLost; d != nil && d.start <= e.TS && from < d.end {
+						iv.state = Unknown
+					}
+					n.close(e.TS, iv)
 				case Running:
 					// Missed the switch-out: state since then is unknown.
 					n.close(e.TS, interval{state: Unknown})
@@ -289,12 +352,14 @@ func build(c *capture.Capture) *model {
 			}
 			t.setComm(e.TS, e.Comm)
 			t.setCg(e.TS, e.Cgid)
+			t.settle(e.TS)
 			t.closeSyscall(e.TS)
 			t.sys = append(t.sys, span{start: e.TS, end: 0, v: e.A})
 			t.sysOpen = true
 		case event.SysExit:
 			if t := known(e.Tid); t != nil {
 				t.setCg(e.TS, e.Cgid)
+				t.settle(e.TS)
 				t.closeSyscall(e.TS)
 			}
 		case event.Fault:
@@ -309,6 +374,10 @@ func build(c *capture.Capture) *model {
 			t := known(e.Tid)
 			if t == nil {
 				continue
+			}
+			if d := t.proc.dnsDoubt; d != nil && d.end <= e.TS {
+				t.proc.dnsLost = append(t.proc.dnsLost, span{start: d.start, end: e.TS})
+				t.proc.dnsDoubt = nil
 			}
 			if e.A == event.DNSQuery {
 				t.dnsQueries++
@@ -325,8 +394,22 @@ func build(c *capture.Capture) *model {
 	if c.Meta.EndNS > m.end {
 		m.end = c.Meta.EndNS
 	}
+	for _, d := range drops {
+		drop(d)
+	}
 	for _, t := range m.threads {
 		t.finish(m.end)
+		// Doubts that no later record settled last to the end.
+		if d := t.sysDoubt; d != nil {
+			t.cpuLost = append(t.cpuLost, span{start: d.start, end: m.end})
+			t.waitLost = append(t.waitLost, span{start: d.start, end: m.end})
+			t.sysDoubt = nil
+		}
+		if d := t.proc.dnsDoubt; d != nil {
+			t.proc.dnsLost = append(t.proc.dnsLost, span{start: d.start, end: m.end})
+			t.proc.dnsDoubt = nil
+		}
+		t.cpuLost, t.waitLost, t.proc.dnsLost = merge(t.cpuLost), merge(t.waitLost), merge(t.proc.dnsLost)
 		if t.dnsOpen != 0 {
 			t.dns = append(t.dns, span{start: t.dnsOpen, end: m.end})
 			t.dnsOpen = 0
@@ -361,6 +444,24 @@ func (t *thread) closeSyscall(ts uint64) {
 	}
 	t.sys[len(t.sys)-1].end = ts
 	t.sysOpen = false
+}
+
+// settle ends the doubt from dropped syscall records at the first syscall
+// record after the last drop: from there on the thread's syscall state is
+// known again.
+func (t *thread) settle(ts uint64) {
+	if d := t.sysDoubt; d != nil && d.end <= ts {
+		t.cpuLost = append(t.cpuLost, span{start: d.start, end: ts})
+		t.waitLost = append(t.waitLost, span{start: d.start, end: ts})
+		t.sysDoubt = nil
+	}
+}
+
+// hits reports whether any span overlaps [s, e). ss is sorted by start and
+// its spans do not overlap each other.
+func hits(ss []span, s, e uint64) bool {
+	i := sort.Search(len(ss), func(i int) bool { return ss[i].end > s })
+	return i < len(ss) && ss[i].start < e
 }
 
 // spanAt returns the span containing ts, from spans sorted by start and

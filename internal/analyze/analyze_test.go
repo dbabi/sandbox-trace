@@ -18,8 +18,10 @@ import (
 // arm64 syscall numbers used below.
 const (
 	nrRead     = 63
+	nrWrite    = 64
 	nrFutex    = 98
 	nrClockNs  = 115
+	nrGetpid   = 172
 	nrRecvfrom = 207
 	nrWait4    = 260
 )
@@ -548,6 +550,114 @@ func TestGapIsUnknown(t *testing.T) {
 	checkPartition(t, r, 0)
 	if k := sumKind(r); k[KindUnknown] != 20 || r.ExplainedNS != 10 {
 		t.Errorf("unknown %d explained %d, want 20 and 10", k[KindUnknown], r.ExplainedNS)
+	}
+}
+
+// TestLostRecordsAreUnknown drops one record of each kind from one schedule
+// and checks that the time whose cause depends on it is unknown.
+func TestLostRecordsAreUnknown(t *testing.T) {
+	// early moves 102's wakeup of root to just before root's switch-out.
+	sched := func(early bool) *tb {
+		b := newTB()
+		b.release(0, 0)
+		// Root waits in wait4 for child 101.
+		b.fork(10, root, 101, 101)
+		b.wake(10, root, 101)
+		b.sysIn(20, root, nrWait4)
+		b.sw(20, root, 101, 1)
+		b.wake(49, 101, root)
+		b.sw(50, 101, root, event.TaskDead)
+		b.sysOut(51, root)
+		// Thread 102 wakes root from a futex wait.
+		b.fork(52, root, 102, root)
+		b.wake(52, root, 102)
+		b.sw(53, 0, 102, 0)
+		b.sysIn(58, root, nrFutex)
+		if early {
+			b.wake(59, 102, root)
+		}
+		b.sw(60, root, 0, 1)
+		if !early {
+			b.wake(80, 102, root)
+		}
+		b.sw(81, 102, 0, event.TaskDead)
+		b.sw(85, 0, root, 0)
+		b.sysOut(85, root)
+		// read 90..100, user to 110, getpid 110..111, write 120..130.
+		b.sysIn(90, root, nrRead)
+		b.sysOut(100, root)
+		b.sysIn(110, root, nrGetpid)
+		b.sysOut(111, root)
+		b.sysIn(120, root, nrWrite)
+		b.sysOut(130, root)
+		b.fault(140, 150, root, 0)
+		// read() blocked on its own block request 160..190.
+		b.sysIn(155, root, nrRead)
+		b.sw(160, root, 0, 2)
+		b.bio(160, 190, root, 4096)
+		b.wakeIRQ(190, root)
+		b.sw(190, 0, root, 0)
+		b.sysOut(195, root)
+		// A DNS query at 200, answered at 232.
+		b.dns(200, root, event.DNSQuery)
+		b.sysIn(201, root, nrRecvfrom)
+		b.sw(202, root, 0, 1)
+		b.wakeIRQ(230, root)
+		b.sw(231, 0, root, 0)
+		b.dns(232, root, event.DNSResponse)
+		b.sysOut(232, root)
+		b.sw(240, root, 0, event.TaskDead)
+		return b
+	}
+	text := func(r *Report) string {
+		var sb strings.Builder
+		r.WriteText(&sb, TextOptions{})
+		return sb.String()
+	}
+	for _, early := range []bool{false, true} {
+		r := Analyze(sched(early).capture(0, 245))
+		checkPartition(t, r, 0)
+		if k := sumKind(r)[KindUnknown]; k != 0 {
+			t.Errorf("nothing lost (early wakeup %v): unknown %d, want 0", early, k)
+		}
+	}
+	cases := []struct {
+		lost    capture.LostRecord
+		ts      uint64 // of the dropped record
+		unknown uint64
+	}{
+		{capture.LostRecord{Tid: 101, Type: event.Fork, First: 10, Last: 10}, 10, 29},         // root's wait4 for 101
+		{capture.LostRecord{Tid: root, Type: event.Wakeup, First: 80, Last: 80}, 80, 25},      // root's futex wait and run-queue wait
+		{capture.LostRecord{Tid: root, Type: event.SysExit, First: 100, Last: 100}, 100, 10},  // user time after read
+		{capture.LostRecord{Tid: root, Type: event.SysEnter, First: 120, Last: 120}, 120, 10}, // write
+		{capture.LostRecord{Tid: root, Type: event.Fault, First: 140, Last: 150}, 150, 10},    // the fault
+		{capture.LostRecord{Tid: root, Type: event.BIO, First: 160, Last: 190}, 190, 30},      // read's wait on its request
+		{capture.LostRecord{Tid: root, Type: event.DNS, First: 200, Last: 200}, 200, 28},      // recvfrom's wait for the answer
+	}
+	for _, tc := range cases {
+		b := sched(false)
+		for i, e := range b.evs {
+			if e.Type == tc.lost.Type && e.TS == tc.ts {
+				b.evs = append(b.evs[:i], b.evs[i+1:]...)
+				break
+			}
+		}
+		c := b.capture(0, 245)
+		c.Meta.Lost, c.Meta.LostRecords = 1, []capture.LostRecord{tc.lost}
+		r := Analyze(c)
+		checkPartition(t, r, 0)
+		if k := sumKind(r)[KindUnknown]; k != tc.unknown || r.Explained >= 100 {
+			t.Errorf("%v record lost: unknown %d, want %d (explained %.1f%%); rows %v", tc.lost.Type, k, tc.unknown, r.Explained, r.ByDetail)
+		}
+		if !strings.Contains(text(r), "1 events lost (1 threads); the time they would explain shows as unknown") {
+			t.Errorf("%v record lost: warning missing:\n%s", tc.lost.Type, text(r))
+		}
+	}
+	// A capture that only counts lost records says so.
+	c := sched(false).capture(0, 245)
+	c.Meta.Lost = 1
+	if s := text(Analyze(c)); !strings.Contains(s, "the capture does not say on which threads") {
+		t.Errorf("warning missing:\n%s", s)
 	}
 }
 

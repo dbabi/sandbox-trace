@@ -107,6 +107,9 @@ func (w *walker) attribute(t *thread, from, to uint64, depth int) {
 				w.attribute(wk, s, e, depth+1)
 			} else if iv.wakerComm == toolComm && !iv.wakerIRQ {
 				w.emit(t, s, e, KindTool, "release", "")
+			} else if iv.wakerLost || hits(t.waitLost, s, e) || hits(t.proc.dnsLost, s, e) {
+				// A dropped record hides who ended the wait or what it was.
+				w.emit(t, s, e, KindUnknown, "", "")
 			} else {
 				k, d := w.blockedReason(t, iv, s, e)
 				w.emit(t, s, e, k, d, wakerName(iv))
@@ -133,7 +136,8 @@ func wakerName(iv *interval) string {
 }
 
 // running splits an on-CPU stretch into user time, syscalls and faults.
-// A fault inside a syscall (copy to/from user) counts as a fault.
+// A fault inside a syscall (copy to/from user) counts as a fault. Time
+// that dropped records leave in doubt is unknown.
 func (w *walker) running(t *thread, s, e uint64) {
 	pts := []uint64{s, e}
 	add := func(ss []span) {
@@ -149,13 +153,16 @@ func (w *walker) running(t *thread, s, e uint64) {
 	}
 	add(t.sys)
 	add(t.faults)
+	add(t.cpuLost)
 	sort.Slice(pts, func(i, j int) bool { return pts[i] < pts[j] })
 	for j := 0; j+1 < len(pts); j++ {
 		a, b := pts[j], pts[j+1]
 		if b <= a {
 			continue
 		}
-		if spanAt(t.faults, a) != nil {
+		if spanAt(t.cpuLost, a) != nil {
+			w.emit(t, a, b, KindUnknown, "", "")
+		} else if spanAt(t.faults, a) != nil {
 			w.emit(t, a, b, KindFault, "on-cpu", "")
 		} else if sc := spanAt(t.sys, a); sc != nil {
 			w.emit(t, a, b, KindSyscall, syscalls.Name(w.arch, int64(sc.v)), "")

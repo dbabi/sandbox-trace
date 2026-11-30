@@ -36,6 +36,23 @@ type Meta struct {
 	// LaunchCgroup is the cgroup sandbox-trace started the command in; it
 	// holds the runtime's host-side processes.
 	LaunchCgroup uint64 `json:"launch_cgroup"`
+	// LostRecords says which thread each dropped record was about, and
+	// when. Empty if the probe did not say.
+	LostRecords []LostRecord `json:"lost_records,omitempty"`
+}
+
+// LostRecord is one type of record that the kernel dropped for one thread.
+type LostRecord struct {
+	// Tid is the thread the records were about: the wakee of a wakeup, the
+	// child of a fork, the issuer of a block request, else the task that
+	// was running.
+	Tid  uint32     `json:"tid"`
+	Type event.Type `json:"type"`
+	// First is the earliest time the dropped records cover: the first
+	// drop, or the start of a dropped fault or block request. Last is the
+	// last drop.
+	First uint64 `json:"first"`
+	Last  uint64 `json:"last"`
 }
 
 // MemSample is one reading of a cgroup's memory.current.

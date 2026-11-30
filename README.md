@@ -146,14 +146,20 @@ critical-path segment).
 
 `explained` is the share of wall time (from releasing the command to
 `wait()` returning) that the critical path assigned to a named cause.
-Anything without data counts as `unknown`: gaps from missed or lost
-events, or an inconsistent state. Since the path tiles the wall time,
-100% only says no gap was seen. A full BPF map loses data without a gap:
-a non-zero `map full` count in the report's first lines means data is
-missing even at `explained 100.0%`. `tracked` counts tasks that were not
-traced (nor anything they forked), `bio_inflight` block requests that got
-no record, `cgroups_seen` cgroups that were not sampled. Whether the
-causes are *right* is what
+Anything without data counts as `unknown`: gaps from missed events, an
+inconsistent state (this is how a lost context switch shows), and time
+whose cause a lost record would have given: the wait a lost wakeup ended,
+waits ended by a task whose fork record was lost, and a thread's (for DNS,
+its process's) time around its lost syscall, fault, block I/O or DNS
+records. This needs the capture to say which thread lost each record
+(`lost_records`). The probe does not record that yet, so other lost
+records can still leave a wrong cause; the report warns when records were
+lost. Since the path tiles the wall time, 100% only says no gap was seen.
+A full BPF map loses data without a gap: a non-zero `map full` count in
+the report's first lines means data is missing even at `explained 100.0%`.
+`tracked` counts tasks that were not traced (nor anything they forked),
+`bio_inflight` block requests that got no record, `cgroups_seen` cgroups
+that were not sampled. Whether the causes are *right* is what
 the ground-truth workloads check
 ([scripts/validate.sh](scripts/validate.sh),
 [results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)):

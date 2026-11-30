@@ -100,8 +100,11 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	if r.IRQCheckOff != "" {
 		fmt.Fprintf(w, "warning: irq-context check off (%s); a wakeup from an interrupt names the interrupted task as the waker\n", r.IRQCheckOff)
 	}
-	if r.Lost > 0 {
-		fmt.Fprintf(w, "warning: %d events lost; affected time shows as unknown\n", r.Lost)
+	switch {
+	case r.Lost > 0 && r.LostThreads > 0:
+		fmt.Fprintf(w, "warning: %d events lost (%d threads); the time they would explain shows as unknown\n", r.Lost, r.LostThreads)
+	case r.Lost > 0:
+		fmt.Fprintf(w, "warning: %d events lost; the capture does not say on which threads: lost context switches show as unknown, other lost records can leave a wrong cause\n", r.Lost)
 	}
 	if r.TrackedFull > 0 {
 		fmt.Fprintf(w, "warning: tracked map full %d times; those tasks and all they forked were not traced, even if explained is 100%%\n", r.TrackedFull)
