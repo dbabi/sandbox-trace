@@ -1,0 +1,329 @@
+// Package analyze turns a capture into a report: per-thread state
+// timelines, a critical path that partitions the command's wall time, and
+// per-sandbox (cgroup) resource sums and timelines.
+package analyze
+
+import (
+	"sort"
+
+	"github.com/dbabi/sandbox-trace/internal/capture"
+	"github.com/dbabi/sandbox-trace/internal/event"
+)
+
+// State of a thread over an interval.
+type State uint8
+
+// Thread states.
+const (
+	Unknown  State = iota
+	Running        // on a CPU
+	Runnable       // waiting in a run queue
+	Blocked        // sleeping until something wakes it
+	Dead
+)
+
+type interval struct {
+	start, end uint64
+	state      State
+	// For Blocked: who ended the wait. waker 0 means no tracked or
+	// identifiable waker (irq context, lost event, or unknown).
+	waker     uint32
+	wakerIRQ  bool
+	wakerComm string
+	prevState uint64
+}
+
+type span struct {
+	start, end uint64
+	v          uint64
+}
+
+type change struct {
+	ts uint64
+	s  string
+	id uint64
+}
+
+type thread struct {
+	tid, tgid, parent uint32
+	born              uint64 // fork time; 0 if it existed before tracing
+	dead              uint64 // final context switch; 0 if alive at the end
+	pidns             uint64
+	iv                []interval
+	sys               []span // v = syscall nr
+	faults            []span // v = vm_fault_t
+	bios              []span // v = bytes
+	dns               []span // query to response
+	dnsQueries        int
+	comms             []change
+	cgs               []change
+
+	cur       State
+	since     uint64
+	blockPrev uint64 // sched prev_state of the current Blocked stretch
+	sysOpen   bool
+	dnsOpen   uint64
+}
+
+// model is the reconstructed per-thread history of a capture.
+type model struct {
+	threads map[uint32]*thread
+	execs   []execInfo
+	end     uint64 // last timestamp in the capture or the run's end
+}
+
+type execInfo struct {
+	ts       uint64
+	tid      uint32
+	filename string
+	pidns    uint64
+	cgid     uint64
+}
+
+func (m *model) get(tid uint32) *thread {
+	t := m.threads[tid]
+	if t == nil {
+		t = &thread{tid: tid, tgid: tid}
+		m.threads[tid] = t
+	}
+	return t
+}
+
+func (t *thread) setComm(ts uint64, s string) {
+	if s == "" {
+		return
+	}
+	if n := len(t.comms); n == 0 || t.comms[n-1].s != s {
+		t.comms = append(t.comms, change{ts: ts, s: s})
+	}
+}
+
+func (t *thread) setCg(ts, id uint64) {
+	if id == 0 {
+		return
+	}
+	if n := len(t.cgs); n == 0 || t.cgs[n-1].id != id {
+		t.cgs = append(t.cgs, change{ts: ts, id: id})
+	}
+}
+
+// commAt returns the thread's name at ts (its first name if ts is earlier).
+func (t *thread) commAt(ts uint64) string {
+	c := at(t.comms, ts)
+	if c == nil {
+		return "?"
+	}
+	return c.s
+}
+
+func (t *thread) cgAt(ts uint64) uint64 {
+	c := at(t.cgs, ts)
+	if c == nil {
+		return 0
+	}
+	return c.id
+}
+
+func at(cs []change, ts uint64) *change {
+	if len(cs) == 0 {
+		return nil
+	}
+	i := sort.Search(len(cs), func(i int) bool { return cs[i].ts > ts })
+	if i == 0 {
+		return &cs[0]
+	}
+	return &cs[i-1]
+}
+
+func (t *thread) close(end uint64, iv interval) {
+	iv.start, iv.end = t.since, end
+	if iv.end > iv.start {
+		t.iv = append(t.iv, iv)
+	}
+}
+
+// build replays the events in time order through a per-thread state
+// machine. Only threads that are the root or were forked by a tracked
+// thread get a history; switches and wakeups of other tasks are ignored.
+func build(c *capture.Capture) *model {
+	evs := make([]event.Event, len(c.Events))
+	copy(evs, c.Events)
+	sort.SliceStable(evs, func(i, j int) bool { return evs[i].TS < evs[j].TS })
+
+	m := &model{threads: map[uint32]*thread{}}
+	m.get(c.Meta.RootTid)
+	known := func(tid uint32) *thread { return m.threads[tid] }
+
+	for _, e := range evs {
+		if e.TS > m.end {
+			m.end = e.TS
+		}
+		switch e.Type {
+		case event.Fork:
+			p := known(e.Tid)
+			if p == nil {
+				continue
+			}
+			p.setComm(e.TS, e.Comm)
+			p.setCg(e.TS, e.Cgid)
+			ch := m.get(e.Arg)
+			ch.tgid = uint32(e.B)
+			ch.parent = e.Tid
+			ch.born = e.TS
+			ch.pidns = e.A
+			ch.setComm(e.TS, e.Comm)
+			ch.setCg(e.TS, e.Cgid)
+			// Not runnable until wake_up_new_task, which the parent does.
+			ch.cur, ch.since = Blocked, e.TS
+		case event.Exec:
+			t := known(e.Tid)
+			if t == nil {
+				t = known(e.Arg)
+				if t == nil {
+					continue
+				}
+			}
+			t.setComm(e.TS, e.Comm)
+			t.setCg(e.TS, e.Cgid)
+			t.pidns = e.A
+			m.execs = append(m.execs, execInfo{ts: e.TS, tid: t.tid, filename: e.Filename, pidns: e.A, cgid: e.Cgid})
+		case event.Exit:
+			if t := known(e.Tid); t != nil {
+				t.setComm(e.TS, e.Comm)
+			}
+		case event.Wakeup:
+			t := known(e.Arg)
+			if t == nil {
+				continue
+			}
+			switch t.cur {
+			case Blocked, Unknown:
+				iv := interval{state: Blocked, wakerComm: e.Comm, wakerIRQ: e.B == 1, prevState: t.blockPrev}
+				if !iv.wakerIRQ {
+					iv.waker = e.Tid
+				}
+				if t.cur == Unknown {
+					t.since = 0 // asleep since before tracing started
+				}
+				t.close(e.TS, iv)
+				t.cur, t.since = Runnable, e.TS
+			}
+		case event.Switch:
+			if p := known(e.Tid); p != nil && p.cur != Dead {
+				p.setComm(e.TS, e.Comm)
+				p.setCg(e.TS, e.Cgid)
+				if p.cur == Running {
+					p.close(e.TS, interval{state: Running})
+				}
+				switch {
+				case e.A&event.TaskDead != 0:
+					p.cur, p.dead = Dead, e.TS
+					p.closeSyscall(e.TS)
+				case e.B == 1 || e.A == 0:
+					p.cur, p.since = Runnable, e.TS
+				default:
+					p.cur, p.since = Blocked, e.TS
+					p.blockPrev = e.A
+				}
+			}
+			if n := known(e.Arg); n != nil && n.cur != Dead {
+				switch n.cur {
+				case Runnable:
+					n.close(e.TS, interval{state: Runnable})
+				case Blocked:
+					// Woken without a wakeup record (lost or not traced).
+					n.close(e.TS, interval{state: Blocked, prevState: n.blockPrev})
+				}
+				n.cur, n.since = Running, e.TS
+			}
+		case event.SysEnter:
+			t := known(e.Tid)
+			if t == nil {
+				continue
+			}
+			t.setComm(e.TS, e.Comm)
+			t.setCg(e.TS, e.Cgid)
+			t.closeSyscall(e.TS)
+			t.sys = append(t.sys, span{start: e.TS, end: 0, v: e.A})
+			t.sysOpen = true
+		case event.SysExit:
+			if t := known(e.Tid); t != nil {
+				t.setCg(e.TS, e.Cgid)
+				t.closeSyscall(e.TS)
+			}
+		case event.Fault:
+			if t := known(e.Tid); t != nil && e.A <= e.TS {
+				t.faults = append(t.faults, span{start: e.A, end: e.TS, v: e.B})
+			}
+		case event.BIO:
+			if t := known(e.Tid); t != nil && e.A <= e.TS {
+				t.bios = append(t.bios, span{start: e.A, end: e.TS, v: e.B})
+			}
+		case event.DNS:
+			t := known(e.Tid)
+			if t == nil {
+				continue
+			}
+			if e.A == event.DNSQuery {
+				t.dnsQueries++
+				if t.dnsOpen == 0 {
+					t.dnsOpen = e.TS
+				}
+			} else if t.dnsOpen != 0 {
+				t.dns = append(t.dns, span{start: t.dnsOpen, end: e.TS})
+				t.dnsOpen = 0
+			}
+		}
+	}
+
+	if c.Meta.EndNS > m.end {
+		m.end = c.Meta.EndNS
+	}
+	for _, t := range m.threads {
+		switch t.cur {
+		case Running, Runnable, Blocked:
+			t.close(m.end, interval{state: t.cur, prevState: t.blockPrev})
+		}
+		t.closeSyscall(m.end)
+		if t.dnsOpen != 0 {
+			t.dns = append(t.dns, span{start: t.dnsOpen, end: m.end})
+			t.dnsOpen = 0
+		}
+		sort.Slice(t.faults, func(i, j int) bool { return t.faults[i].start < t.faults[j].start })
+		sort.Slice(t.bios, func(i, j int) bool { return t.bios[i].start < t.bios[j].start })
+	}
+	return m
+}
+
+// closeSyscall ends an open syscall (normally at its exit; at the next
+// enter or the thread's death when the exit was not seen).
+func (t *thread) closeSyscall(ts uint64) {
+	if !t.sysOpen {
+		return
+	}
+	t.sys[len(t.sys)-1].end = ts
+	t.sysOpen = false
+}
+
+// spanAt returns the span containing ts, from spans sorted by start and
+// not overlapping each other.
+func spanAt(ss []span, ts uint64) *span {
+	i := sort.Search(len(ss), func(i int) bool { return ss[i].start > ts })
+	if i == 0 {
+		return nil
+	}
+	if s := &ss[i-1]; ts < s.end {
+		return s
+	}
+	return nil
+}
+
+// overlaps reports whether any span overlaps [s, e).
+func overlaps(ss []span, s, e uint64) bool {
+	for i := range ss {
+		if ss[i].start < e && s < ss[i].end {
+			return true
+		}
+	}
+	return false
+}

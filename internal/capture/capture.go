@@ -1,0 +1,94 @@
+// Package capture holds everything recorded during one traced run, and
+// saves and loads it so a run can be re-analyzed offline.
+package capture
+
+import (
+	"compress/gzip"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/dbabi/sandbox-trace/internal/event"
+)
+
+// Meta describes the run.
+type Meta struct {
+	Version  int               `json:"version"`
+	Arch     string            `json:"arch"`   // GOARCH of the traced machine (syscall numbering)
+	Kernel   string            `json:"kernel"` // uname -r
+	Command  []string          `json:"command"`
+	RootTid  uint32            `json:"root_tid"`
+	StartNS  uint64            `json:"start_ns"` // CLOCK_MONOTONIC when the command was released
+	EndNS    uint64            `json:"end_ns"`   // CLOCK_MONOTONIC when wait() returned
+	ExitCode int               `json:"exit_code"`
+	Lost     uint64            `json:"lost"` // records the kernel dropped
+	Attached []string          `json:"attached"`
+	Missing  map[string]string `json:"missing,omitempty"`
+	DNSPort  uint16            `json:"dns_port"`
+	// LaunchCgroup is the cgroup sandbox-trace started the command in; it
+	// holds the runtime's host-side processes.
+	LaunchCgroup uint64 `json:"launch_cgroup"`
+}
+
+// MemSample is one reading of a cgroup's memory.current.
+type MemSample struct {
+	TS    uint64 `json:"ts"`
+	Cgid  uint64 `json:"cg"`
+	Bytes uint64 `json:"b"`
+}
+
+// Capture is one traced run.
+type Capture struct {
+	Meta    Meta              `json:"meta"`
+	Cgroups map[uint64]string `json:"cgroups"` // cgroup id -> path under /sys/fs/cgroup
+	Events  []event.Event     `json:"events"`
+	Mem     []MemSample       `json:"mem"`
+}
+
+// Version is the current file format version.
+const Version = 1
+
+// Save writes c gzip-compressed JSON.
+func (c *Capture) Save(path string) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	zw := gzip.NewWriter(f)
+	if err := json.NewEncoder(zw).Encode(c); err != nil {
+		f.Close()
+		return err
+	}
+	if err := zw.Close(); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+// Load reads a file written by Save.
+func Load(path string) (*Capture, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return Read(f)
+}
+
+// Read decodes a capture from a gzip stream.
+func Read(r io.Reader) (*Capture, error) {
+	zr, err := gzip.NewReader(r)
+	if err != nil {
+		return nil, err
+	}
+	var c Capture
+	if err := json.NewDecoder(zr).Decode(&c); err != nil {
+		return nil, err
+	}
+	if c.Meta.Version != Version {
+		return nil, fmt.Errorf("capture version %d, want %d", c.Meta.Version, Version)
+	}
+	return &c, nil
+}

@@ -1,0 +1,423 @@
+package analyze
+
+import (
+	"sort"
+
+	"github.com/dbabi/sandbox-trace/internal/capture"
+	"github.com/dbabi/sandbox-trace/internal/syscalls"
+)
+
+// Row is one line of a breakdown.
+type Row struct {
+	Name string  `json:"name"`
+	NS   uint64  `json:"ns"`
+	Pct  float64 `json:"pct"` // of wall time
+}
+
+// SyscallStat sums one syscall over a sandbox (all threads, not just the
+// critical path).
+type SyscallStat struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+	NS    uint64 `json:"ns"`
+}
+
+// Bucket is one time slice of a sandbox's timeline. Times are summed over
+// all its threads, so OnCPU can exceed the bucket width on several CPUs.
+type Bucket struct {
+	OnCPU   uint64 `json:"oncpu_ns"`
+	Runq    uint64 `json:"runq_ns"`
+	Fault   uint64 `json:"fault_ns"`
+	IO      uint64 `json:"io_ns"`
+	MemPeak uint64 `json:"mem_peak_bytes,omitempty"`
+}
+
+// Sandbox is everything measured in one cgroup.
+type Sandbox struct {
+	Cgid    uint64   `json:"cgroup_id"`
+	Path    string   `json:"path"`
+	Launch  bool     `json:"launch"` // the cgroup the command was started in
+	PidNS   []uint64 `json:"pidns"`
+	Threads int      `json:"threads"`
+	Procs   int      `json:"procs"`
+
+	CritNS     uint64 `json:"critical_ns"` // critical-path time spent here
+	OnCPU      uint64 `json:"oncpu_ns"`
+	RunqNS     uint64 `json:"runq_ns"`
+	RunqMax    uint64 `json:"runq_max_ns"`
+	RunqWaits  int    `json:"runq_waits"`
+	Faults     int    `json:"faults"`
+	Major      int    `json:"major_faults"`
+	FaultNS    uint64 `json:"fault_ns"`
+	Syscalls   int    `json:"syscalls"`
+	SyscallNS  uint64 `json:"syscall_ns"`
+	BIOs       int    `json:"bios"`
+	BIOBytes   uint64 `json:"bio_bytes"`
+	BIONS      uint64 `json:"bio_ns"`
+	DNSQueries int    `json:"dns_queries"`
+	DNSNS      uint64 `json:"dns_ns"`
+	DNSMax     uint64 `json:"dns_max_ns"`
+
+	MemFirst   uint64 `json:"mem_first_bytes"`
+	MemPeak    uint64 `json:"mem_peak_bytes"`
+	MemLast    uint64 `json:"mem_last_bytes"`
+	MemSamples int    `json:"mem_samples"`
+
+	FirstNS uint64 `json:"first_ns"` // first activity, relative to start
+	LastNS  uint64 `json:"last_ns"`
+
+	TopSyscalls []SyscallStat `json:"top_syscalls"`
+	Buckets     []Bucket      `json:"buckets"`
+}
+
+// Mark is a point on the run's timeline.
+type Mark struct {
+	NS     uint64 `json:"ns"` // relative to start
+	Tid    uint32 `json:"tid"`
+	Comm   string `json:"comm"`
+	Cgid   uint64 `json:"cgroup"`
+	PidNS  uint64 `json:"pidns"`
+	What   string `json:"what"`
+	Detail string `json:"detail,omitempty"`
+}
+
+// Report is the analysis of one run.
+type Report struct {
+	Command  []string          `json:"command"`
+	Kernel   string            `json:"kernel"`
+	Arch     string            `json:"arch"`
+	ExitCode int               `json:"exit_code"`
+	Lost     uint64            `json:"lost_events"`
+	Events   int               `json:"events"`
+	Missing  map[string]string `json:"missing_hooks,omitempty"`
+
+	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning
+	ExplainedNS uint64  `json:"explained_ns"`
+	Explained   float64 `json:"explained_pct"`
+	// ReadyNS is when the first process in a new PID namespace exec'd
+	// (the sandbox's first program), relative to start; 0 if none.
+	ReadyNS uint64 `json:"ready_ns"`
+
+	ByKind    []Row `json:"by_kind"`
+	ByDetail  []Row `json:"by_detail"`
+	ByProcess []Row `json:"by_process"`
+
+	BucketNS  uint64     `json:"bucket_ns"`
+	Sandboxes []*Sandbox `json:"sandboxes"`
+	Timeline  []Mark     `json:"timeline"`
+	Critical  []Segment  `json:"critical_path"`
+}
+
+// Buckets is the number of timeline slices per sandbox.
+const Buckets = 40
+
+// Analyze builds the report for a capture.
+func Analyze(c *capture.Capture) *Report {
+	m := build(c)
+	start, end := c.Meta.StartNS, c.Meta.EndNS
+	if end <= start {
+		end = m.end
+	}
+	r := &Report{
+		Command:  c.Meta.Command,
+		Kernel:   c.Meta.Kernel,
+		Arch:     c.Meta.Arch,
+		ExitCode: c.Meta.ExitCode,
+		Lost:     c.Meta.Lost,
+		Events:   len(c.Events),
+		Missing:  c.Meta.Missing,
+		WallNS:   end - start,
+	}
+	r.Critical = criticalPath(m, c.Meta.Arch, c.Meta.RootTid, start, end)
+	r.ByKind, r.ByDetail, r.ByProcess = breakdowns(r.Critical, r.WallNS)
+	for _, s := range r.Critical {
+		if s.Kind != KindUnknown {
+			r.ExplainedNS += s.End - s.Start
+		}
+	}
+	if r.WallNS > 0 {
+		r.Explained = 100 * float64(r.ExplainedNS) / float64(r.WallNS)
+	}
+	r.Timeline, r.ReadyNS = timeline(m, c, start)
+	r.BucketNS = max(1, (r.WallNS+Buckets-1)/Buckets)
+	r.Sandboxes = sandboxes(m, c, r, start, end)
+	return r
+}
+
+func pct(ns, wall uint64) float64 {
+	if wall == 0 {
+		return 0
+	}
+	return 100 * float64(ns) / float64(wall)
+}
+
+func rows(sums map[string]uint64, wall uint64) []Row {
+	out := make([]Row, 0, len(sums))
+	for k, v := range sums {
+		out = append(out, Row{Name: k, NS: v, Pct: pct(v, wall)})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].NS != out[j].NS {
+			return out[i].NS > out[j].NS
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
+}
+
+func breakdowns(segs []Segment, wall uint64) (kind, detail, proc []Row) {
+	k, d, p := map[string]uint64{}, map[string]uint64{}, map[string]uint64{}
+	for _, s := range segs {
+		n := s.End - s.Start
+		k[string(s.Kind)] += n
+		name := string(s.Kind)
+		if s.Detail != "" {
+			name += ": " + s.Detail
+		}
+		if s.Waker != "" {
+			name += " (woken by " + s.Waker + ")"
+		}
+		d[name] += n
+		if s.Kind != KindTool && s.Kind != KindUnknown {
+			p[s.Comm] += n
+		}
+	}
+	return rows(k, wall), rows(d, wall), rows(p, wall)
+}
+
+func timeline(m *model, c *capture.Capture, start uint64) ([]Mark, uint64) {
+	rel := func(ts uint64) uint64 {
+		if ts < start {
+			return 0
+		}
+		return ts - start
+	}
+	rootNS := uint64(0)
+	if t := m.threads[c.Meta.RootTid]; t != nil {
+		rootNS = t.pidns
+	}
+	var marks []Mark
+	var ready uint64
+	for _, x := range m.execs {
+		t := m.threads[x.tid]
+		mk := Mark{NS: rel(x.ts), Tid: x.tid, Comm: t.commAt(x.ts), Cgid: x.cgid, PidNS: x.pidns, What: "exec", Detail: x.filename}
+		if rootNS == 0 {
+			rootNS = x.pidns
+		}
+		if x.pidns != rootNS && ready == 0 && x.ts >= start {
+			ready = rel(x.ts)
+			mk.What = "exec (first in new pidns)"
+		}
+		marks = append(marks, mk)
+	}
+	for _, t := range m.threads {
+		if t.born != 0 && t.parent != 0 {
+			if p := m.threads[t.parent]; p != nil && p.pidns != 0 && t.pidns != p.pidns {
+				marks = append(marks, Mark{NS: rel(t.born), Tid: t.tid, Comm: t.commAt(t.born), Cgid: t.cgAt(t.born), PidNS: t.pidns, What: "fork into new pidns"})
+			}
+		}
+		for i, cg := range t.cgs {
+			if i > 0 && t.tid == t.tgid {
+				marks = append(marks, Mark{NS: rel(cg.ts), Tid: t.tid, Comm: t.commAt(cg.ts), Cgid: cg.id, PidNS: t.pidns, What: "cgroup change", Detail: c.Cgroups[cg.id]})
+			}
+		}
+		if t.dead != 0 && t.tid == t.tgid {
+			marks = append(marks, Mark{NS: rel(t.dead), Tid: t.tid, Comm: t.commAt(t.dead), Cgid: t.cgAt(t.dead), PidNS: t.pidns, What: "exit"})
+		}
+	}
+	sort.SliceStable(marks, func(i, j int) bool {
+		if marks[i].NS != marks[j].NS {
+			return marks[i].NS < marks[j].NS
+		}
+		return marks[i].Tid < marks[j].Tid
+	})
+	return marks, ready
+}
+
+// clip returns the part of [s, e) inside [lo, hi).
+func clip(s, e, lo, hi uint64) (uint64, uint64, bool) {
+	s, e = max(s, lo), min(e, hi)
+	return s, e, e > s
+}
+
+func sandboxes(m *model, c *capture.Capture, r *Report, start, end uint64) []*Sandbox {
+	by := map[uint64]*Sandbox{}
+	get := func(id uint64) *Sandbox {
+		sb := by[id]
+		if sb == nil {
+			sb = &Sandbox{Cgid: id, Path: c.Cgroups[id], Launch: id == c.Meta.LaunchCgroup, Buckets: make([]Bucket, Buckets), FirstNS: ^uint64(0)}
+			if sb.Path == "" {
+				sb.Path = "(gone before it could be named)"
+			}
+			by[id] = sb
+		}
+		return sb
+	}
+	// spread adds [s, e) to the buckets it covers.
+	spread := func(sb *Sandbox, s, e uint64, f func(*Bucket, uint64)) {
+		for s < e {
+			i := (s - start) / r.BucketNS
+			if i >= Buckets {
+				return
+			}
+			bEnd := start + (i+1)*r.BucketNS
+			n := min(e, bEnd) - s
+			f(&sb.Buckets[i], n)
+			s += n
+		}
+	}
+	touch := func(sb *Sandbox, s, e uint64) {
+		sb.FirstNS = min(sb.FirstNS, s-start)
+		sb.LastNS = max(sb.LastNS, e-start)
+	}
+	type key struct {
+		cg uint64
+		nr uint64
+	}
+	sc := map[key]*SyscallStat{}
+	threads := map[uint64]map[uint32]bool{}
+	procs := map[uint64]map[uint32]bool{}
+	pidns := map[uint64]map[uint64]bool{}
+	note := func(cg uint64, t *thread) {
+		if threads[cg] == nil {
+			threads[cg], procs[cg], pidns[cg] = map[uint32]bool{}, map[uint32]bool{}, map[uint64]bool{}
+		}
+		threads[cg][t.tid] = true
+		procs[cg][t.tgid] = true
+		if t.pidns != 0 {
+			pidns[cg][t.pidns] = true
+		}
+	}
+
+	for _, t := range m.threads {
+		for _, iv := range t.iv {
+			s, e, ok := clip(iv.start, iv.end, start, end)
+			if !ok {
+				continue
+			}
+			cg := t.cgAt(iv.end - 1)
+			if cg == 0 {
+				continue
+			}
+			sb := get(cg)
+			note(cg, t)
+			switch iv.state {
+			case Running:
+				touch(sb, s, e)
+				sb.OnCPU += e - s
+				spread(sb, s, e, func(b *Bucket, n uint64) { b.OnCPU += n })
+			case Runnable:
+				sb.RunqNS += e - s
+				sb.RunqWaits++
+				sb.RunqMax = max(sb.RunqMax, e-s)
+				spread(sb, s, e, func(b *Bucket, n uint64) { b.Runq += n })
+			}
+		}
+		for _, f := range t.faults {
+			s, e, ok := clip(f.start, f.end, start, end)
+			if !ok {
+				continue
+			}
+			sb := get(t.cgAt(f.end))
+			sb.Faults++
+			if isMajor(f.v) {
+				sb.Major++
+			}
+			sb.FaultNS += e - s
+			spread(sb, s, e, func(b *Bucket, n uint64) { b.Fault += n })
+		}
+		for _, x := range t.sys {
+			if x.start < start || x.start >= end {
+				continue
+			}
+			s, e := x.start, min(x.end, end)
+			cg := t.cgAt(x.start)
+			sb := get(cg)
+			sb.Syscalls++
+			sb.SyscallNS += e - s
+			k := key{cg, x.v}
+			if sc[k] == nil {
+				sc[k] = &SyscallStat{Name: syscalls.Name(c.Meta.Arch, int64(x.v))}
+			}
+			sc[k].Count++
+			sc[k].NS += e - s
+		}
+		for _, b := range t.bios {
+			s, e, ok := clip(b.start, b.end, start, end)
+			if !ok {
+				continue
+			}
+			sb := get(t.cgAt(b.start))
+			sb.BIOs++
+			sb.BIOBytes += b.v
+			sb.BIONS += e - s
+			spread(sb, s, e, func(bk *Bucket, n uint64) { bk.IO += n })
+		}
+		if t.dnsQueries > 0 {
+			sb := get(t.cgAt(end))
+			sb.DNSQueries += t.dnsQueries
+			for _, d := range t.dns {
+				sb.DNSNS += d.end - d.start
+				sb.DNSMax = max(sb.DNSMax, d.end-d.start)
+			}
+		}
+	}
+	for _, s := range r.Critical {
+		if s.Cgid != 0 {
+			get(s.Cgid).CritNS += s.End - s.Start
+		}
+	}
+	for _, ms := range c.Mem {
+		sb := by[ms.Cgid]
+		if sb == nil || ms.TS < start || ms.TS > end {
+			continue
+		}
+		if sb.MemSamples == 0 {
+			sb.MemFirst = ms.Bytes
+		}
+		sb.MemSamples++
+		sb.MemPeak = max(sb.MemPeak, ms.Bytes)
+		sb.MemLast = ms.Bytes
+		if i := (ms.TS - start) / r.BucketNS; i < Buckets {
+			sb.Buckets[i].MemPeak = max(sb.Buckets[i].MemPeak, ms.Bytes)
+		}
+	}
+
+	out := make([]*Sandbox, 0, len(by))
+	for id, sb := range by {
+		sb.Threads, sb.Procs = len(threads[id]), len(procs[id])
+		for ns := range pidns[id] {
+			sb.PidNS = append(sb.PidNS, ns)
+		}
+		sort.Slice(sb.PidNS, func(i, j int) bool { return sb.PidNS[i] < sb.PidNS[j] })
+		for k, v := range sc {
+			if k.cg == id {
+				sb.TopSyscalls = append(sb.TopSyscalls, *v)
+			}
+		}
+		sort.Slice(sb.TopSyscalls, func(i, j int) bool {
+			a, b := sb.TopSyscalls[i], sb.TopSyscalls[j]
+			if a.NS != b.NS {
+				return a.NS > b.NS
+			}
+			return a.Name < b.Name
+		})
+		if len(sb.TopSyscalls) > 10 {
+			sb.TopSyscalls = sb.TopSyscalls[:10]
+		}
+		if sb.FirstNS == ^uint64(0) {
+			sb.FirstNS = 0
+		}
+		out = append(out, sb)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Launch != out[j].Launch {
+			return out[i].Launch
+		}
+		if out[i].FirstNS != out[j].FirstNS {
+			return out[i].FirstNS < out[j].FirstNS
+		}
+		return out[i].Cgid < out[j].Cgid
+	})
+	return out
+}
