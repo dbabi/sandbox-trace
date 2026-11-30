@@ -1,0 +1,13 @@
+# nestedVirtualization: true, guest booted with kvm-arm.mode=nvhe
+$ cat /proc/cmdline
+BOOT_IMAGE=/vmlinuz-7.0.0-38-generic root=UUID=177d9ef8-e333-4882-995c-d464bfb9147b ro kvm-arm.mode=nvhe console=tty1 console=ttyAMA0
+$ dmesg | grep -E "arch_timer|started at|nVHE"
+[    0.000000] arch_timer: cp15 timer running at 24.00MHz (phys).
+[    0.006646] CPU: All CPU(s) started at EL2
+[    0.172490] kvm [1]: Hyp nVHE mode initialized successfully
+$ bpftrace proto/helpercost.bt
+per call: ktime 1017 ns, pid_tgid 12 ns, cgroup_id 28 ns, jiffies 17 ns
+$ bpftrace proto/helpercost.bt
+per call: ktime 1891 ns, pid_tgid 15 ns, cgroup_id 27 ns, jiffies 23 ns
+$ bpftrace proto/helpercost.bt
+per call: ktime 1347 ns, pid_tgid 12 ns, cgroup_id 14 ns, jiffies 16 ns

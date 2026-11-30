@@ -51,6 +51,7 @@ const (
 	traceProgOnWakeupNew  = "on_wakeup_new"
 	traceProgOnWaking     = "on_waking"
 	traceVarDnsPort       = "dns_port"
+	traceVarWakeupBytes   = "wakeup_bytes"
 )
 
 // loadTrace returns the embedded CollectionSpec for trace.
@@ -128,7 +129,8 @@ type traceMapSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type traceVariableSpecs struct {
-	DnsPort *ebpf.VariableSpec `ebpf:"dns_port"`
+	DnsPort     *ebpf.VariableSpec `ebpf:"dns_port"`
+	WakeupBytes *ebpf.VariableSpec `ebpf:"wakeup_bytes"`
 }
 
 // traceObjects contains all objects after they have been loaded into the kernel.
@@ -172,7 +174,8 @@ func (m *traceMaps) Close() error {
 //
 // It can be passed to loadTraceObjects or ebpf.CollectionSpec.LoadAndAssign.
 type traceVariables struct {
-	DnsPort *ebpf.Variable `ebpf:"dns_port"`
+	DnsPort     *ebpf.Variable `ebpf:"dns_port"`
+	WakeupBytes *ebpf.Variable `ebpf:"wakeup_bytes"`
 }
 
 // tracePrograms contains all programs after they have been loaded into the kernel.

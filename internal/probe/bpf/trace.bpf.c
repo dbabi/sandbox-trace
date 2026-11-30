@@ -92,14 +92,15 @@ struct {
 	__type(value, struct bio_start);
 } bio_inflight SEC(".maps");
 
-// Wake the reader only once this much data is pending. Waking it on every
-// record sends an IPI per event, which on a VM with idle vCPUs costs far
-// more than the record itself. The reader drains the rest on Flush.
-#define WAKEUP_BYTES (256 << 10)
+// Wake the reader only once this much data is pending (set by the loader;
+// 0 wakes it for every record). Waking it on every record sends an IPI per
+// event, which on a VM with idle vCPUs costs far more than the record
+// itself. The reader drains the rest on Flush.
+volatile const u64 wakeup_bytes = 256 << 10;
 
 static __always_inline void submit(void *e)
 {
-	u64 flags = bpf_ringbuf_query(&events, BPF_RB_AVAIL_DATA) >= WAKEUP_BYTES ?
+	u64 flags = bpf_ringbuf_query(&events, BPF_RB_AVAIL_DATA) >= wakeup_bytes ?
 			    BPF_RB_FORCE_WAKEUP :
 			    BPF_RB_NO_WAKEUP;
 

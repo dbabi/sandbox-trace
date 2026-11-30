@@ -2,7 +2,7 @@
 export GOPROXY := direct
 GO ?= go
 
-.PHONY: all build generate vmlinux test lint clean
+.PHONY: all build generate vmlinux test lint clean integration
 
 all: lint test build
 
@@ -25,3 +25,8 @@ lint:
 
 clean:
 	rm -rf bin
+
+# Root-only integration tests (load BPF, create cgroups).
+integration:
+	$(GO) test -c -o bin/collect.test ./internal/collect/
+	sudo bin/collect.test -test.v -test.count=1

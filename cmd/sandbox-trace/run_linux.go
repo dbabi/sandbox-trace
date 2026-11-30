@@ -22,6 +22,7 @@ func runCmd(args []string) error {
 	record := fs.String("record", "", "save the raw capture to `file` (gzip JSON) for 'analyze'")
 	dnsPort := fs.Uint("dns-port", 53, "UDP port treated as DNS")
 	memEvery := fs.Duration("mem-interval", 5*time.Millisecond, "memory.current sampling interval (negative: off)")
+	wakeup := fs.Uint64("wakeup-bytes", probe.DefaultWakeupBytes, "pending ring-buffer bytes that wake the reader (0: every event; for overhead experiments)")
 	noTrace := fs.Bool("notrace", false, "run through the same launcher without probes (overhead baseline)")
 	hooks := fs.String("hooks", strings.Join(probe.Groups, ","), "hook groups to attach (sched is always on)")
 	fs.Parse(args)
@@ -40,6 +41,7 @@ func runCmd(args []string) error {
 		DNSPort:     uint16(*dnsPort),
 		Hooks:       want,
 		NoTrace:     *noTrace,
+		WakeupBytes: *wakeup,
 		MemInterval: *memEvery,
 		Stdout:      os.Stderr, // keep stdout for the report
 		Stderr:      os.Stderr,

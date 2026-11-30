@@ -1,0 +1,7 @@
+# untraced cold buffered read of the 64 MiB blob (GNU time; non-nested VM)
+$ /usr/bin/time gnudd if=/var/tmp/sandbox-trace-validate/blob of=/dev/null bs=1M
+elapsed 0.08 s  user 0.00 s  sys 0.07 s
+$ /usr/bin/time gnudd if=/var/tmp/sandbox-trace-validate/blob of=/dev/null bs=1M
+elapsed 0.01 s  user 0.00 s  sys 0.01 s
+$ /usr/bin/time gnudd if=/var/tmp/sandbox-trace-validate/blob of=/dev/null bs=1M
+elapsed 0.01 s  user 0.00 s  sys 0.01 s

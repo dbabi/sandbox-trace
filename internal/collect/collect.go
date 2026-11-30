@@ -36,8 +36,10 @@ type Options struct {
 	// NoTrace runs the command through the same launcher without loading
 	// any probe, to measure the untraced wall time the same way.
 	NoTrace bool
-	Stdout  *os.File
-	Stderr  *os.File
+	// WakeupBytes is the pending ring-buffer data that wakes the reader.
+	WakeupBytes uint64
+	Stdout      *os.File
+	Stderr      *os.File
 }
 
 // Shim is the body of the launch shim. It never returns on success.
@@ -192,7 +194,7 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	if opt.MemInterval <= 0 {
 		opt.MemInterval = 5 * time.Millisecond
 	}
-	p, err := probe.Load(opt.DNSPort, opt.Hooks)
+	p, err := probe.Load(opt.DNSPort, opt.Hooks, opt.WakeupBytes)
 	if err != nil {
 		return nil, err
 	}

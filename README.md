@@ -1,0 +1,313 @@
+# sandbox-trace
+
+`sandbox-trace run -- <container start command>` traces the command and every
+process it forks with eBPF. It then splits the command's wall time into what
+the kernel was doing, so the parts add up to the whole wall time. The parts
+are CPU in user space, CPU in each syscall, page faults, run-queue wait,
+block I/O wait and DNS wait. It also reports resource use and a timeline per
+sandbox (cgroup and PID namespace).
+
+```
+$ sudo sandbox-trace run -- runc run sandbox-trace-t10
+sandbox-trace: runc run sandbox-trace-t10  (exit 0, kernel 7.0.0-38-generic/arm64)
+wall 22.10 ms   explained 100.0%   first exec in new pidns +20.04 ms   events 9725   lost 0
+
+where the wall time went (critical path; sums to wall)
+  cpu: syscall                                        7.30 ms   33.0%  #######
+  cpu: user                                           6.30 ms   28.5%  ######
+  run-queue wait                                      4.63 ms   20.9%  ####
+  page fault                                          2.07 ms    9.4%  ##
+  blocked                                             1.69 ms    7.6%  ##
+  sandbox-trace                                       0.11 ms    0.5%
+
+critical path by process
+  runc                                               12.18 ms   55.1%  ###########
+  runc:[2:INIT]                                       7.18 ms   32.5%  #######
+  ...
+per cgroup (all threads, not only the critical path; bucket 0.55 ms)
+  [sandbox] /sandbox-trace-t10  pidns [4026531836 4026532419]  procs 3 threads 9  active +7.94 ms..+20.64 ms
+    critical 9.24 ms  on-cpu 10.68 ms  run-queue 8.83 ms (132 waits, max 2.13 ms)
+    page faults 975 (major 0) 2.18 ms  syscalls 1824 61.01 ms  block I/O 0 req ...
+    memory.current 14.9 MiB -> peak 15.1 MiB -> 15.1 MiB (2 samples)
+    cpu |              =@@@@@@:=%@@@+. =**%+@#-  |  (@ = 1 CPU busy)
+```
+
+Full report: [results/runtimes/runc-10.txt](results/runtimes/runc-10.txt).
+Every number in this README comes from a file under [results/](results/),
+together with the command that produced it.
+
+## Results
+
+Cold start of an Alpine `/bin/true` container, 15 interleaved runs per
+runtime, Lima VM (Apple M5 Pro, `vmType: vz`, 4 vCPU, Ubuntu 26.04, kernel
+7.0.0). Source: [results/runtimes/SUMMARY.txt](results/runtimes/SUMMARY.txt).
+
+| runtime | untraced (median) | traced (median) | explained (min of 15) | first exec in new pidns |
+|---|---|---|---|---|
+| runc 1.4.0 | 17.4 ms | 22.1 ms | 100.0% | +20.0 ms |
+| crun 1.21 | 5.9 ms | 8.7 ms | 100.0% | +7.4 ms |
+| gVisor runsc (systrap) | 36.3 ms | 41.5 ms | 100.0% | +6.6 ms |
+| gVisor runsc (KVM platform, nested virt) | 80.2 ms | 109.9 ms | 100.0% | +11.0 ms |
+
+The last row ran in a separate pass with nested virtualization on (KVM
+needs it), which makes the guest's clock reads slow (see below). Source:
+[results/runtimes-nested/SUMMARY.txt](results/runtimes-nested/SUMMARY.txt).
+
+Findings from these traces:
+
+- **runc** spends 55% of its critical path in the parent `runc` process and
+  33% in `runc:[2:INIT]`. Its blocked waits include expedited RCU grace
+  periods from mount-namespace teardown. A bpftrace stack probe found them
+  in `synchronize_rcu_expedited` called from `namespace_unlock`, reached
+  from `umount` and from `close()` of detached mount trees
+  (`dissolve_on_fput`). These waits take 0.1 to 6.3 ms per start (median
+  0.47 ms). Remounting cgroup2 with `favordynmods` did not change them much
+  (median 0.33 ms), so they are not the cgroup migration lock. Sources:
+  [results/rcu/](results/rcu/), [results/favordynmods/SUMMARY.txt](results/favordynmods/SUMMARY.txt).
+- **crun** is 3x faster than runc. Half its wall time is CPU inside
+  syscalls. Its biggest single wait is an `fchown` that a kworker completes
+  (0.8 ms in the median run).
+- **gVisor**: 60% of the critical path is in `gvisor_sentry` and 29% is
+  run-queue wait: the Sentry's Go threads wait for a CPU. With the KVM
+  platform, 27% of the time is on CPU inside `ioctl` (`KVM_RUN`, i.e. guest
+  code), and `membarrier` waits on RCU for 2 ms.
+- **Run-queue wait on an overloaded host.** This Mac ran other jobs during
+  the tests (host load average 30 to 80 on 18 cores). When a task wakes on
+  an idle vCPU, that vCPU's host thread has to be scheduled first. The guest
+  sees this delay as run-queue wait, so it grows with host load.
+
+## How it works
+
+1. **Launch.** The command starts through a small shim in its own cgroup
+   (`/sys/fs/cgroup/sandbox-trace-<pid>`, via `CLONE_INTO_CGROUP`). The shim
+   waits on a pipe. Its PID goes into a BPF map, then the shim is released
+   and execs the command. Each fork of a tracked task adds the child to the
+   map. This follows daemonless runtimes (runc, crun, runsc, podman with
+   conmon) through every re-exec, and into the container's cgroup and PID
+   namespace.
+2. **Kernel side** ([internal/probe/bpf/trace.bpf.c](internal/probe/bpf/trace.bpf.c)).
+   CO-RE program, `tp_btf` and `fentry`/`fexit` only:
+   - `sched_switch`, `sched_waking`, `sched_wakeup_new`,
+     `sched_process_fork/exec/exit`
+   - `sys_enter/exit`
+   - `handle_mm_fault`
+   - `block_io_start/done`
+   - `udp(v6)_sendmsg/recvmsg` (DNS = a configurable port)
+
+   Each event is a 64-byte ring-buffer record, kept only for tracked tasks.
+   The kernel side only filters and timestamps; all logic is in Go.
+3. **Thread states.** User space replays events into a timeline per thread:
+   running, runnable or blocked. Each blocked stretch records its waker. A
+   waker in irq context counts as `irq`, not as whatever task the irq
+   interrupted.
+4. **Critical path.** Starting from the root process, the walk goes back
+   through `[start, end)` like this:
+   - Running time is split into user, syscall `<name>` and page fault.
+   - Runnable time is run-queue wait.
+   - A blocked stretch is explained by **the thread that woke it**,
+     recursively: if `runc` waits in `wait4` for its child, the time is
+     whatever the child was doing.
+   - Time before a thread existed is explained by its parent, up to the
+     fork.
+   - A wait that an untracked task ended (irq, kworker, RCU kthread) gets
+     a label: DNS wait if the process had a query outstanding, block I/O if
+     the thread's own request was in flight, page fault if it slept in a
+     fault, otherwise the syscall it slept in.
+
+   The segments tile the wall time exactly. A randomized test checks this
+   on 300 synthetic schedules.
+5. **Per-cgroup stats** sum over all threads, not just the critical path:
+   - on-CPU time, run-queue time (total and max)
+   - faults (and major faults), syscalls by name
+   - block requests and bytes, DNS queries and latency
+   - `memory.current`, sampled every 5 ms, plus 40-bucket CPU and memory
+     timelines
+
+   PID namespaces come from the task struct (`task_active_pid_ns`).
+
+`-record file` saves the raw events. `sandbox-trace analyze file`
+re-analyzes them on any OS (`-json` writes the full report, including every
+critical-path segment).
+
+## What "explained" means, and how it was checked
+
+`explained` is the share of wall time (from releasing the command to
+`wait()` returning) that the critical path assigned to a named cause.
+Anything without data counts as `unknown`: gaps from missed or lost
+events, or an inconsistent state. Since the path tiles the wall time,
+100% only says no data was missing. Whether the causes are *right* is what
+the ground-truth workloads check
+([scripts/validate.sh](scripts/validate.sh),
+[results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)):
+
+| workload | expected | sandbox-trace's top item |
+|---|---|---|
+| `sleep 0.2` | 200 ms sleeping | `blocked: clock_nanosleep (woken by irq)` 200.4 ms |
+| shell busy loop | all user CPU | `cpu: user` 211 of 212.6 ms |
+| 4 busy loops on 1 CPU | ~75% waiting for the CPU | `run-queue wait` 199.3 of 267.5 ms (75%) |
+| `O_DIRECT` 4 KiB reads | waiting on the disk | `block I/O wait: read (woken by irq)` 105 ms |
+| buffered cold 64 MiB read | mostly CPU (readahead overlaps I/O; untraced `time` shows sys 70% of elapsed) | `cpu: syscall: read` 19.7 ms, I/O-blocked faults 3.6 ms |
+| cold exec of a large binary | faults reading from disk | `page fault: on-cpu` 78 ms, `page fault: blocked on I/O` 54 ms |
+| DNS query to a loopback stub that answers after 50 ms | 50 ms DNS wait | `DNS wait: epoll_pwait (woken by irq)` 50.7 ms |
+
+The DNS case is a Go client: it sends the query on one thread and waits in
+`epoll_pwait` on another, so "DNS outstanding" is tracked per process, not
+per thread.
+
+## Overhead
+
+The baseline (`run -notrace`) uses the same launcher and the same
+release-to-`wait()` timer, with no probes. Medians of interleaved runs:
+[results/overhead/](results/overhead/).
+
+| workload | untraced | all hooks | ratio |
+|---|---|---|---|
+| runc cold start (15 runs) | 22.2 ms | 24.1 ms | x1.09 |
+| cold exec of `bpftrace --version` (9 runs) | 83.4 ms | 80.4 ms | x0.96 (noise) |
+| 400k-syscall `dd bs=1` (worst case, 7 runs) | 82.6 ms | 312.2 ms | x3.78 |
+
+The cost is about 0.5 µs per traced syscall. For syscall-heavy workloads,
+drop the syscall group (`-hooks sched,faults,block,dns`): only the
+sched-only row stays at x1.00 in the worst case. Two bugs were fixed while
+measuring this:
+
+- Every ring-buffer submit used to wake the reader. That sent an IPI per
+  event: 435 ms vs 55 ms on a cold exec. Now the reader wakes only once
+  256 KiB are pending.
+- The first runs measured "untraced" from bash, which flattered the tracer.
+  Both sides now use the same launcher.
+
+**Nested virtualization makes kernel clock reads slow.** With Lima's
+`nestedVirtualization: true`, the guest kernel boots at EL2 and uses the
+physical counter. VZ traps every read of it:
+
+- `bpf_ktime_get_ns` costs 1,087 to 1,506 ns, against 19 to 21 ns without
+  nested virt
+- other helpers are 10x slower
+- user-space `clock_gettime` (virtual counter) is unaffected at ~40 ns
+
+Booting with `kvm-arm.mode=nvhe` does not help; the kernel still picks the
+physical timer. Sources: [results/vm/](results/vm/). So the main results
+come from a non-nested VM, and only the gVisor KVM runs use nested virt.
+Their overhead is x1.4 to x1.9.
+
+## Kernel requirements
+
+- Linux with BTF (`CONFIG_DEBUG_INFO_BTF=y`, `/sys/kernel/btf/vmlinux`) and
+  the BPF JIT.
+- `tp_btf` and `fentry`/`fexit`:
+  - x86-64 needs 5.5+
+  - arm64 needs 6.0+ (BPF trampolines)
+- The 5.18+ `sched_switch` signature (with `prev_state`), and the BPF ring
+  buffer (5.8+).
+- Optional hooks, reported as missing when absent:
+  - `block_io_start`/`block_io_done` need 6.5+
+  - `udp_sendmsg`/`udp_recvmsg` must be traceable (fentry)
+- cgroup v2 mounted at `/sys/fs/cgroup`, with the memory controller for
+  `memory.current`. `CLONE_INTO_CGROUP` needs 5.7+.
+- Root, or `CAP_BPF` + `CAP_PERFMON` + `CAP_SYS_ADMIN` (to load programs and
+  create the launch cgroup).
+- Tested: Ubuntu 26.04, kernel 7.0.0-38-generic, arm64. The x86-64 object
+  is built but untested. On x86, wakeups from irq context are not yet told
+  apart from the interrupted task (the preempt count is per-CPU there;
+  `in_irq_ctx` in the BPF code).
+
+So: arm64 6.5+ or x86-64 6.5+ for every hook; 6.0 (arm64) or 5.18 (x86-64)
+without block I/O.
+
+## Build and run
+
+On the Mac, the Lima VM is described in [vm/sandbox-trace.yaml](vm/sandbox-trace.yaml)
+(SSH on 127.0.0.1:18140, no port forwards):
+
+```
+limactl create --name=sandbox-trace vm/sandbox-trace.yaml && limactl start sandbox-trace
+limactl shell sandbox-trace
+cd ~/workplace/sandbox-trace          # mounted from the host
+./scripts/vm-provision.sh             # runc, crun, runsc, bpftrace, clang, go
+make all                              # gofmt, vet, shellcheck, test -race, build
+make integration                      # root-only end-to-end tests
+sudo ./scripts/mk-bundle.sh /var/lib/sandbox-trace/bundles/true /bin/true
+cd /var/lib/sandbox-trace/bundles/true
+sudo ~/workplace/sandbox-trace/bin/sandbox-trace run -- runc run demo
+```
+
+The BPF objects are committed. `make generate` rebuilds them, which needs
+clang, bpftool and a BTF kernel.
+
+Flags: `-json file`, `-record file`, `-hooks sched,syscalls,faults,block,dns`,
+`-dns-port 53`, `-mem-interval 5ms` (negative turns it off), `-notrace`,
+`-top`, `-timeline`.
+
+Experiments: `scripts/validate.sh` (ground truth), `scripts/runtimes.sh`
+(runtime comparison), `scripts/overhead.sh` (hook ablation),
+`scripts/favordynmods.sh` (cgroup option A/B). The bpftrace prototypes are
+in [proto/](proto/).
+
+## Closest projects, and how this differs
+
+- **bcc / libbpf-tools** (`runqlat`, `offcputime`, `offwaketime`,
+  `biolatency`, `syscount`, `gethostlatency`) and **bpftrace**. Each
+  measures one dimension, as histograms or stacks, usually system-wide or
+  per PID or cgroup. `offwaketime` shows waker stacks but does not walk the
+  wakeup chain to split one command's wall time. sandbox-trace merges these
+  signals into a single wall-time partition for one launched process tree.
+  bpftrace was used here as the prototype ([proto/](proto/)).
+- **Perfetto** (thread states, and critical path from wakeups in the UI)
+  and **`perf sched timehist`**. They give the same thread-state model, but
+  you record a system-wide ftrace or perf trace and analyze it by hand.
+  They know nothing about containers or cgroups, and have no DNS or
+  block-request attribution per waiter. Exporting to Perfetto is planned.
+- **Inspektor Gadget** (container-aware eBPF gadgets: exec, DNS, top,
+  profile). It is per-container observability for Kubernetes, with no
+  start-up critical path and no "where did these 22 ms go".
+- **Tracee / Tetragon / Falco**: security event tracing, not latency
+  attribution.
+- **Parca / Pixie**: continuous on-CPU profiling. It does not cover
+  off-CPU time, which is most of a start.
+- **systemd-analyze critical-chain**: a critical path, but only over
+  systemd units.
+- **gVisor `runsc trace` / runtime monitoring**: events inside the
+  sandbox. sandbox-trace looks at the host side, so it compares runtimes on
+  the same terms.
+
+The difference: one command → one wall-time partition. It follows wakers
+across processes, cgroups and PID namespaces. It is checked against
+ground-truth workloads, and its overhead is measured.
+
+## Limitations
+
+- It follows the process tree. Work a daemon does for the command
+  (dockerd → containerd → shim) is not on the tree. Run the runtime
+  directly, or podman, which forks conmon. A `-cgroup` mode is planned.
+- Block requests are attributed to the task that issued them. Writeback
+  and readahead done by kworkers count as "blocked, woken by kworker", not
+  as block I/O.
+- DNS means UDP to one port (IPv4/IPv6). DNS over TCP, and gVisor netstack
+  DNS (inside the Sentry), are not seen.
+- The waker is the task that called `try_to_wake_up`. When that task only
+  relays a lock or futex, the path follows the relay. This is the usual
+  approximation of wakeup-based critical paths.
+- On x86 the irq-context waker check is off (see Kernel requirements).
+- Tracing adds 0.5 µs per syscall. The report explains the traced wall
+  time; the overhead tables show how far that is from the untraced one.
+
+## Layout
+
+```
+cmd/sandbox-trace      CLI (run, analyze)
+internal/probe         BPF program (bpf/trace.bpf.c), generated loaders, attach/read
+internal/collect       launcher (cgroup, shim handshake), event reader, memory sampler
+internal/analyze       thread timelines, critical path, per-cgroup stats, text report
+internal/event         record layout and decoder
+internal/capture       recorded-run file format
+internal/cgroups       cgroup id -> path, memory.current
+internal/syscalls      syscall names (arm64, amd64), generated
+tools/dnsstub          loopback-only stand-in DNS server/client for validation
+proto/                 bpftrace prototypes
+scripts/               VM provisioning, bundle, experiments
+results/               measured outputs
+```
+
+License: Apache-2.0. The BPF program is dual BSD-2-Clause/GPL-2.0, because
+the kernel requires a GPL-compatible license for these helpers.

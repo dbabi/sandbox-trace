@@ -1,0 +1,11 @@
+$ make integration
+go test -c -o bin/collect.test ./internal/collect/
+sudo bin/collect.test -test.v -test.count=1
+=== RUN   TestTraceShellPipeline
+--- PASS: TestTraceShellPipeline (0.74s)
+=== RUN   TestNoTrace
+--- PASS: TestNoTrace (0.01s)
+=== RUN   TestHooksSubset
+--- PASS: TestHooksSubset (0.07s)
+PASS
+exit=0

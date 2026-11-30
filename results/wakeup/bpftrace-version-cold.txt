@@ -1,0 +1,5 @@
+workload: /usr/bin/bpftrace --version
+runs: 9 per config, interleaved; cold page cache: 1; 2026-11-30T02:17:52Z
+untraced           median     70094us  x1.00  609561 70094 56615 76635 94846 158748 69676 60631 62164 
+wake-every-event   median    120126us  x1.71  129331 106275 120126 141616 114465 130801 165677 89950 100523 
+wake-256KiB        median     75399us  x1.08  68499 64103 75399 119812 134464 62403 81819 53703 82472 

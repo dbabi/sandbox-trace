@@ -31,10 +31,14 @@ type Probe struct {
 // without it there is no timeline.
 var Groups = []string{"sched", "syscalls", "faults", "block", "dns"}
 
+// DefaultWakeupBytes is how much pending data wakes the reader.
+const DefaultWakeupBytes = 256 << 10
+
 // Load loads the program, treating dnsPort as DNS, and attaches the hook
 // groups in want (all when want is nil). The sched group is required; the
-// others are reported in Missing when the kernel lacks them.
-func Load(dnsPort uint16, want map[string]bool) (*Probe, error) {
+// others are reported in Missing when the kernel lacks them. wakeupBytes
+// is the pending data that wakes the reader (0: every record).
+func Load(dnsPort uint16, want map[string]bool, wakeupBytes uint64) (*Probe, error) {
 	if err := rlimit.RemoveMemlock(); err != nil {
 		return nil, fmt.Errorf("memlock: %w", err)
 	}
@@ -44,6 +48,9 @@ func Load(dnsPort uint16, want map[string]bool) (*Probe, error) {
 	}
 	if err := spec.Variables["dns_port"].Set(dnsPort); err != nil {
 		return nil, fmt.Errorf("set dns_port: %w", err)
+	}
+	if err := spec.Variables["wakeup_bytes"].Set(wakeupBytes); err != nil {
+		return nil, fmt.Errorf("set wakeup_bytes: %w", err)
 	}
 	p := &Probe{Missing: map[string]string{}}
 	if err := spec.LoadAndAssign(&p.objs, nil); err != nil {

@@ -12,7 +12,7 @@ runs=${2:?runs}
 shift 2
 [ "${1:-}" = "--" ] && shift
 bin=${BIN:-./bin/sandbox-trace}
-out=results/overhead
+out=$(cd "$(dirname "$0")/.." && pwd)/results/overhead
 mkdir -p "$out"
 cold=${COLD:-0} # 1: drop the page cache before every run
 

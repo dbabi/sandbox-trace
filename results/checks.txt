@@ -1,0 +1,16 @@
+$ make all   # gofmt check, go vet, shellcheck, go test -race, build
+test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+go vet ./...
+shellcheck scripts/*.sh
+go test -race ./...
+ok  	github.com/dbabi/sandbox-trace/cmd/sandbox-trace	1.009s
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	1.232s
+ok  	github.com/dbabi/sandbox-trace/internal/capture	1.013s
+ok  	github.com/dbabi/sandbox-trace/internal/cgroups	1.011s
+?   	github.com/dbabi/sandbox-trace/internal/collect	[no test files]
+ok  	github.com/dbabi/sandbox-trace/internal/event	1.012s
+?   	github.com/dbabi/sandbox-trace/internal/probe	[no test files]
+ok  	github.com/dbabi/sandbox-trace/internal/syscalls	1.008s
+ok  	github.com/dbabi/sandbox-trace/tools/dnsstub	1.014s
+go build -o bin/sandbox-trace ./cmd/sandbox-trace
+exit=0

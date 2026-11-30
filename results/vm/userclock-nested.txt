@@ -1,0 +1,9 @@
+# nestedVirtualization: true; user-space clock reads
+[    0.000000] arch_timer: cp15 timer running at 24.00MHz (phys).
+[    0.006520] CPU: All CPU(s) started at EL2
+$ python3 proto/userclock.py
+clock_gettime(MONOTONIC) via vDSO: 57 ns/call, minus loop 14 ns
+$ python3 proto/userclock.py
+clock_gettime(MONOTONIC) via vDSO: 57 ns/call, minus loop 14 ns
+$ python3 proto/userclock.py
+clock_gettime(MONOTONIC) via vDSO: 55 ns/call, minus loop 15 ns

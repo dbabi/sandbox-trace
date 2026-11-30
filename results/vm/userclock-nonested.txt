@@ -1,0 +1,4 @@
+# nestedVirtualization: false; user-space clock reads
+BOOT_IMAGE=/vmlinuz-7.0.0-38-generic root=UUID=177d9ef8-e333-4882-995c-d464bfb9147b ro console=tty1 console=ttyAMA0
+[    0.004044] CPU: All CPU(s) started at EL1
+clock_gettime(MONOTONIC) via vDSO: 53 ns/call, minus loop 12 ns
