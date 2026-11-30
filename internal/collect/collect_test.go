@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -202,6 +203,16 @@ func TestNonLeaderExec(t *testing.T) {
 		t.Error("no exec record of /bin/sleep with old tid != new tid")
 	}
 	checkSlept(t, analyze.Analyze(c))
+}
+
+func TestExitCode(t *testing.T) {
+	for script, want := range map[string]int{"exit 0": 0, "exit 3": 3, "kill -9 $$": 137, "kill -INT $$": 130} {
+		cmd := exec.Command("/bin/sh", "-c", script)
+		cmd.Run()
+		if got := exitCode(cmd.ProcessState); got != want {
+			t.Errorf("sh -c %q: exit code %d, want %d", script, got, want)
+		}
+	}
 }
 
 func TestNoTrace(t *testing.T) {

@@ -16,6 +16,11 @@ const usage = `usage:
 
 var version = "v0-dev"
 
+// toolFailed is what run exits with when sandbox-trace itself fails, as
+// env and timeout do, so that it stands apart from the command's own exit
+// codes.
+const toolFailed = 125
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Fprint(os.Stderr, usage)
@@ -26,7 +31,12 @@ func main() {
 	case shimArg:
 		err = shim(os.Args[2:])
 	case "run":
-		err = runCmd(os.Args[2:])
+		code, err := runCmd(os.Args[2:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "sandbox-trace:", err)
+			code = toolFailed
+		}
+		os.Exit(code)
 	case "analyze":
 		err = analyzeCmd(os.Args[2:])
 	case "version":

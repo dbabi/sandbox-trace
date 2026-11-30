@@ -16,7 +16,9 @@ const shimArg = collect.ShimArg
 
 func shim(args []string) error { return collect.Shim(args) }
 
-func runCmd(args []string) error {
+// runCmd traces a command and writes the outputs. It returns the status
+// for sandbox-trace to exit with: the command's own.
+func runCmd(args []string) (int, error) {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	var o outFlags
 	o.register(fs)
@@ -31,17 +33,17 @@ func runCmd(args []string) error {
 	fs.Parse(args)
 	cmd := fs.Args()
 	if len(cmd) == 0 {
-		return fmt.Errorf("run: no command (use: run [flags] -- cmd args...)")
+		return 0, fmt.Errorf("run: no command (use: run [flags] -- cmd args...)")
 	}
 	if *dnsPort == 0 || *dnsPort > 65535 {
-		return fmt.Errorf("run: bad -dns-port %d", *dnsPort)
+		return 0, fmt.Errorf("run: bad -dns-port %d", *dnsPort)
 	}
 	if *duration < 0 {
-		return fmt.Errorf("run: bad -duration %v", *duration)
+		return 0, fmt.Errorf("run: bad -duration %v", *duration)
 	}
 	want, err := parseHooks(*hooks)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	// Check the output paths now, so that a bad one does not cost a run.
 	for _, p := range []string{*record, o.json, o.perfetto} {
@@ -49,7 +51,7 @@ func runCmd(args []string) error {
 			continue
 		}
 		if err := checkWritable(p); err != nil {
-			return err
+			return 0, err
 		}
 	}
 	c, err := collect.Run(cmd, collect.Options{
@@ -64,9 +66,12 @@ func runCmd(args []string) error {
 		Stderr:        os.Stderr,
 	})
 	if err != nil && c == nil {
-		return err
+		return 0, err
 	}
-	return errors.Join(o.write(os.Stdout, c, *record), err)
+	if err := errors.Join(o.write(os.Stdout, c, *record), err); err != nil {
+		return 0, err
+	}
+	return c.Meta.ExitCode, nil // 0 if -duration stopped tracing first
 }
 
 // checkWritable reports whether path can be created or replaced. It

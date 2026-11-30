@@ -19,10 +19,10 @@ type Meta struct {
 	Kernel   string   `json:"kernel"` // uname -r
 	Command  []string `json:"command"`
 	RootTid  uint32   `json:"root_tid"`
-	StartNS  uint64   `json:"start_ns"` // CLOCK_MONOTONIC when the command was released
-	EndNS    uint64   `json:"end_ns"`   // CLOCK_MONOTONIC when wait() returned, or StartNS + -duration if that came first
-	ExitCode int      `json:"exit_code"`
-	Lost     uint64   `json:"lost"` // records the kernel dropped
+	StartNS  uint64   `json:"start_ns"`  // CLOCK_MONOTONIC when the command was released
+	EndNS    uint64   `json:"end_ns"`    // CLOCK_MONOTONIC when wait() returned, or StartNS + -duration if that came first
+	ExitCode int      `json:"exit_code"` // 128 + the signal number if a signal killed the command
+	Lost     uint64   `json:"lost"`      // records the kernel dropped
 	// TrackedFull, BIOFull and CgroupsFull count inserts that failed
 	// because a BPF map was full: tasks not traced (nor what they forked),
 	// block requests not recorded, and cgroups not sampled.

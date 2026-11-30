@@ -39,11 +39,12 @@ jobs:
         with: {go-version-file: go.mod}
       - name: kernel
         run: uname -a && ls -l /sys/kernel/btf/vmlinux && stat -fc %T /sys/fs/cgroup
-      - name: go test internal/probe and internal/collect as root
+      - name: go test internal/probe, internal/collect and the run exit status as root
         run: |
           go test -c -o probe.test ./internal/probe/
           go test -c -o collect.test ./internal/collect/
-          { sudo ./probe.test -test.v -test.count=1 && sudo ./collect.test -test.v -test.count=1; } > integration.log 2>&1 || { cat integration.log; exit 1; }
+          go test -c -o cli.test ./cmd/sandbox-trace/
+          { sudo ./probe.test -test.v -test.count=1 && sudo ./collect.test -test.v -test.count=1 && sudo ./cli.test -test.v -test.count=1 -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
           cat integration.log
           if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
   # The same tests on x86-64. The test check does not need this job yet: the
@@ -58,11 +59,12 @@ jobs:
         with: {go-version-file: go.mod}
       - name: kernel
         run: uname -a && ls -l /sys/kernel/btf/vmlinux && stat -fc %T /sys/fs/cgroup
-      - name: go test internal/probe and internal/collect as root
+      - name: go test internal/probe, internal/collect and the run exit status as root
         run: |
           go test -c -o probe.test ./internal/probe/
           go test -c -o collect.test ./internal/collect/
-          { sudo ./probe.test -test.v -test.count=1 && sudo ./collect.test -test.v -test.count=1; } > integration.log 2>&1 || { cat integration.log; exit 1; }
+          go test -c -o cli.test ./cmd/sandbox-trace/
+          { sudo ./probe.test -test.v -test.count=1 && sudo ./collect.test -test.v -test.count=1 && sudo ./cli.test -test.v -test.count=1 -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
           cat integration.log
           if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
   # The ruleset requires a check named test; it passes only if every leg passed.

@@ -5,13 +5,40 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
+// TestRunExitStatus runs this test binary as sandbox-trace and checks that
+// run exits with the command's status, traced and with -notrace.
+func TestRunExitStatus(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("needs root (BPF and cgroup creation); run: make integration")
+	}
+	for _, tc := range []struct {
+		script string
+		want   int
+	}{
+		{"exit 3", 3},
+		{"kill -9 $$", 128 + 9},
+	} {
+		for _, mode := range []string{"-notrace=false", "-notrace"} {
+			args := []string{"run", mode, "--", "/bin/sh", "-c", tc.script}
+			cmd := exec.Command(os.Args[0], args...)
+			cmd.Env = append(os.Environ(), mainEnv+"=1")
+			cmd.Stderr = os.Stderr
+			err := cmd.Run()
+			if ee, ok := err.(*exec.ExitError); !ok || ee.ExitCode() != tc.want {
+				t.Errorf("sandbox-trace %q: %v, want exit status %d", args, err, tc.want)
+			}
+		}
+	}
+}
+
 func TestRunRejectsNegativeDuration(t *testing.T) {
-	err := runCmd([]string{"-duration", "-1s", "--", "/bin/true"})
+	_, err := runCmd([]string{"-duration", "-1s", "--", "/bin/true"})
 	if err == nil || !strings.Contains(err.Error(), "-duration") {
 		t.Errorf("got %v, want a -duration error", err)
 	}
@@ -36,7 +63,7 @@ func TestRunRejectsBadOutputPath(t *testing.T) {
 		{oldRecord, "/nonexistent/r.json", "/nonexistent/r.json"},
 		{newRecord, "/nonexistent/r.json", "/nonexistent/r.json"},
 	} {
-		err := runCmd([]string{"-record", tc.record, "-json", tc.json, "--", "/bin/true"})
+		_, err := runCmd([]string{"-record", tc.record, "-json", tc.json, "--", "/bin/true"})
 		if !errors.Is(err, fs.ErrNotExist) || !strings.Contains(err.Error(), tc.bad) {
 			t.Errorf("-record %s -json %s: error %v, want one that wraps fs.ErrNotExist and names %s", tc.record, tc.json, err, tc.bad)
 		}

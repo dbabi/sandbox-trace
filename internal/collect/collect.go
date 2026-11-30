@@ -254,7 +254,7 @@ func (l *launcher) run(m *capture.Meta, opt Options) error {
 		case end := <-waited:
 			m.EndNS = end
 			if l.cmd.ProcessState != nil {
-				m.ExitCode = l.cmd.ProcessState.ExitCode()
+				m.ExitCode = exitCode(l.cmd.ProcessState)
 			}
 			var ee *exec.ExitError
 			if werr != nil && !errors.As(werr, &ee) {
@@ -263,6 +263,15 @@ func (l *launcher) run(m *capture.Meta, opt Options) error {
 			return nil
 		}
 	}
+}
+
+// exitCode is the command's exit status as a shell gives it: 128 + the
+// signal number if a signal killed it.
+func exitCode(ps *os.ProcessState) int {
+	if ws, ok := ps.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+		return 128 + int(ws.Signal())
+	}
+	return ps.ExitCode()
 }
 
 func newCapture(args []string, l *launcher) *capture.Capture {

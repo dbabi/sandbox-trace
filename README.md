@@ -312,6 +312,15 @@ Flags:
 - `-notrace`, `-wakeup-bytes 262144`
 - `-top`, `-timeline`
 
+`run` exits with:
+
+- the command's exit code, or 128 + the signal number if a signal killed
+  it (137 for SIGKILL), after it has written the report and the files
+- 0 if `-duration` stopped tracing while the command still ran
+- 125 if sandbox-trace itself failed, for example on `-dns-port 0`, a
+  probe that does not load, or an output file it cannot write
+- 2 if a flag does not parse (`-h` exits 0)
+
 Experiments:
 
 - `scripts/validate.sh`: ground truth

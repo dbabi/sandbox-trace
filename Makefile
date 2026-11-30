@@ -30,5 +30,7 @@ clean:
 integration:
 	$(GO) test -c -o bin/probe.test ./internal/probe/
 	$(GO) test -c -o bin/collect.test ./internal/collect/
+	$(GO) test -c -o bin/cli.test ./cmd/sandbox-trace/
 	sudo bin/probe.test -test.v -test.count=1
 	sudo bin/collect.test -test.v -test.count=1
+	sudo bin/cli.test -test.v -test.count=1 -test.run '^TestRunExitStatus$$'
