@@ -1,6 +1,6 @@
 workload: runc run sandbox-trace-oh
 runs: 15 per config, interleaved; cold page cache: 0
-host load at end: 0.90 0.42 0.18 2/179 12569
+VM load at end: 0.90 0.42 0.18 2/179 12569
 config                                      median_us  samples_us
 untraced                                        22232  x1.00  28545 19072 15630 14300 21712 30790 19699 35525 38223 19334 69783 22232 22069 25981 24673 
 sched                                           26115  x1.17  35793 20547 18571 15718 47978 35474 21163 55351 23121 26115 67614 18288 19056 39140 40716 

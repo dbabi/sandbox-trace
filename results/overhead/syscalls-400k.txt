@@ -1,6 +1,6 @@
 workload: gnudd if=/dev/zero of=/dev/null bs=1 count=200000 status=none
 runs: 7 per config, interleaved; cold page cache: 0
-host load at end: 1.28 0.70 0.30 2/179 13277
+VM load at end: 1.28 0.70 0.30 2/179 13277
 config                                      median_us  samples_us
 untraced                                        82604  x1.00  86160 90969 82604 77419 98438 78043 81168 
 sched                                           83008  x1.00  86545 84044 73254 76305 88425 74914 83008 

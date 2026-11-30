@@ -43,7 +43,7 @@ median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[i
 {
   echo "workload: $*"
   echo "runs: $runs per config, interleaved; cold page cache: $cold"
-  echo "host load at end: $(cat /proc/loadavg)"
+  echo "load at end: $(cat /proc/loadavg)"
   printf '%-40s %12s  %s\n' config median_us samples_us
   base=$(echo "${samples[untraced]}" | median)
   for c in "${configs[@]}"; do
