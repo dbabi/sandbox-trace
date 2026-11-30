@@ -44,17 +44,18 @@ def share($ns): $ns * 100 / .wall_ns;
 def kind($k): [.by_kind[] | select(.name == $k) | .ns] | add // 0;
 def detail($re): [.by_detail[] | select(.name | test($re)) | .ns] | add // 0;'
 # check name what unit lo hi value: the case passes if lo <= value <= hi (an
-# empty bound is no bound), its exit code is 0, explained >= 99% and no event
-# was lost. value is a jq expression over the case's report, with the defs in
-# lib; unit is " ms" or "%" (share of the wall).
+# empty bound is no bound, and a case with no bound at all fails), its exit
+# code is 0, explained >= 99% and no event was lost. value is a jq expression
+# over the case's report, with the defs in lib; unit is " ms" or "%" (share
+# of the wall).
 check() {
   local l
   l=$(jq -r --arg n "$1" --arg what "$2" --arg u "$3" --arg lo "$4" --arg hi "$5" "$lib"'
     ('"$6"') as $v
-    | (if $lo != "" and $hi != "" then "\($lo)-\($hi)" elif $lo != "" then ">= \($lo)" else "<= \($hi)" end) as $rule
-    | (($lo == "" or $v >= ($lo | tonumber)) and ($hi == "" or $v <= ($hi | tonumber))
+    | (if $lo != "" and $hi != "" then "\($lo)-\($hi)\($u)" elif $lo != "" then ">= \($lo)\($u)" elif $hi != "" then "<= \($hi)\($u)" else "no bound" end) as $rule
+    | (($lo != "" or $hi != "") and ($lo == "" or $v >= ($lo | tonumber)) and ($hi == "" or $v <= ($hi | tonumber))
       and .exit_code == 0 and .explained_pct >= 99 and .lost_events == 0) as $ok
-    | "\($n): \(if $ok then "PASS" else "FAIL" end)  \($what) \($v * 10 | floor / 10)\($u) (pass: \($rule)\($u))"
+    | "\($n): \(if $ok then "PASS" else "FAIL" end)  \($what) \($v * 10 | floor / 10)\($u) (pass: \($rule))"
       + "; exit \(.exit_code), explained \(.explained_pct * 10 | floor / 10)%, lost \(.lost_events)"
       + "; wall \(.wall_ns / 1e6 * 10 | floor / 10) ms; top: " + ([.by_detail[:3][] | "\(.name) \(.ns / 1e6 * 10 | floor / 10) ms"] | join("; "))' \
     "$out/$1.json" 2>/dev/null) || l="$1: FAIL  no report (see $1.txt)"
@@ -64,22 +65,31 @@ check() {
 
 median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}'; }
 # untraced file evict command...: time 5 untraced runs of the command, each
-# right after the evict command, save them to file and set real, user and sys
-# to the medians (s). The disk and the host cache set the answer of the
-# disk-dependent cases, so their bounds come from these runs.
+# right after the evict command, save them and their exit codes to file and
+# set real, user and sys to the medians (s). The disk and the host cache set
+# the answer of the disk-dependent cases, so their bounds come from these
+# runs. If an evict or a run fails, real, user and sys are empty, so the case
+# gets no bound and fails; the script goes on with the next case.
 untraced() {
-  local f=$1 evict=$2 i t r u s rs='' us='' ss='' n=5
+  local f=$1 evict=$2 i t r u s e x ok=1 rs='' us='' ss='' n=5
   shift 2
   echo "# untraced cold runs on this machine; bash time: elapsed user sys (s)" >"$f"
   for ((i = 0; i < n; i++)); do
-    eval "$evict"
-    t=$({ time "$@" >/dev/null 2>&1; } 2>&1)
+    e=0 x=0
+    eval "$evict" || e=$?
+    # bash time prints the timing also when the command fails.
+    t=$({ time "$@" >/dev/null 2>&1; } 2>&1) || x=$?
+    ((e == 0 && x == 0)) || ok=0
     read -r r u s <<<"$t"
     rs+="$r " us+="$u " ss+="$s "
-    printf '$ %s\n$ %s\n%s\n' "$evict" "$*" "$t" >>"$f"
+    printf '$ %s   # exit %s\n$ %s   # exit %s\n%s\n' "$evict" "$e" "$*" "$x" "$t" >>"$f"
   done
   real=$(echo "$rs" | median) user=$(echo "$us" | median) sys=$(echo "$ss" | median)
   echo "median of $n: elapsed $real user $user sys $sys" >>"$f"
+  ((ok)) || {
+    real='' user='' sys=''
+    echo "no bound: an evict or a run failed" >>"$f"
+  }
 }
 drop='sync; echo 3 >/proc/sys/vm/drop_caches'
 
@@ -119,22 +129,24 @@ check blockio-direct 'block I/O wait share' % 50 '' 'share(kind("block I/O wait"
 #     the blob's pages, so /bin/dd and the dentry and inode caches stay warm.
 #     The traced and the untraced runs use the same /bin/dd.
 evict="/usr/bin/gnudd if=$tmp/blob iflag=nocache count=0 status=none"
-/bin/dd if="$tmp/blob" of=/dev/null bs=1M count=1 status=none # warm /bin/dd
+/bin/dd if="$tmp/blob" of=/dev/null bs=1M count=1 status=none || true # warm /bin/dd; if it fails, its runs below fail the case
 untraced "$out/buffered-read-time.txt" "$evict" /bin/dd if="$tmp/blob" of=/dev/null bs=1M
-read -r lo hi <<<"$(awk -v r="$real" -v s="$sys" 'BEGIN { x = s / r * 100; printf "%.1f %.1f\n", x - 15, x + 15 }')"
-echo "expected traced cpu: syscall: read share of the wall: $lo-$hi% (untraced sys share +-15 points)" >>"$out/buffered-read-time.txt"
-eval "$evict"
+read -r lo hi <<<"$(awk -v r="$real" -v s="$sys" 'BEGIN { if (r > 0) { x = s / r * 100; printf "%.1f %.1f\n", (x > 15 ? x - 15 : 0), x + 15 } }')"
+[ -z "$lo" ] || echo "expected traced cpu: syscall: read share of the wall: $lo-$hi% (untraced sys share +-15 points)" >>"$out/buffered-read-time.txt"
+eval "$evict" || { lo='' hi=''; echo "no bound: the evict before the traced run failed" >>"$out/buffered-read-time.txt"; }
 run blockio-buffered -- /bin/dd if="$tmp/blob" of=/dev/null bs=1M
 check blockio-buffered 'cpu: syscall: read share (untraced: buffered-read-time.txt)' % "$lo" "$hi" 'share(detail("^cpu: syscall: read$"))'
 
 # 5. Cold exec of a large binary: expect page faults blocked on I/O. They
-#    and block I/O wait take at least half the untraced off-CPU share
-#    ((elapsed - user - sys) / elapsed): tracing only adds CPU time.
+#    and block I/O wait take at least half the untraced off-CPU time
+#    (elapsed - user - sys), in ms, not as a share of the wall: tracing
+#    adds CPU time, so it makes the wall longer but not the I/O.
 untraced "$out/majorfault-time.txt" "$drop" /usr/bin/bpftrace --version
-lo=$(awk -v r="$real" -v u="$user" -v s="$sys" 'BEGIN { printf "%.1f", (r - u - s) / r * 50 }')
-eval "$drop"
+lo=$(awk -v r="$real" -v u="$user" -v s="$sys" 'BEGIN { x = (r - u - s) * 500; if (r > 0 && x > 0) printf "%.1f", x }')
+[ -z "$lo" ] || echo "expected traced page fault: blocked on I/O + block I/O wait: >= $lo ms (half the untraced elapsed - user - sys)" >>"$out/majorfault-time.txt"
+eval "$drop" || { lo=''; echo "no bound: the evict before the traced run failed" >>"$out/majorfault-time.txt"; }
 run majorfault -- /usr/bin/bpftrace --version
-check majorfault 'page fault: blocked on I/O + block I/O wait share (untraced: majorfault-time.txt)' % "$lo" '' 'share(detail("^page fault: blocked on I/O") + kind("block I/O wait"))'
+check majorfault 'page fault: blocked on I/O + block I/O wait (untraced: majorfault-time.txt)' ' ms' "$lo" '' '(detail("^page fault: blocked on I/O") + kind("block I/O wait")) | ms'
 
 # 6. DNS answered after 50 ms by a loopback stub: expect ~50 ms "DNS wait".
 "$tmp/dnsstub" -serve -addr 127.0.0.1:18141 -delay 50ms &
@@ -142,6 +154,6 @@ stub=$!
 trap 'kill $stub 2>/dev/null || true; rm -rf "$tmp"' EXIT
 sleep 0.2
 run dns -dns-port 18141 -- "$tmp/dnsstub" -addr 127.0.0.1:18141
-check dns 'DNS wait' ' ms' 45 55 'kind("DNS wait") | ms'
+check dns 'DNS wait (the stub answers after 50 ms)' ' ms' 45 55 'kind("DNS wait") | ms'
 
 exit "$failed"
