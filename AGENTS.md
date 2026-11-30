@@ -26,6 +26,10 @@ this. Do not change it, and do not commit with any other identity.
    commits.
 6. Never force-push, and never rewrite pushed history yourself. If history
    must change, ask the owner.
+7. Do not merge Dependabot pull requests on GitHub: their commits carry
+   Dependabot's identity. Make the same bump locally (`go get`,
+   `go mod tidy`, `make all`, `make integration`), and land it as above.
+   Dependabot closes its pull request once `main` has the update.
 
 ## Measurements
 
