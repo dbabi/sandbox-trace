@@ -12,7 +12,7 @@ bin=$repo/bin/sandbox-trace
 bundle=${BUNDLE:-/var/lib/sandbox-trace/bundles/true}
 out=${OUT:-$repo/results/runtimes}
 mkdir -p "$out"
-js=$(mktemp -d -t sandbox-trace-runtimes.XXXXXX) # full JSON reports
+js=$(mktemp -d /var/tmp/sandbox-trace-runtimes.XXXXXX) # full JSON reports, the command's output
 trap 'rm -rf "$js"' EXIT
 
 declare -A cmd=(
@@ -29,11 +29,12 @@ declare -A untraced
 for ((i = 0; i < runs && ${SUMMARY_ONLY:-0} != 1; i++)); do
   for r in "${order[@]}"; do
     read -ra c <<<"${cmd[$r]}"
-    "$bin" run -notrace -json "$js/u.json" -- "${c[@]}" "sandbox-trace-u$i" >/dev/null 2>&1
+    # Both starts give the command the same stdout and stderr (sandbox-trace's
+    # stderr): $js/err, on the VM's disk, shown if sandbox-trace fails. Only
+    # the report goes to $out, after the command exits.
+    "$bin" run -notrace -json "$js/u.json" -- "${c[@]}" "sandbox-trace-u$i" >/dev/null 2>"$js/err" || { cat "$js/err" >&2; exit 1; }
     untraced[$r]+="$(jq '.wall_ns/1000|floor' "$js/u.json") "
-    # As in the untraced start, the command's stdout and stderr (sandbox-trace's
-    # stderr) are /dev/null. Only the report goes to $out, after the command exits.
-    "$bin" run -record "$out/$r-$i.json.gz" -json "$js/$r-$i.json" -- "${c[@]}" "sandbox-trace-t$i" >"$out/$r-$i.txt" 2>/dev/null
+    "$bin" run -record "$out/$r-$i.json.gz" -json "$js/$r-$i.json" -- "${c[@]}" "sandbox-trace-t$i" >"$out/$r-$i.txt" 2>"$js/err" || { cat "$js/err" >&2; exit 1; }
   done
 done
 

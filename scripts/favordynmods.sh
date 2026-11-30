@@ -20,7 +20,7 @@ set_mode() { # off|on
     mount -o "remount,$base" /sys/fs/cgroup
   fi
 }
-tmp=$(mktemp -d -t sandbox-trace-fdm.XXXXXX)
+tmp=$(mktemp -d /var/tmp/sandbox-trace-fdm.XXXXXX)
 trap 'rm -rf "$tmp"; set_mode off' EXIT
 
 cd "$bundle"
@@ -28,11 +28,12 @@ declare -A untraced traced rcu
 for ((i = 0; i < runs; i++)); do
   for m in off on; do
     set_mode "$m"
-    "$bin" run -notrace -json "$tmp/u.json" -- runc run "sandbox-trace-f$i" >/dev/null 2>&1
+    # Both starts give the command the same stdout and stderr (sandbox-trace's
+    # stderr): $tmp/err, on the VM's disk, shown if sandbox-trace fails. Only
+    # the report goes to $out, after the command exits.
+    "$bin" run -notrace -json "$tmp/u.json" -- runc run "sandbox-trace-f$i" >/dev/null 2>"$tmp/err" || { cat "$tmp/err" >&2; exit 1; }
     untraced[$m]+="$(jq '.wall_ns/1000|floor' "$tmp/u.json") "
-    # As in the untraced start, the command's stdout and stderr (sandbox-trace's
-    # stderr) are /dev/null. Only the report goes to $out, after the command exits.
-    "$bin" run -record "$out/$m-$i.json.gz" -json "$tmp/fdm.json" -- runc run "sandbox-trace-g$i" >"$out/$m-$i.txt" 2>/dev/null
+    "$bin" run -record "$out/$m-$i.json.gz" -json "$tmp/fdm.json" -- runc run "sandbox-trace-g$i" >"$out/$m-$i.txt" 2>"$tmp/err" || { cat "$tmp/err" >&2; exit 1; }
     traced[$m]+="$(jq '.wall_ns/1000|floor' "$tmp/fdm.json") "
     rcu[$m]+="$(jq '[.by_detail[] | select(.name | test("woken by rcu")) | .ns] | add // 0 | ./1000|floor' "$tmp/fdm.json") "
   done
