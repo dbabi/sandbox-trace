@@ -32,9 +32,14 @@ to files under `results/`.
    percentage is a share of real elapsed time. Data gaps show up as
    `unknown` instead of vanishing.
 7. **`sched_waking` (not `sched_wakeup`) for waker identity, plus an
-   irq-context check via `preempt_count` on arm64.** `sched_wakeup` can run
-   later on the target CPU from an IPI, where "current" is unrelated. On
-   x86 the check is off for now (per-CPU preempt count): known, documented.
+   irq-context check via `preempt_count`.** `sched_wakeup` can run later
+   on the target CPU from an IPI, where "current" is unrelated. On arm64
+   the count is in the task's `thread_info`. On x86 it is a per-CPU
+   variable, `pcpu_hot.preempt_count` on 6.2 to 6.14 and
+   `__preempt_count` before and after. The program reads it at the
+   variable's kallsyms address plus `__per_cpu_offset[cpu]`: cilium/ebpf
+   v0.22.0 loads only untyped ksyms, so `bpf_this_cpu_ptr` is not an
+   option. The x86 check has not run on an x86 kernel yet.
 8. **Wake the ring-buffer reader once 256 KiB are pending (`BPF_RB_NO_WAKEUP`
    otherwise), and drain with `Flush` at the end.** Waking on every record
    cost x2.70 on runc against x1.04 batched

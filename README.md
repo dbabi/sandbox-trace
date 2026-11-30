@@ -234,9 +234,9 @@ These minimums come from upstream kernel history. Only 7.0 was tested.
 - Root, or `CAP_BPF` + `CAP_PERFMON` + `CAP_SYS_ADMIN` (to load programs and
   create the launch cgroup).
 - Tested: Ubuntu 26.04, kernel 7.0.0-38-generic, arm64. The x86-64 object
-  is built but untested. On x86, wakeups from irq context are not yet told
-  apart from the interrupted task (the preempt count is per-CPU there;
-  `in_irq_ctx` in the BPF code).
+  is built but untested. That includes its check for wakeups from irq
+  context, which reads the per-CPU preempt count (`in_irq_ctx` in the BPF
+  code).
 
 So: arm64 6.5+ or x86-64 6.5+ for every hook; 6.0 (arm64) or 5.18 (x86-64)
 without block I/O.
@@ -324,7 +324,7 @@ ground-truth workloads, and its overhead is measured.
 - The waker is the task that called `try_to_wake_up`. When that task only
   relays a lock or futex, the path follows the relay. This is the usual
   approximation of wakeup-based critical paths.
-- On x86 the irq-context waker check is off (see Kernel requirements).
+- On x86 the irq-context waker check is untested (see Kernel requirements).
 - Tracing adds 0.5 µs per syscall. The report explains the traced wall
   time; the overhead tables show how far that is from the untraced one.
 

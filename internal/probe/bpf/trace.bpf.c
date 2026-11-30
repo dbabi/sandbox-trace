@@ -215,6 +215,19 @@ static __always_inline u32 pidns_of(struct task_struct *t)
 	return BPF_CORE_READ(up.ns, ns.inum);
 }
 
+#if defined(__TARGET_ARCH_x86)
+// On x86 the preempt count is a per-CPU variable: pcpu_hot.preempt_count on
+// kernels 6.2 to 6.14, __preempt_count before and after. The loader sets
+// each extern to its kallsyms address, or 0 when the kernel has none.
+extern void pcpu_hot __ksym __weak;
+extern void __preempt_count __ksym __weak;
+extern void __per_cpu_offset __ksym __weak;
+
+struct pcpu_hot___x86 {
+	int preempt_count;
+} __attribute__((preserve_access_index));
+#endif
+
 // True when the current context is a hard or soft interrupt (or NMI). The
 // "current" task there is whatever got interrupted, so it is not the waker.
 static __always_inline bool in_irq_ctx(void)
@@ -222,14 +235,22 @@ static __always_inline bool in_irq_ctx(void)
 #if defined(__TARGET_ARCH_arm64)
 	struct task_struct *t = bpf_get_current_task_btf();
 	u64 pc = t->thread_info.preempt_count;
+#else
+	u64 addr = 0, base = 0;
+	u32 pc = 0;
 
+	if (bpf_ksym_exists(&pcpu_hot))
+		addr = (u64)&pcpu_hot + bpf_core_field_offset(struct pcpu_hot___x86, preempt_count);
+	else if (bpf_ksym_exists(&__preempt_count))
+		addr = (u64)&__preempt_count;
+	// This CPU's copy is at the variable's address plus __per_cpu_offset[cpu].
+	if (!addr || bpf_probe_read_kernel(&base, sizeof(base),
+					   (u64 *)&__per_cpu_offset + bpf_get_smp_processor_id()))
+		return false;
+	bpf_probe_read_kernel(&pc, sizeof(pc), (void *)(addr + base));
+#endif
 	// NMI_MASK | HARDIRQ_MASK | SOFTIRQ_OFFSET
 	return (pc & (0x00f00000 | 0x000f0000 | 0x00000100)) != 0;
-#else
-	// shortcut: preempt_count lives in a per-CPU variable on x86 whose name
-	// changed across kernels; irq-context wakeups are not detected there yet.
-	return false;
-#endif
 }
 
 SEC("tp_btf/sched_process_fork")

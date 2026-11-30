@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Ground-truth checks: run workloads whose answer is known and save what
 # sandbox-trace attributes. Run inside the VM as root from the repo root.
-# Output: results/validation/<case>.txt (report) and .json (full report).
+# Output: $OUT/<case>.txt (report) and .json (full report); OUT defaults to
+# results/validation.
 set -euo pipefail
 
 bin=${BIN:-./bin/sandbox-trace}
-out=results/validation
+out=${OUT:-results/validation}
 tmp=/var/tmp/sandbox-trace-validate
 mkdir -p "$out" "$tmp"
 
@@ -27,6 +28,12 @@ run() { # name, then command
 
 # 1. Sleep 200 ms: expect ~200 ms "blocked: clock_nanosleep (woken by irq)".
 run sleep /bin/sleep 0.2
+
+# 1b. The same sleep next to a busy loop on the same CPU: the timer irq that
+#     ends the sleep interrupts the (traced) loop, which must not be named
+#     as the waker. Expect ~200 ms "blocked: clock_nanosleep (woken by irq)".
+# shellcheck disable=SC2016 # $! is for the inner shell
+run irq-busy taskset -c 0 /bin/sh -c 'while :; do :; done & /bin/sleep 0.2; kill $!'
 
 # shellcheck disable=SC2016 # the loops are for the inner shell
 # 2. CPU-bound shell loop: expect mostly "cpu: user".

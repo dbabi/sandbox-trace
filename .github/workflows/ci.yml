@@ -25,15 +25,32 @@ jobs:
       # -count=1, so a cached pass is not a run
       - run: go test -race -count=1 ./...
   integration:
-    # Loads the BPF program and traces real commands as root. arm64 only for
-    # now: on x86-64 the irq-context waker check is not built yet, so the
-    # sleep test would blame the interrupted task (see the x86-64 issue).
+    # Loads the BPF program and traces real commands as root.
     # ubuntu-24.04-arm has an older kernel whose udp_recvmsg takes more
     # arguments than 7.0's (TestDNSQueryAndResponse logs how many).
     strategy:
       fail-fast: false
       matrix: {os: [ubuntu-26.04-arm, ubuntu-24.04-arm]}
     runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - name: kernel
+        run: uname -a && ls -l /sys/kernel/btf/vmlinux && stat -fc %T /sys/fs/cgroup
+      - name: go test internal/probe and internal/collect as root
+        run: |
+          go test -c -o probe.test ./internal/probe/
+          go test -c -o collect.test ./internal/collect/
+          { sudo ./probe.test -test.v -test.count=1 && sudo ./collect.test -test.v -test.count=1; } > integration.log 2>&1 || { cat integration.log; exit 1; }
+          cat integration.log
+          if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
+  # The same tests on x86-64. The test check does not need this job yet: the
+  # x86 irq-context check (per-CPU preempt count) has not passed on a runner,
+  # so a failure here must not block a merge.
+  integration-amd64:
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}

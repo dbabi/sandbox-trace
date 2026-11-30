@@ -3,6 +3,8 @@ package analyze
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"math/rand"
 	"strings"
 	"testing"
@@ -557,5 +559,29 @@ func TestRealCapture(t *testing.T) {
 	}
 	if !sawContainer {
 		t.Error("no container cgroup with its own pid namespace")
+	}
+}
+
+// TestRealCaptureAmd64 replays the irq-busy case of scripts/validate.sh
+// recorded on x86-64: the timer irq that ends the sleep interrupts a traced
+// busy loop, which must not be named as the waker.
+func TestRealCaptureAmd64(t *testing.T) {
+	c, err := capture.Load("testdata/irq-busy-amd64.json.gz")
+	if errors.Is(err, fs.ErrNotExist) {
+		t.Skip("no x86-64 capture recorded yet")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Meta.Arch != "amd64" {
+		t.Fatalf("capture is from %s, want amd64", c.Meta.Arch)
+	}
+	r := Analyze(c)
+	checkPartition(t, r, c.Meta.StartNS)
+	if r.Explained < 90 {
+		t.Errorf("explained %.1f%%, want >= 90", r.Explained)
+	}
+	if got := detail(r, "blocked: clock_nanosleep (woken by irq)"); got < 190e6 {
+		t.Errorf("clock_nanosleep woken by irq %d ns, want >= 190 ms; rows %v", got, r.ByDetail)
 	}
 }

@@ -48,7 +48,7 @@ change).
    critical path and thread states.
 2. `-cgroup` mode for daemon-based runtimes (dockerd/containerd), where
    the work is not in the command's process tree.
-3. x86-64: test the amd64 object, and detect irq-context wakeups through
+3. x86-64: test the amd64 object, including its irq-context check through
    the per-CPU preempt count (`in_irq_ctx` in the BPF code).
 4. Guest-side tracing for Firecracker (host side would follow the VMM
    process; guest side needs an agent in the guest kernel).
@@ -64,7 +64,7 @@ clock read traps under nested virt, so these are better on bare metal:
 - Firecracker and Kata cold starts, host side, and the guest side once (4)
   exists
 - the whole `scripts/runtimes.sh` set on x86-64, to test the amd64 object
-  and the irq-waker gap
+  and its irq-waker check
 
 ## Blocked / needs the owner
 
