@@ -112,7 +112,15 @@ func (w *walker) attribute(t *thread, from, to uint64, depth int) {
 				w.emit(t, s, e, KindUnknown, "", "")
 			} else {
 				k, d := w.blockedReason(t, iv, s, e)
-				w.emit(t, s, e, k, d, wakerName(iv))
+				from := s
+				// A query sent during the wait and still outstanding when it
+				// ends makes the wait DNS wait from that query on.
+				if q := spanAt(t.proc.dns, iv.end); q != nil && q.start > iv.start && k != KindDNS {
+					from = min(max(q.start, s), e)
+					w.emit(t, s, from, k, d, wakerName(iv))
+					k, d = KindDNS, w.syscallAt(t, iv.start)
+				}
+				w.emit(t, from, e, k, d, wakerName(iv))
 			}
 		default:
 			w.emit(t, s, e, KindUnknown, "", "")
@@ -172,14 +180,19 @@ func (w *walker) running(t *thread, s, e uint64) {
 	}
 }
 
+// syscallAt names the syscall t was in at ts, "" if none.
+func (w *walker) syscallAt(t *thread, ts uint64) string {
+	if x := spanAt(t.sys, ts); x != nil {
+		return syscalls.Name(w.arch, int64(x.v))
+	}
+	return ""
+}
+
 // blockedReason names a wait nobody in the traced tree ended. The wait is
 // classified by what the thread was doing when it went to sleep.
 func (w *walker) blockedReason(t *thread, iv *interval, s, e uint64) (Kind, string) {
 	at := iv.start
-	sc := ""
-	if x := spanAt(t.sys, at); x != nil {
-		sc = syscalls.Name(w.arch, int64(x.v))
-	}
+	sc := w.syscallAt(t, at)
 	switch {
 	case spanAt(t.proc.dns, at) != nil:
 		return KindDNS, sc

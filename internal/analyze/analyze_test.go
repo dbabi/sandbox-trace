@@ -310,6 +310,38 @@ func TestDNSWaitOnOtherThread(t *testing.T) {
 	}
 }
 
+func TestDNSWaitStartedBeforeQuery(t *testing.T) {
+	// The root sleeps in epoll_pwait at 10, thread 101 sends a query at 20,
+	// an irq wakes the root at 70, then 101 reads the answer.
+	for _, tc := range []struct{ answer, dns, blocked uint64 }{
+		{answer: 75, dns: 50, blocked: 10}, // outstanding at the wake: DNS wait from the query on
+		{answer: 40, dns: 0, blocked: 60},  // answered during the sleep: no DNS wait
+	} {
+		b := newTB()
+		b.release(0, 0)
+		b.fork(1, root, 101, root)
+		b.wake(1, root, 101)
+		b.sw(2, 0, 101, 0) // 101 runs on another CPU
+		b.sysIn(5, root, nrEpoll)
+		b.sw(10, root, 0, 1)
+		b.dns(20, 101, event.DNSQuery)
+		b.wakeIRQ(70, root)
+		b.sw(70, 0, root, 0)
+		b.sysOut(70, root)
+		b.dns(tc.answer, 101, event.DNSResponse)
+		b.sw(80, 101, 0, event.TaskDead)
+		b.sw(90, root, 0, event.TaskDead)
+		r := Analyze(b.capture(0, 90))
+		checkPartition(t, r, 0)
+		if got := detail(r, "DNS wait: epoll_pwait (woken by irq)"); got != tc.dns {
+			t.Errorf("answer at %d: dns %d, want %d; rows %v", tc.answer, got, tc.dns, r.ByDetail)
+		}
+		if got := detail(r, "blocked: epoll_pwait (woken by irq)"); got != tc.blocked {
+			t.Errorf("answer at %d: blocked %d, want %d; rows %v", tc.answer, got, tc.blocked, r.ByDetail)
+		}
+	}
+}
+
 func TestDNSAnswerOnOtherThread(t *testing.T) {
 	// The root sends the query; thread 101 of its process reads the answer.
 	b := newTB()

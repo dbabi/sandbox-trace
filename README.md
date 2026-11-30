@@ -123,9 +123,11 @@ Findings from these traces:
    - Time before a thread existed is explained by its parent, up to the
      fork.
    - A wait that an untracked task ended (irq, kworker, RCU kthread) gets
-     a label: DNS wait if the process had a query outstanding, block I/O if
-     the thread's own request was in flight, page fault if it slept in a
-     fault, otherwise the syscall it slept in.
+     a label: DNS wait if a query of the process was outstanding when it
+     started, block I/O if the thread's own request was in flight, page
+     fault if it slept in a fault, otherwise the syscall it slept in. If a
+     query of the process is outstanding when the wait ends, the wait is
+     DNS wait from that query on.
 
    The segments tile the wall time exactly. A randomized test checks this
    on 300 synthetic schedules.
