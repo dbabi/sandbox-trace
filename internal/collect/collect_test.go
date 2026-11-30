@@ -450,14 +450,14 @@ func TestDuration(t *testing.T) {
 // running, no event is at or after the stop, and the command still runs.
 // The time after the stop includes detaching the hooks, draining the ring
 // buffer and closing the probe. Under -race (make integration, CI) the busy
-// case in TestDuration took 1.9 to 3.8 s in the Lima VM, so the bound is
-// 10 s, still well under the 30 s its tree runs.
+// case in TestDuration has taken up to 7 s in the Lima VM on a loaded host,
+// so the bound is 15 s, still well under the 30 s its tree runs.
 func checkStopped(t *testing.T, c *capture.Capture, returned uint64) {
 	t.Helper()
 	after := time.Duration(returned - c.Meta.EndNS)
 	t.Logf("Run returned %v after the stop", after)
-	if after > 10*time.Second {
-		t.Errorf("Run returned %v after the stop, want < 10 s", after)
+	if after > 15*time.Second {
+		t.Errorf("Run returned %v after the stop, want < 15 s", after)
 	}
 	if !c.Meta.StillRunning {
 		t.Error("not marked still running")
