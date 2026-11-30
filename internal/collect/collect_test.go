@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -271,6 +272,9 @@ func TestRunInterrupted(t *testing.T) {
 		{"SIGTERM ignored, then kill", `trap "" INT TERM; echo ready; exec /bin/sleep 10`, []syscall.Signal{syscall.SIGTERM, syscall.SIGTERM}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.sigs[0] == syscall.SIGINT && signal.Ignored(syscall.SIGINT) {
+				t.Skip("this process ignores SIGINT, so Run leaves it ignored (TestIgnoredSigint)")
+			}
 			r, w, err := os.Pipe()
 			if err != nil {
 				t.Fatal(err)
@@ -332,6 +336,39 @@ func TestRunInterrupted(t *testing.T) {
 				t.Errorf("launch cgroup %s still there (%v)", dir, err)
 			}
 		})
+	}
+}
+
+// sigintIgnoredEnv marks the run of this test binary that TestIgnoredSigint
+// starts.
+const sigintIgnoredEnv = "SANDBOX_TRACE_TEST_SIGINT_IGNORED"
+
+// TestIgnoredSigint runs this test binary again with SIGINT ignored, as a
+// command started with & from a script gets it. There Run must leave
+// SIGINT ignored, so that the command ignores it too.
+func TestIgnoredSigint(t *testing.T) {
+	needRoot(t)
+	if os.Getenv(sigintIgnoredEnv) == "" {
+		cmd := exec.Command("/bin/sh", "-c", `trap "" INT; exec "$0" -test.run '^TestIgnoredSigint$' -test.count=1`, os.Args[0])
+		cmd.Env = append(os.Environ(), sigintIgnoredEnv+"=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Errorf("with SIGINT ignored: %v\n%s", err, out)
+		}
+		return
+	}
+	f, err := os.CreateTemp("", "sandbox-trace-status-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	if _, err := Run([]string{"/bin/grep", "SigIgn", "/proc/self/status"}, Options{NoTrace: true, Stdout: f, Stderr: os.Stderr}); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(f.Name())
+	var mask uint64
+	if _, err := fmt.Sscanf(string(b), "SigIgn: %x", &mask); err != nil || mask&(1<<(syscall.SIGINT-1)) == 0 {
+		t.Errorf("the command's %q (%v), want the SIGINT bit set", b, err)
 	}
 }
 

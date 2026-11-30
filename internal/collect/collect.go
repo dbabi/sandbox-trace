@@ -131,8 +131,14 @@ func startLauncher(args []string, opt Options) (*launcher, error) {
 		return nil, err
 	}
 	// From here on SIGINT and SIGTERM no longer end this process, so the
-	// cleanup always runs. Stop runs last, after the cgroup is removed.
-	signal.Notify(l.sig, syscall.SIGINT, syscall.SIGTERM)
+	// cleanup always runs. Stop runs last, after the cgroup is removed. A
+	// SIGINT ignored from the start, as for a command started with & from
+	// a script, stays ignored, so that the command ignores it too.
+	sigs := []os.Signal{syscall.SIGTERM}
+	if !signal.Ignored(syscall.SIGINT) {
+		sigs = append(sigs, syscall.SIGINT)
+	}
+	signal.Notify(l.sig, sigs...)
 	l.cleanup = append(l.cleanup, func() { signal.Stop(l.sig) })
 	dir := filepath.Join(cgroups.Root, l.cgRel)
 	// An earlier run with the same PID can have left its cgroup behind:
