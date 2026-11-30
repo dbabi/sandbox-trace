@@ -48,7 +48,8 @@ type traceArgs struct {
 // WritePerfetto writes the run as Chrome trace-event JSON for
 // ui.perfetto.dev: one track per traced thread with its states, and one
 // track for the critical path. Times are µs since the release of the
-// command, and every slice is clipped to the run window.
+// command, and every slice is clipped to the run window. r must come from
+// Analyze: a Report decoded from JSON has no thread histories.
 func (r *Report) WritePerfetto(w io.Writer) error {
 	start, end := r.start, r.start+r.WallNS
 	complete := func(name string, pid, tid uint32, s, e uint64, a traceArgs) traceEvent {
@@ -76,7 +77,7 @@ func (r *Report) WritePerfetto(w io.Writer) error {
 			if !ok {
 				continue
 			}
-			a := traceArgs{Comm: t.commAt(e - 1)} // named like critical-path segments
+			var a traceArgs
 			if iv.state == Blocked {
 				if x := spanAt(t.sys, iv.start); x != nil {
 					a.Syscall = syscalls.Name(r.Arch, int64(x.v))
@@ -86,6 +87,17 @@ func (r *Report) WritePerfetto(w io.Writer) error {
 					a.WakerTid = iv.waker.tid
 				}
 			}
+			// One slice per name the thread had, so that each slice has the
+			// comm of its whole length. comms[0] is the first name seen,
+			// not a rename.
+			for j, c := range t.comms {
+				if j > 0 && s < c.ts && c.ts < e {
+					a.Comm = t.commAt(c.ts - 1)
+					evs = append(evs, complete(stateNames[iv.state], t.tgid, t.tid, s, c.ts, a))
+					s = c.ts
+				}
+			}
+			a.Comm = t.commAt(e - 1)
 			evs = append(evs, complete(stateNames[iv.state], t.tgid, t.tid, s, e, a))
 		}
 	}

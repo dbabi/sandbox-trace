@@ -42,8 +42,9 @@ func usToNS(t *testing.T, n json.Number) uint64 {
 }
 
 // checkPerfetto exports r and checks the result: it is JSON with a
-// traceEvents array, every thread and track is named, the slices on one
-// track do not overlap and lie inside the run window, and the critical-path
+// traceEvents array, every thread and track is named, each thread slice has
+// the comm the thread had over its whole length, the slices on one track
+// do not overlap and lie inside the run window, and the critical-path
 // track has one slice per segment and tiles the window to the nanosecond.
 // It returns the slices of each track in time order, and the thread names.
 func checkPerfetto(t *testing.T, r *Report) (map[track][]traceRec, map[track]string) {
@@ -79,8 +80,18 @@ func checkPerfetto(t *testing.T, r *Report) (map[track][]traceRec, map[track]str
 		}
 	}
 	for _, th := range r.m.threads {
-		if threads[track{th.tgid, th.tid}] == "" {
+		k := track{th.tgid, th.tid}
+		if threads[k] == "" {
 			t.Errorf("thread %d has no named track", th.tid)
+		}
+		for _, x := range tracks[k] {
+			s, e := r.start+x.s, r.start+x.e
+			if s < th.born || th.dead != 0 && e > th.dead {
+				continue // a slice of another record of this tid
+			}
+			if first, last := th.commAt(s), th.commAt(e-1); x.Args["comm"] != first || first != last {
+				t.Errorf("thread %d: slice %+v, but the thread is %q at its start and %q at its end", th.tid, x, first, last)
+			}
 		}
 	}
 	for k, ss := range tracks {
@@ -126,7 +137,7 @@ func TestPerfettoExport(t *testing.T) {
 		const t0 = 597_944_913_236 // runc-10's start_ns
 		b := newTB()
 		b.release(t0+8_458, 1_250)
-		b.sysIn(t0+10_001, root, nrClockNs)
+		b.sysIn(t0+10_000, root, nrClockNs) // first record with the root's comm: not a rename
 		b.sw(t0+10_001, root, 0, 1)
 		b.wakeIRQ(t0+60_000, root)
 		b.sw(t0+60_250, 0, root, 0)
@@ -165,8 +176,8 @@ func TestPerfettoExport(t *testing.T) {
 			t.Errorf("root track:\n got %q\nwant %q", got, want)
 		}
 		// The child is renamed by its exec: the track has the last name,
-		// each slice the name it had.
-		want = []string{"Runnable 61000-62000 map[comm:runc]", "Running 62000-90500 map[comm:true]"}
+		// each slice the name it had, so the exec splits a Running slice.
+		want = []string{"Runnable 61000-62000 map[comm:runc]", "Running 62000-70000 map[comm:runc]", "Running 70000-90500 map[comm:true]"}
 		if got := str(track{101, 101}); !reflect.DeepEqual(got, want) || names[track{101, 101}] != "true" {
 			t.Errorf("child track %q: got %q, want %q", names[track{101, 101}], got, want)
 		}
