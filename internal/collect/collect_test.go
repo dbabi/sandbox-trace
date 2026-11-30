@@ -237,7 +237,7 @@ func TestReaderSkipsBadRecord(t *testing.T) {
 }
 
 func TestExitCode(t *testing.T) {
-	for script, want := range map[string]int{"exit 0": 0, "exit 3": 3, "kill -9 $$": 137, "kill -INT $$": 130} {
+	for script, want := range map[string]int{"exit 0": 0, "exit 3": 3, "kill -9 $$": 137, "kill -TERM $$": 143} {
 		cmd := exec.Command("/bin/sh", "-c", script)
 		cmd.Run()
 		if got := exitCode(cmd.ProcessState); got != want {

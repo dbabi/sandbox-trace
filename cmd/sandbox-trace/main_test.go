@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"testing"
 )
 
@@ -17,4 +18,16 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
+}
+
+// TestRunToolFailed: when run fails in sandbox-trace itself, it exits 125,
+// so that the failure does not look like the command's own exit 1. Off
+// Linux, run fails as a whole and exits 125 too.
+func TestRunToolFailed(t *testing.T) {
+	cmd := exec.Command(os.Args[0], "run", "-dns-port", "0", "--", "/bin/true")
+	cmd.Env = append(os.Environ(), mainEnv+"=1")
+	out, err := cmd.CombinedOutput()
+	if ee, ok := err.(*exec.ExitError); !ok || ee.ExitCode() != 125 {
+		t.Errorf("run -dns-port 0: %v, want exit status 125; output %q", err, out)
+	}
 }
