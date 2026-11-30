@@ -342,6 +342,10 @@ func build(c *capture.Capture) *model {
 				// The shim exec'd the command. The work of that execve is the
 				// command's, so it carries the command's name.
 				m.execDone, ts = e.TS, m.execIn
+				// The kernel renames the task before the exec event, so a
+				// switch-out in between may have recorded the new name
+				// already: drop the names recorded after the execve entry.
+				t.comms = t.comms[:sort.Search(len(t.comms), func(i int) bool { return t.comms[i].ts > ts })]
 			}
 			t.setComm(ts, e.Comm)
 			t.setCg(e.TS, e.Cgid)

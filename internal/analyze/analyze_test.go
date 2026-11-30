@@ -162,44 +162,53 @@ func TestSingleThread(t *testing.T) {
 
 // TestShimTimeIsTool replays the launch shim after release: its own work
 // up to the execve of the command, and the execve's wait for the shim's
-// untracked Go threads, are this tool's time.
+// untracked Go threads, are this tool's time. In the second run the root
+// is preempted inside the execve after the kernel renamed it, so that
+// switch-out already carries the command's name.
 func TestShimTimeIsTool(t *testing.T) {
-	b := newTB()
-	b.comm[root] = "exe"
-	b.release(10, 2) // tool wake-up at 10, run-queue wait to 12
-	b.sysIn(20, root, nrClose)
-	b.sysOut(25, root)
-	b.sysIn(30, root, nrExecve)
-	b.sw(35, root, 0, 2)
-	b.wakeIRQ(45, root) // reading the binary
-	b.sw(46, 0, root, 0)
-	b.sw(50, root, 0, 258)
-	// An untracked thread of the shim's process exits and wakes it.
-	b.add(event.Event{TS: 60, Type: event.Wakeup, Tid: 150, Pid: root, Arg: root, Comm: "exe"})
-	b.sw(61, 0, root, 0)
-	b.add(event.Event{TS: 70, Type: event.Exec, Tid: root, Arg: root, A: 4026531836, Filename: "/usr/bin/crun", Comm: "crun"})
-	b.comm[root] = "crun"
-	b.sysOut(71, root)
-	b.sw(100, root, 0, event.TaskDead)
-	r := Analyze(b.capture(0, 105))
-	checkPartition(t, r, 0)
-	for _, s := range r.Critical {
-		switch {
-		case s.End <= 30 && s.Kind != KindTool:
-			t.Errorf("before the execve entry, %+v is not %s", s, KindTool)
-		case s.Start >= 30 && s.End <= 70 && s.Kind != KindTool && s.Comm != "crun":
-			t.Errorf("inside the execve, %+v does not carry the command's name", s)
+	for _, preempted := range []bool{false, true} {
+		b := newTB()
+		b.comm[root] = "exe"
+		b.release(10, 2) // tool wake-up at 10, run-queue wait to 12
+		b.sysIn(20, root, nrClose)
+		b.sysOut(25, root)
+		b.sysIn(30, root, nrExecve)
+		b.sw(35, root, 0, 2)
+		b.wakeIRQ(45, root) // reading the binary
+		b.sw(46, 0, root, 0)
+		b.sw(50, root, 0, 258)
+		// An untracked thread of the shim's process exits and wakes it.
+		b.add(event.Event{TS: 60, Type: event.Wakeup, Tid: 150, Pid: root, Arg: root, Comm: "exe"})
+		b.sw(61, 0, root, 0)
+		if preempted {
+			b.comm[root] = "crun"
+			b.sw(65, root, 0, 0)
+			b.sw(67, 0, root, 0)
 		}
-	}
-	if k := sumKind(r)[KindTool]; k != 30+10+5 {
-		t.Errorf("%s %d, want 30 to the execve entry, 10 in it and 5 reap; rows %v", KindTool, k, r.ByDetail)
-	}
-	if got := detail(r, "blocked: execve (woken by irq)"); got != 10 {
-		t.Errorf("irq-woken wait in execve %d, want 10; rows %v", got, r.ByDetail)
-	}
-	for _, row := range r.ByProcess {
-		if row.Name == "exe" {
-			t.Errorf("by process has an exe row: %v", r.ByProcess)
+		b.add(event.Event{TS: 70, Type: event.Exec, Tid: root, Arg: root, A: 4026531836, Filename: "/usr/bin/crun", Comm: "crun"})
+		b.comm[root] = "crun"
+		b.sysOut(71, root)
+		b.sw(100, root, 0, event.TaskDead)
+		r := Analyze(b.capture(0, 105))
+		checkPartition(t, r, 0)
+		for _, s := range r.Critical {
+			switch {
+			case s.End <= 30 && s.Kind != KindTool:
+				t.Errorf("preempted %v: before the execve entry, %+v is not %s", preempted, s, KindTool)
+			case s.Start >= 30 && s.End <= 70 && s.Kind != KindTool && s.Comm != "crun":
+				t.Errorf("preempted %v: inside the execve, %+v does not carry the command's name", preempted, s)
+			}
+		}
+		if k := sumKind(r)[KindTool]; k != 30+10+5 {
+			t.Errorf("preempted %v: %s %d, want 30 to the execve entry, 10 in it and 5 reap; rows %v", preempted, KindTool, k, r.ByDetail)
+		}
+		if got := detail(r, "blocked: execve (woken by irq)"); got != 10 {
+			t.Errorf("preempted %v: irq-woken wait in execve %d, want 10; rows %v", preempted, got, r.ByDetail)
+		}
+		for _, row := range r.ByProcess {
+			if row.Name == "exe" {
+				t.Errorf("preempted %v: by process has an exe row: %v", preempted, r.ByProcess)
+			}
 		}
 	}
 }
