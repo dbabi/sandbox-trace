@@ -1,0 +1,55 @@
+#!/usr/bin/env bpftrace
+// Prototype: where does a container cold start spend time?
+// Usage: bpftrace proto/coldstart.bt -c '<start command>'
+// Tracks the command and all its descendants (by fork), and sums per comm:
+// on-CPU, run-queue wait, off-CPU (blocked), page-fault time.
+// Not a critical path: per-thread sums overlap; the Go tool fixes that.
+
+BEGIN { @tracked[(int64)cpid] = 1; @t0 = nsecs; }
+
+tracepoint:sched:sched_process_fork /@tracked[args.parent_pid]/ {
+  @tracked[args.child_pid] = 1;
+}
+
+tracepoint:sched:sched_wakeup, tracepoint:sched:sched_wakeup_new /@tracked[args.pid]/ {
+  @woke[args.pid] = nsecs;
+}
+
+tracepoint:sched:sched_switch {
+  if (@tracked[args.prev_pid]) {
+    if (@on[args.prev_pid]) { @oncpu_us[args.prev_comm] = sum((nsecs - @on[args.prev_pid]) / 1000); }
+    delete(@on[args.prev_pid]);
+    if (args.prev_state == 0) { @woke[args.prev_pid] = nsecs; }  // preempted: runnable
+    else { @off[args.prev_pid] = nsecs; }
+  }
+  if (@tracked[args.next_pid]) {
+    @on[args.next_pid] = nsecs;
+    if (@woke[args.next_pid]) {
+      @runq_us[args.next_comm] = sum((nsecs - @woke[args.next_pid]) / 1000);
+      delete(@woke[args.next_pid]);
+    }
+    if (@off[args.next_pid]) {
+      @offcpu_us[args.next_comm] = sum((nsecs - @off[args.next_pid]) / 1000);
+      delete(@off[args.next_pid]);
+    }
+  }
+}
+
+fentry:vmlinux:handle_mm_fault /@tracked[(int64)tid]/ { @pf[(int64)tid] = nsecs; }
+fexit:vmlinux:handle_mm_fault /@pf[(int64)tid]/ {
+  @fault_us[comm] = sum((nsecs - @pf[(int64)tid]) / 1000);
+  @faults[comm] = count();
+  delete(@pf[(int64)tid]);
+}
+
+tracepoint:raw_syscalls:sys_enter /@tracked[(int64)tid]/ { @sys[comm, args.id] = count(); }
+
+tracepoint:sched:sched_process_exec /@tracked[(int64)pid]/ {
+  printf("+%6d us exec %-16s pid %d cgroup %d\n", (nsecs - @t0) / 1000, comm, pid, cgroup);
+}
+
+END {
+  printf("wall %d us\n", (nsecs - @t0) / 1000);
+  clear(@tracked); clear(@on); clear(@woke); clear(@off); clear(@pf); delete(@t0);
+  print(@sys, 12); clear(@sys);
+}

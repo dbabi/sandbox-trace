@@ -1,0 +1,22 @@
+# Lima VM for sandbox-trace. One VM, 4 vCPU, 6 GiB (brief limits).
+vmType: vz
+nestedVirtualization: true
+cpus: 4
+memory: 6GiB
+disk: 20GiB
+base:
+- template://_images/ubuntu-26.04
+mounts:
+- location: "~/workplace/sandbox-trace"
+  writable: true
+ssh:
+  # Fixed port in our allowed range so we never collide with agentbox's 2222-2231.
+  localPort: 18140
+  loadDotSSHPubKeys: false
+# Never forward guest ports to the host.
+portForwards:
+- guestPortRange: [1, 65535]
+  ignore: true
+containerd:
+  system: false
+  user: false

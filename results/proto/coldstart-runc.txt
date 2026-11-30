@@ -1,0 +1,53 @@
+$ sudo bpftrace proto/coldstart.bt -c "/usr/sbin/runc run sandbox-trace-p1"
+Attached 10 probes
++  3336 us exec runc             pid 17269 cgroup 7065
++  8707 us exec 6                pid 17285 cgroup 7065
++ 27587 us exec true             pid 17293 cgroup 10030
+wall 475756 us
+@sys[runc:[2:INIT], 167]: 81
+@sys[runc:[2:INIT], 80]: 97
+@sys[runc, 25]: 114
+@sys[runc:[2:INIT], 134]: 114
+@sys[runc, 101]: 117
+@sys[runc:[2:INIT], 291]: 117
+@sys[runc, 135]: 151
+@sys[runc:[2:INIT], 437]: 157
+@sys[runc, 134]: 177
+@sys[runc:[2:INIT], 57]: 252
+@sys[runc:[2:INIT], 25]: 268
+@sys[runc, 98]: 328
+
+
+@fault_us[bpftrace]: 13
+@fault_us[runc:[0:PARENT]]: 89
+@fault_us[runc:[1:CHILD]]: 92
+@fault_us[true]: 101
+@fault_us[6]: 126
+@fault_us[runc:[2:INIT]]: 6055
+@fault_us[runc]: 10331
+@faults[bpftrace]: 5
+@faults[true]: 29
+@faults[runc:[1:CHILD]]: 44
+@faults[runc:[0:PARENT]]: 50
+@faults[6]: 61
+@faults[runc:[2:INIT]]: 696
+@faults[runc]: 919
+@offcpu_us[true]: 160
+@offcpu_us[runc:[1:CHILD]]: 203
+@offcpu_us[runc:[0:PARENT]]: 2860
+@offcpu_us[6]: 4992
+@offcpu_us[runc:[2:INIT]]: 33749
+@offcpu_us[runc]: 259772
+@oncpu_us[runc:[0:PARENT]]: 474
+@oncpu_us[6]: 518
+@oncpu_us[true]: 978
+@oncpu_us[runc:[1:CHILD]]: 1595
+@oncpu_us[runc:[2:INIT]]: 13193
+@oncpu_us[runc]: 27569
+@runq_us[true]: 15
+@runq_us[bpftrace]: 20
+@runq_us[6]: 22
+@runq_us[runc:[1:CHILD]]: 158
+@runq_us[runc:[0:PARENT]]: 225
+@runq_us[runc:[2:INIT]]: 5564
+@runq_us[runc]: 11316
