@@ -97,7 +97,8 @@ func monoNow() uint64 {
 	return uint64(ts.Nano())
 }
 
-func uname() string {
+// Uname is the kernel release, as uname -r prints it.
+func Uname() string {
 	var u unix.Utsname
 	if err := unix.Uname(&u); err != nil {
 		return ""
@@ -122,12 +123,39 @@ func (l *launcher) close() {
 	}
 }
 
+// mkCgroup creates the launch cgroup, /sandbox-trace-<pid>, and returns
+// its path under cgroups.Root. An earlier run with the same PID can have
+// left its cgroup behind: then it takes the next free name, -2, -3, ...
+func mkCgroup() (string, error) {
+	base := fmt.Sprintf("/sandbox-trace-%d", os.Getpid())
+	rel := base
+	for n := 2; ; n++ {
+		err := os.Mkdir(filepath.Join(cgroups.Root, rel), 0o755)
+		if err == nil {
+			return rel, nil
+		}
+		if !errors.Is(err, fs.ErrExist) || n > 100 {
+			return "", fmt.Errorf("create launch cgroup: %w", err)
+		}
+		rel = fmt.Sprintf("%s-%d", base, n)
+	}
+}
+
+// CheckCgroup creates and removes a cgroup the way Run creates its launch
+// cgroup, for sandbox-trace check.
+func CheckCgroup() error {
+	rel, err := mkCgroup()
+	if err != nil {
+		return err
+	}
+	return os.Remove(filepath.Join(cgroups.Root, rel))
+}
+
 // startLauncher creates the launch cgroup (so the runtime's host-side
 // processes are separated from this tool and the caller's session), starts
 // the shim in it and waits until the shim is blocked waiting for release.
 func startLauncher(args []string, opt Options) (*launcher, error) {
-	base := fmt.Sprintf("/sandbox-trace-%d", os.Getpid())
-	l := &launcher{cgRel: base, sig: make(chan os.Signal, 2)}
+	l := &launcher{sig: make(chan os.Signal, 2)}
 	fail := func(err error) (*launcher, error) {
 		l.close()
 		return nil, err
@@ -142,20 +170,11 @@ func startLauncher(args []string, opt Options) (*launcher, error) {
 	}
 	signal.Notify(l.sig, sigs...)
 	l.cleanup = append(l.cleanup, func() { signal.Stop(l.sig) })
-	dir := filepath.Join(cgroups.Root, l.cgRel)
-	// An earlier run with the same PID can have left its cgroup behind:
-	// then take the next free name.
-	for n := 2; ; n++ {
-		err := os.Mkdir(dir, 0o755)
-		if err == nil {
-			break
-		}
-		if !errors.Is(err, fs.ErrExist) || n > 100 {
-			return fail(fmt.Errorf("create launch cgroup: %w", err))
-		}
-		l.cgRel = fmt.Sprintf("%s-%d", base, n)
-		dir = filepath.Join(cgroups.Root, l.cgRel)
+	var err error
+	if l.cgRel, err = mkCgroup(); err != nil {
+		return fail(err)
 	}
+	dir := filepath.Join(cgroups.Root, l.cgRel)
 	l.cleanup = append(l.cleanup, func() {
 		if err := removeCgroup(dir, opt.KillLeftovers); err != nil {
 			opt.note("warning: %v", err)
@@ -314,7 +333,7 @@ func newCapture(args []string, l *launcher, build string) *capture.Capture {
 			Build:        build,
 			BPFSHA256:    probe.ObjectSHA256(),
 			Arch:         runtime.GOARCH,
-			Kernel:       uname(),
+			Kernel:       Uname(),
 			Command:      args,
 			RootTid:      uint32(l.cmd.Process.Pid),
 			ToolPid:      uint32(os.Getpid()),

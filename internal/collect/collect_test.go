@@ -251,6 +251,19 @@ func TestExitCode(t *testing.T) {
 	}
 }
 
+// TestCheckCgroup: CheckCgroup creates and removes a cgroup named like the
+// launch cgroup, and leaves none behind.
+func TestCheckCgroup(t *testing.T) {
+	needRoot(t)
+	if err := CheckCgroup(); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(cgroups.Root, fmt.Sprintf("sandbox-trace-%d", os.Getpid()))
+	if _, err := os.Stat(dir); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("%s left behind (%v)", dir, err)
+	}
+}
+
 func TestNoTrace(t *testing.T) {
 	needRoot(t)
 	c, err := Run([]string{"/bin/true"}, Options{NoTrace: true, Stdout: os.Stderr, Stderr: os.Stderr})

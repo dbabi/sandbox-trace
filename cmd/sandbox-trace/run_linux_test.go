@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/dbabi/sandbox-trace/internal/collect"
 )
 
 // TestRunExitStatus runs this test binary as sandbox-trace and checks that
@@ -41,6 +43,31 @@ func TestRunRejectsNegativeDuration(t *testing.T) {
 	_, err := runCmd([]string{"-duration", "-1s", "--", "/bin/true"})
 	if err == nil || !strings.Contains(err.Error(), "-duration") {
 		t.Errorf("got %v, want a -duration error", err)
+	}
+}
+
+// TestRunNeedsRoot: without root, run stops with one plain line that
+// points to check, traced and with -notrace, instead of the raw error of
+// probe.Load or of the launch cgroup.
+func TestRunNeedsRoot(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("as root, run would trace for real")
+	}
+	if checkBTF() != nil || checkCgroup2() != nil {
+		t.Skip("no kernel BTF or no cgroup v2 here, which run reports first")
+	}
+	for _, mode := range []string{"-notrace=false", "-notrace"} {
+		if mode == "-notrace" {
+			// In a container, /sys/fs/cgroup can be read-only instead.
+			if err := collect.CheckCgroup(); !errors.Is(err, fs.ErrPermission) {
+				t.Logf("-notrace not checked: creating a cgroup here gives %v, not a permission error", err)
+				continue
+			}
+		}
+		_, err := runCmd([]string{mode, "-mem-interval", "-1ms", "--", "/bin/true"})
+		if err == nil || err.Error() != "run: needs root (see sandbox-trace check)" {
+			t.Errorf("run %s as uid %d: %v, want the needs-root line", mode, os.Geteuid(), err)
+		}
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dbabi/sandbox-trace/internal/cgroups"
 	"github.com/dbabi/sandbox-trace/internal/collect"
 	"github.com/dbabi/sandbox-trace/internal/probe"
 )
@@ -67,6 +68,17 @@ func runCmd(args []string) (int, error) {
 			return 0, err
 		}
 	}
+	// What the kernel lacks, and missing privileges, get one plain line;
+	// check shows the raw errors.
+	if !*noTrace && checkBTF() != nil {
+		return 0, fmt.Errorf("run: needs kernel BTF at %s (see sandbox-trace check)", btfPath)
+	}
+	if checkCgroup2() != nil {
+		return 0, fmt.Errorf("run: needs cgroup v2 at %s (see sandbox-trace check)", cgroups.Root)
+	}
+	if !*noTrace && *memEvery > 0 && checkMemory() != nil {
+		fmt.Fprintf(os.Stderr, "sandbox-trace: warning: the memory controller is not on in %s/cgroup.subtree_control, so memory.current is not sampled\n", cgroups.Root)
+	}
 	c, err := collect.Run(cmd, collect.Options{
 		DNSPort:       uint16(*dnsPort),
 		Hooks:         want,
@@ -80,6 +92,9 @@ func runCmd(args []string) (int, error) {
 		Stderr:        os.Stderr,
 	})
 	if err != nil && c == nil {
+		if errors.Is(err, os.ErrPermission) { // from probe.Load or the launch cgroup
+			return 0, errors.New("run: needs root (see sandbox-trace check)")
+		}
 		return 0, err
 	}
 	if err := errors.Join(o.write(os.Stdout, c, *record), err); err != nil {

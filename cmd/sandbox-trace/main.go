@@ -13,6 +13,7 @@ import (
 const usage = `usage:
   sandbox-trace run [flags] -- <command> [args...]   trace a command (root)
   sandbox-trace analyze [flags] <capture.json.gz>   re-analyze a recorded run
+  sandbox-trace check                               check what run needs here
   sandbox-trace version
 
 run prints the report to stdout. The traced command's stdout and stderr
@@ -65,6 +66,8 @@ func main() {
 		os.Exit(code)
 	case "analyze":
 		err = analyzeCmd(os.Args[2:])
+	case "check":
+		err = checkCmd(os.Args[2:])
 	case "version":
 		fmt.Println("sandbox-trace", version())
 	case "-h", "--help", "help":

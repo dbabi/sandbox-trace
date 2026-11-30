@@ -253,6 +253,9 @@ Their overhead is x1.4 to x1.9.
 ## Kernel requirements
 
 These minimums come from upstream kernel history. Only 7.0 was tested.
+`sudo sandbox-trace check` tests a machine the way `run` works: it creates
+and removes a cgroup, loads the BPF program and attaches every hook group,
+then prints one line per requirement with OK or the reason.
 
 - Linux with BTF (`CONFIG_DEBUG_INFO_BTF=y`, `/sys/kernel/btf/vmlinux`) and
   the BPF JIT.

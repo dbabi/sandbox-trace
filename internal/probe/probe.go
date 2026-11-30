@@ -82,6 +82,16 @@ func ObjectSHA256() string {
 	return hex.EncodeToString(sum[:])
 }
 
+// AttachError is Load's error when a required hook group does not load or
+// attach, so that check can tell it from a failed load of the maps.
+type AttachError struct {
+	Group string
+	Err   error
+}
+
+func (e *AttachError) Error() string { return e.Group + " hooks: " + e.Err.Error() }
+func (e *AttachError) Unwrap() error { return e.Err }
+
 // Load loads the program, treating dnsPort as DNS, and attaches the hook
 // groups in want (all when want is nil). Only those groups' programs are
 // loaded. The sched group is required; the others are reported in Missing
@@ -190,9 +200,9 @@ func load(spec *ebpf.CollectionSpec, want map[string]bool) (*Probe, error) {
 				p.Close()
 				var ve *ebpf.VerifierError
 				if errors.As(err, &ve) {
-					return nil, fmt.Errorf("sched hooks: %+v", ve)
+					err = fmt.Errorf("%+v", ve)
 				}
-				return nil, fmt.Errorf("sched hooks: %w", err)
+				return nil, &AttachError{g, err}
 			}
 			p.Missing[g] = err.Error()
 			continue

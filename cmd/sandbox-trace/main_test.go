@@ -71,7 +71,7 @@ func TestUsage(t *testing.T) {
 	// below do not depend on where the text wraps.
 	words := func(s string) string { return strings.Join(strings.Fields(s), " ") }
 	out, err := sandboxTrace("help")
-	for _, s := range []string{"run [flags] -- <command> [args...]", "analyze [flags] <capture.json.gz>",
+	for _, s := range []string{"run [flags] -- <command> [args...]", "analyze [flags] <capture.json.gz>", "sandbox-trace check",
 		"run prints the report to stdout", "command's stdout and stderr go to stderr", "run -h", "analyze -h"} {
 		if err != nil || !strings.Contains(words(out), s) {
 			t.Errorf("help: %v, no %q in:\n%s", err, s, out)

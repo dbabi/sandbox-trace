@@ -37,8 +37,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version-file: go.mod}
-      - name: kernel
-        run: uname -a && ls -l /sys/kernel/btf/vmlinux && stat -fc %T /sys/fs/cgroup
+      - name: sandbox-trace check
+        run: go build -o bin/sandbox-trace ./cmd/sandbox-trace && sudo bin/sandbox-trace check
       - name: go test internal/probe, internal/collect and the run exit status as root
         run: |
           go test -c -o probe.test ./internal/probe/
@@ -57,8 +57,8 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version-file: go.mod}
-      - name: kernel
-        run: uname -a && ls -l /sys/kernel/btf/vmlinux && stat -fc %T /sys/fs/cgroup
+      - name: sandbox-trace check
+        run: go build -o bin/sandbox-trace ./cmd/sandbox-trace && sudo bin/sandbox-trace check
       - name: go test internal/probe, internal/collect and the run exit status as root
         run: |
           go test -c -o probe.test ./internal/probe/
