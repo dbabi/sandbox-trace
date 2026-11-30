@@ -20,7 +20,7 @@ PID namespace, and a CPU and memory timeline per cgroup.
 ```
 $ sudo sandbox-trace run -- runc run sandbox-trace-t10
 sandbox-trace: runc run sandbox-trace-t10  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 22.10 ms   explained 100.0%   first exec in new pidns +20.04 ms   events 9725   lost 0
+wall 22.10 ms   explained 100.0%   specific 92.6%   first exec in new pidns +20.04 ms   events 9725   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
   cpu: syscall                                        7.30 ms   33.0%  #######
