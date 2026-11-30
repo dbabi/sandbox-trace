@@ -293,6 +293,15 @@ func sum(m *ebpf.Map, k uint32) (uint64, error) {
 	return n, nil
 }
 
+// Detach detaches every hook, so no new record comes. Read still returns
+// the records already in the ring buffer.
+func (p *Probe) Detach() {
+	for _, l := range p.links {
+		l.Close()
+	}
+	p.links = nil
+}
+
 // Close detaches and unloads everything.
 func (p *Probe) Close() error {
 	if p.rd != nil {
@@ -301,9 +310,7 @@ func (p *Probe) Close() error {
 	if p.cgrd != nil {
 		p.cgrd.Close()
 	}
-	for _, l := range p.links {
-		l.Close()
-	}
+	p.Detach()
 	return p.maps.Close()
 }
 

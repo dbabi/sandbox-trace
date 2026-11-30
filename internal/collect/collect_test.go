@@ -341,23 +341,14 @@ func TestDuration(t *testing.T) {
 	needRoot(t)
 	opt := Options{DNSPort: 53, MemInterval: -1, WakeupBytes: 256 << 10, Duration: time.Second, Stdout: os.Stderr, Stderr: os.Stderr}
 	c, err := Run([]string{"/bin/sleep", "10"}, opt)
+	returned := monoNow()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if wall := c.Meta.EndNS - c.Meta.StartNS; wall < 1e9 || wall > 1.05e9 {
 		t.Errorf("wall %d ns, want 1.00 to 1.05 s", wall)
 	}
-	for _, e := range c.Events {
-		if e.TS >= c.Meta.EndNS {
-			t.Fatalf("event %+v at or after the stop at %d", e, c.Meta.EndNS)
-		}
-	}
-	if !c.Meta.StillRunning {
-		t.Error("not marked still running")
-	}
-	if err := syscall.Kill(int(c.Meta.RootTid), 0); err != nil {
-		t.Errorf("sleep not alive after Run: %v", err)
-	}
+	checkStopped(t, c, returned)
 	var slept uint64
 	for _, row := range analyze.Analyze(c).ByDetail {
 		if row.Name == "blocked: clock_nanosleep" || row.Name == "blocked: nanosleep" {
@@ -371,12 +362,57 @@ func TestDuration(t *testing.T) {
 		t.Fatalf("kill sleep and remove its cgroup: %v", err)
 	}
 
+	// Eight dd bs=1 can make records faster than the reader takes them.
+	// Run must still return soon after the stop, not when they end at 3 s.
+	busy := opt
+	busy.Duration = 500 * time.Millisecond
+	busy.Hooks = map[string]bool{"sched": true, "syscalls": true}
+	c, err = Run([]string{"/bin/sh", "-c", "for i in 1 2 3 4 5 6 7 8; do timeout 3 dd if=/dev/zero of=/dev/null bs=1 2>/dev/null & done; wait"}, busy)
+	returned = monoNow()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkStopped(t, c, returned)
+	t.Logf("busy tree: %d events kept, %d lost", len(c.Events), c.Meta.Lost)
+	if len(c.Events) < 1e5 {
+		t.Errorf("%d events, want a busy tree", len(c.Events))
+	}
+	if err := removeCgroup(filepath.Join(cgroups.Root, c.Cgroups[c.Meta.LaunchCgroup]), true); err != nil {
+		t.Fatalf("kill dd and remove their cgroup: %v", err)
+	}
+
 	c, err = Run([]string{"/bin/sleep", "0.1"}, opt)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if wall := c.Meta.EndNS - c.Meta.StartNS; c.Meta.ExitCode != 0 || c.Meta.StillRunning || wall >= 1e9 {
 		t.Errorf("exit %d, still running %v, wall %d ns; want 0, false, < 1 s", c.Meta.ExitCode, c.Meta.StillRunning, wall)
+	}
+}
+
+// checkStopped checks a run that -duration stopped: Run returned (at
+// returned, CLOCK_MONOTONIC) soon after the stop, the run is marked still
+// running, no event is at or after the stop, and the command still runs.
+// The time after the stop includes detaching the hooks and closing the
+// probe.
+func checkStopped(t *testing.T, c *capture.Capture, returned uint64) {
+	t.Helper()
+	after := time.Duration(returned - c.Meta.EndNS)
+	t.Logf("Run returned %v after the stop", after)
+	if after > 1500*time.Millisecond {
+		t.Errorf("Run returned %v after the stop, want < 1.5 s", after)
+	}
+	if !c.Meta.StillRunning {
+		t.Error("not marked still running")
+	}
+	for _, e := range c.Events {
+		if e.TS >= c.Meta.EndNS {
+			t.Errorf("event %+v at or after the stop at %d", e, c.Meta.EndNS)
+			break
+		}
+	}
+	if err := syscall.Kill(int(c.Meta.RootTid), 0); err != nil {
+		t.Errorf("command not alive after Run: %v", err)
 	}
 }
 

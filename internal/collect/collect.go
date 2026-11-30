@@ -398,6 +398,11 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	}()
 
 	werr := l.run(&c.Meta, opt)
+	if c.Meta.StillRunning {
+		// The tree can add records faster than the reader takes them, and
+		// then the drain below would never end: stop the records first.
+		p.Detach()
+	}
 
 	// Every record of the now-dead tree, or from before the stop, is
 	// already in the ring buffer.
@@ -407,7 +412,8 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	}
 	<-samplerDone
 	if c.Meta.StillRunning {
-		// The tree still runs: drop what it did after the stop.
+		// Drop the records from between the stop and the detach, and the
+		// memory samples from after the stop.
 		c.Events = slices.DeleteFunc(c.Events, func(e event.Event) bool { return e.TS >= c.Meta.EndNS })
 		c.Mem = slices.DeleteFunc(c.Mem, func(s capture.MemSample) bool { return s.TS >= c.Meta.EndNS })
 	}
