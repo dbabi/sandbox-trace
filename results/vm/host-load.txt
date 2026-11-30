@@ -1,0 +1,12 @@
+# Host (macOS) load averages, spot checks with uptime during the runs (18 cores).
+# Transcribed from the terminal; times are local (UTC-7) on 2026-11-29.
+18:42  load averages: 74.04 69.77 64.17   (first runtime runs; other jobs: jwt.test x6, another VZ VM)
+18:49  load averages: 46.30 63.01 64.95   (overhead runc-true, nested VM)
+18:50  load averages: 32.67 55.96 62.17
+18:50  load averages: 45.45 56.38 62.03   (validation, nested VM)
+18:53  load averages: 68.03 55.98 60.75   (VM entered VZ error state)
+18:53  load averages: 80.39 60.14 62.09
+19:01  load averages: 33.13 47.86 56.12   (runtimes, non-nested VM)
+19:10  load averages: 36.10 52.13 55.62   (runtimes, non-nested VM)
+# live reading when this file was written:
+19:23  up 1 day,  7:45, 2 users, load averages: 49.28 45.11 48.14

@@ -1,0 +1,98 @@
+# Decisions
+
+Each entry gives the decision, then why. Newest last. Measured claims point
+to files under `results/`.
+
+1. **VM: Lima `vmType: vz`, Ubuntu 26.04 LTS arm64, 4 vCPU / 6 GiB / 20 GiB.**
+   Kernel 7.0 has BTF and every hook used here (`block_io_start/done`,
+   arm64 BPF trampolines). The size is the brief's limit. SSH is pinned to
+   127.0.0.1:18140 (inside the allowed 18140–18149 range, so never 2222).
+   All guest port forwarding is off.
+2. **gVisor comes from its signed apt repo.** The "latest" direct-download
+   URL returns 404 from this network.
+3. **Follow the process tree (fork-following from a shim), not a cgroup.**
+   A container start spans the runtime's host-side processes and the
+   container's cgroup, and runtimes move tasks between cgroups mid-start.
+   The tree captures both for daemonless runtimes (runc, crun, runsc,
+   podman+conmon). Daemon-based starts (dockerd/containerd) are a known gap;
+   a `-cgroup` mode would cover them.
+4. **The shim does a ready/release handshake and runs in its own launch
+   cgroup (`CLONE_INTO_CGROUP`).** Tracking starts before the command can
+   fork. The shim's Go start-up stays outside the window: it went from
+   66.9 ms on the critical path to 0.9 ms. The launch cgroup separates the
+   runtime's host side from this tool and the caller's session.
+5. **The kernel side only filters and timestamps; all attribution is in
+   Go.** The aggregation logic is unit-tested (synthetic schedules, a
+   randomized partition property test, a real recorded capture), and
+   captures can be re-analyzed offline on any OS.
+6. **Critical path by following wakers, not per-thread sums.** The bpftrace
+   prototype showed per-thread sums overlap: runc off-CPU 323 ms inside a
+   ~40 ms start ([results/proto/coldstart-runc.txt](results/proto/coldstart-runc.txt)).
+   A wakeup-chain walk partitions the wall time exactly, so every
+   percentage is a share of real elapsed time. Data gaps show up as
+   `unknown` instead of vanishing.
+7. **`sched_waking` (not `sched_wakeup`) for waker identity, plus an
+   irq-context check via `preempt_count` on arm64.** `sched_wakeup` can run
+   later on the target CPU from an IPI, where "current" is unrelated. On
+   x86 the check is off for now (per-CPU preempt count): known, documented.
+8. **Wake the ring-buffer reader once 256 KiB are pending (`BPF_RB_NO_WAKEUP`
+   otherwise), and drain with `Flush` at the end.** Waking on every record
+   cost x2.70 on runc against x1.04 batched
+   ([results/wakeup/](results/wakeup/)). The old behaviour is kept as
+   `-wakeup-bytes 0` so the result can be reproduced.
+9. **One fixed 64-byte record (exec: 192 bytes with the filename).** One
+   decoder, one test. At ~10k events per start the size does not matter.
+10. **DNS = UDP to a configurable port; "outstanding" is per process.** No
+    uprobes into each container's libc. Go's resolver sends on one thread
+    and waits in `epoll_pwait` on another; per-thread tracking mislabelled
+    the 50 ms wait, per-process got it right
+    ([results/validation/](results/validation/)).
+11. **Block I/O: `block_io_start/done` keyed by request; the issuer is the
+    task current at start.** Readahead and writeback by kworkers are not
+    attributed to the waiter (documented limitation).
+12. **Memory: poll `memory.current` every 5 ms, not `rss_stat` events.**
+    It is the density-relevant number (it includes page cache and kernel
+    memory), simpler, and costs nothing measurable (the `+nomem` rows in
+    [results/overhead/](results/overhead/)). The id→path walk of cgroupfs
+    is throttled to 20 ms and gives up on ids that never appear.
+13. **Captures are gzip JSON.** Diffable after `gzip -dc`, small enough to
+    commit (one start is ~100 KB), and they make a real-trace regression
+    test possible.
+14. **Main measurements on a non-nested VM; nested virtualization only for
+    gVisor's KVM platform.** With nested virt the guest kernel runs at EL2
+    on the physical counter, and VZ traps each read: `bpf_ktime_get_ns`
+    1.0–1.5 µs vs 20 ns. Booting with `kvm-arm.mode=nvhe` does not help.
+    Evidence: [results/vm/](results/vm/). The VM switches with
+    `limactl edit sandbox-trace --set '.nestedVirtualization = true|false'`.
+15. **Overhead baseline is `run -notrace`: same launcher, same clock, no
+    probes.** The first baseline timed the command from bash and
+    flattered the tracer.
+16. **Commit the compiled BPF objects and the generated syscall tables; do
+    not commit `vmlinux.h`.** Builds then need no clang. `vmlinux.h` is
+    4.4 MB and `make vmlinux` regenerates it from the running kernel.
+17. **The BPF program is licensed "Dual BSD/GPL"; the repo is
+    Apache-2.0.** The kernel requires a GPL-compatible license string for
+    the tracing helpers.
+18. **Dependencies: `github.com/cilium/ebpf` v0.22.0 (MIT) and
+    `golang.org/x/sys`.** Nothing else, standard library otherwise.
+    Fetched with `GOPROXY=direct`.
+19. **Validation uses `gnudd` for `O_DIRECT`.** Ubuntu 26.04's `/bin/dd` is
+    uutils 0.10.0, whose `iflag=direct` fails with EINVAL.
+20. **The DNS validation uses a loopback-only stub (`tools/dnsstub`, port
+    18141).** It never touches a real resolver (brief rule 7); the tool
+    refuses non-loopback addresses.
+21. **The `favordynmods` hypothesis was tested and rejected.** Remounting
+    cgroup2 with it barely moved runc's RCU waits (median 0.47 → 0.33 ms).
+    A bpftrace stack probe found the real sources:
+    `synchronize_rcu_expedited` in `namespace_unlock`, reached from `umount`
+    and closes of detached mount trees
+    ([results/rcu/](results/rcu/), [results/favordynmods/](results/favordynmods/)).
+22. **No Perfetto/Chrome export in v0.** The brief lists it under "later".
+    The JSON report already holds every critical-path segment, so the
+    export is a formatter.
+23. **Commit identity: `Ammar <67227155+dbabi@users.noreply.github.com>`,
+    set repo-local.** The owner asked for the GitHub email. It is the
+    address agentbox's public history uses. The first 7 commits had picked
+    up the global corp address, so they were rewritten (same trees), and
+    the backup refs and reflog were purged. No file or capture contains
+    the corp alias (scanned, including inside the `.gz` captures).

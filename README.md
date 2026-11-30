@@ -66,13 +66,16 @@ Findings from these traces:
   [results/rcu/](results/rcu/), [results/favordynmods/SUMMARY.txt](results/favordynmods/SUMMARY.txt).
 - **crun** is 3x faster than runc. Half its wall time is CPU inside
   syscalls. Its biggest single wait is an `fchown` that a kworker completes
-  (0.8 ms in the median run).
-- **gVisor**: 60% of the critical path is in `gvisor_sentry` and 29% is
-  run-queue wait: the Sentry's Go threads wait for a CPU. With the KVM
+  (1.57 ms, 18% of the median run, [crun-7](results/runtimes/crun-7.txt)).
+- **gVisor**: 61% of the critical path is in `gvisor_sentry`
+  ([runsc-systrap-7](results/runtimes/runsc-systrap-7.txt)) and 29% (median)
+  is run-queue wait: the Sentry's Go threads wait for a CPU. With the KVM
   platform, 27% of the time is on CPU inside `ioctl` (`KVM_RUN`, i.e. guest
-  code), and `membarrier` waits on RCU for 2 ms.
+  code), and `membarrier` waits on RCU for 2 ms
+  ([runsc-kvm-4](results/runtimes-nested/runsc-kvm-4.txt)).
 - **Run-queue wait on an overloaded host.** This Mac ran other jobs during
-  the tests (host load average 30 to 80 on 18 cores). When a task wakes on
+  the tests (host load average 33 to 80 on 18 cores in spot checks,
+  [results/vm/host-load.txt](results/vm/host-load.txt)). When a task wakes on
   an idle vCPU, that vCPU's host thread has to be scheduled first. The guest
   sees this delay as run-queue wait, so it grows with host load.
 
@@ -146,7 +149,7 @@ the ground-truth workloads check
 | shell busy loop | all user CPU | `cpu: user` 211 of 212.6 ms |
 | 4 busy loops on 1 CPU | ~75% waiting for the CPU | `run-queue wait` 199.3 of 267.5 ms (75%) |
 | `O_DIRECT` 4 KiB reads | waiting on the disk | `block I/O wait: read (woken by irq)` 105 ms |
-| buffered cold 64 MiB read | mostly CPU (readahead overlaps I/O; untraced `time` shows sys 70% of elapsed) | `cpu: syscall: read` 19.7 ms, I/O-blocked faults 3.6 ms |
+| buffered cold 64 MiB read | mostly CPU: readahead overlaps the I/O, and the host serves the disk image from its cache (untraced `time`: sys ≈ elapsed, [buffered-read-time.txt](results/validation/buffered-read-time.txt)) | `cpu: syscall: read` 19.7 ms, I/O-blocked faults 3.6 ms |
 | cold exec of a large binary | faults reading from disk | `page fault: on-cpu` 78 ms, `page fault: blocked on I/O` 54 ms |
 | DNS query to a loopback stub that answers after 50 ms | 50 ms DNS wait | `DNS wait: epoll_pwait (woken by irq)` 50.7 ms |
 
@@ -171,9 +174,13 @@ drop the syscall group (`-hooks sched,faults,block,dns`): only the
 sched-only row stays at x1.00 in the worst case. Two bugs were fixed while
 measuring this:
 
-- Every ring-buffer submit used to wake the reader. That sent an IPI per
-  event: 435 ms vs 55 ms on a cold exec. Now the reader wakes only once
-  256 KiB are pending.
+- Every ring-buffer submit used to wake the reader, which sent an IPI per
+  event. Now the reader wakes only once 256 KiB are pending. The old
+  behaviour is still there as `-wakeup-bytes 0`:
+  - runc: x2.70 (66.5 vs 24.6 ms) against x1.04 with batching
+  - cold exec: x1.71 against x1.08
+
+  Sources: [results/wakeup/](results/wakeup/).
 - The first runs measured "untraced" from bash, which flattered the tracer.
   Both sides now use the same launcher.
 
@@ -183,15 +190,20 @@ physical counter. VZ traps every read of it:
 
 - `bpf_ktime_get_ns` costs 1,087 to 1,506 ns, against 19 to 21 ns without
   nested virt
-- other helpers are 10x slower
-- user-space `clock_gettime` (virtual counter) is unaffected at ~40 ns
+- other helpers are slower too (`bpf_get_current_pid_tgid`: 11–17 ns vs
+  1 ns)
+- user-space `clock_gettime` (vDSO, virtual counter) costs ~42 ns either
+  way
 
-Booting with `kvm-arm.mode=nvhe` does not help; the kernel still picks the
-physical timer. Sources: [results/vm/](results/vm/). So the main results
+Booting with `kvm-arm.mode=nvhe` gives nVHE KVM but does not help: the
+kernel still picks the physical timer, and `ktime` stays at 1,017 to
+1,891 ns. Sources: [results/vm/](results/vm/). So the main results
 come from a non-nested VM, and only the gVisor KVM runs use nested virt.
 Their overhead is x1.4 to x1.9.
 
 ## Kernel requirements
+
+These minimums come from upstream kernel history. Only 7.0 was tested.
 
 - Linux with BTF (`CONFIG_DEBUG_INFO_BTF=y`, `/sys/kernel/btf/vmlinux`) and
   the BPF JIT.
@@ -235,14 +247,24 @@ sudo ~/workplace/sandbox-trace/bin/sandbox-trace run -- runc run demo
 The BPF objects are committed. `make generate` rebuilds them, which needs
 clang, bpftool and a BTF kernel.
 
-Flags: `-json file`, `-record file`, `-hooks sched,syscalls,faults,block,dns`,
-`-dns-port 53`, `-mem-interval 5ms` (negative turns it off), `-notrace`,
-`-top`, `-timeline`.
+Flags:
 
-Experiments: `scripts/validate.sh` (ground truth), `scripts/runtimes.sh`
-(runtime comparison), `scripts/overhead.sh` (hook ablation),
-`scripts/favordynmods.sh` (cgroup option A/B). The bpftrace prototypes are
-in [proto/](proto/).
+- `-json file`, `-record file`
+- `-hooks sched,syscalls,faults,block,dns`
+- `-dns-port 53`
+- `-mem-interval 5ms` (negative turns it off)
+- `-notrace`, `-wakeup-bytes 262144`
+- `-top`, `-timeline`
+
+Experiments:
+
+- `scripts/validate.sh`: ground truth
+- `scripts/runtimes.sh`: runtime comparison
+- `scripts/overhead.sh`: hook ablation
+- `scripts/wakeup.sh`: reader wakeups
+- `scripts/favordynmods.sh`: cgroup option A/B
+
+The bpftrace prototypes are in [proto/](proto/).
 
 ## Closest projects, and how this differs
 
