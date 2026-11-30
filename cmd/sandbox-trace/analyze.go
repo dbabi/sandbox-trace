@@ -61,7 +61,7 @@ func (o *outFlags) write(w io.Writer, c *capture.Capture, record string) error {
 		}
 		errs = append(errs, err)
 	}
-	r.WriteText(w, analyze.TextOptions{Top: o.top, Timeline: o.timeline})
+	r.WriteText(w, analyze.TextOptions{Top: o.top, Timeline: o.timeline, Build: version()})
 	return errors.Join(errs...)
 }
 

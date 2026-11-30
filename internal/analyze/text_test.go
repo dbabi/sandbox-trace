@@ -41,7 +41,8 @@ func section(t *testing.T, out, title string) []string {
 }
 
 // TestWriteTextGolden: testdata/runc-true.txt is the output of
-// `sandbox-trace analyze internal/analyze/testdata/runc-true.json.gz`.
+// `sandbox-trace analyze internal/analyze/testdata/runc-true.json.gz`,
+// without the "analyzed by" part of line 2, which names the binary's build.
 func TestWriteTextGolden(t *testing.T) {
 	want, err := os.ReadFile("testdata/runc-true.txt")
 	if err != nil {
@@ -117,8 +118,9 @@ func TestWriteTextWarnings(t *testing.T) {
 
 // TestWriteTextNotTraced: a run -notrace report has no events and no hooks.
 func TestWriteTextNotTraced(t *testing.T) {
-	r := &Report{Command: []string{"runc", "run", "x"}, Kernel: "7.0.0-38-generic", Arch: "arm64", ExitCode: new(int), WallNS: 17411000}
+	r := &Report{Command: []string{"runc", "run", "x"}, Kernel: "7.0.0-38-generic", Arch: "arm64", ExitCode: new(int), Build: "v1.0.0", BPFSHA256: "ab12", WallNS: 17411000}
 	want := "sandbox-trace: runc run x  (exit 0, kernel 7.0.0-38-generic/arm64)\n" +
+		"recorded by sandbox-trace v1.0.0   bpf sha256 ab12\n" +
 		"wall 17.41 ms   (not traced)\n"
 	if got := text(r, TextOptions{}); got != want {
 		t.Errorf("got\n%q\nwant\n%q", got, want)

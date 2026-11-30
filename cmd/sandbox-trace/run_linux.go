@@ -75,6 +75,7 @@ func runCmd(args []string) (int, error) {
 		MemInterval:   *memEvery,
 		Duration:      *duration,
 		KillLeftovers: *killLeft,
+		Build:         version(),
 		Stdout:        os.Stderr, // keep stdout for the report
 		Stderr:        os.Stderr,
 	})

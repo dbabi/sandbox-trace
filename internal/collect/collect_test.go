@@ -25,6 +25,7 @@ import (
 	"github.com/dbabi/sandbox-trace/internal/capture"
 	"github.com/dbabi/sandbox-trace/internal/cgroups"
 	"github.com/dbabi/sandbox-trace/internal/event"
+	"github.com/dbabi/sandbox-trace/internal/probe"
 )
 
 // dnsClientArg makes the test binary send one DNS query to os.Args[2] and
@@ -102,12 +103,15 @@ func needRoot(t *testing.T) {
 // checks the capture and its analysis end to end.
 func TestTraceShellPipeline(t *testing.T) {
 	needRoot(t)
-	c, err := Run([]string{"/bin/sh", "-c", "/bin/sleep 0.05; exit 3"}, Options{DNSPort: 53, MemInterval: -1, WakeupBytes: 256 << 10, Stdout: os.Stderr, Stderr: os.Stderr})
+	c, err := Run([]string{"/bin/sh", "-c", "/bin/sleep 0.05; exit 3"}, Options{DNSPort: 53, MemInterval: -1, WakeupBytes: 256 << 10, Stdout: os.Stderr, Stderr: os.Stderr, Build: "v1.2.0"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c.Meta.ExitCode != 3 {
 		t.Errorf("exit code %d, want 3", c.Meta.ExitCode)
+	}
+	if c.Meta.Build != "v1.2.0" || c.Meta.BPFSHA256 != probe.ObjectSHA256() {
+		t.Errorf("build %q, bpf sha256 %q; want v1.2.0 and %s", c.Meta.Build, c.Meta.BPFSHA256, probe.ObjectSHA256())
 	}
 	if c.Meta.Lost != 0 {
 		t.Errorf("lost %d events", c.Meta.Lost)

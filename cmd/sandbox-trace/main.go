@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime/debug"
 )
 
 const usage = `usage:
@@ -28,7 +29,18 @@ func setUsage(fs *flag.FlagSet, form, about string) {
 	}
 }
 
-var version = "v0-dev"
+// version is the module version Go stamps into the binary, as in the mod
+// line of go version -m: the tag of a clean tagged checkout, otherwise a
+// pseudo-version with the commit, plus +dirty for a modified tree, and
+// (devel) for a build without VCS information.
+func version() string { return buildVersion(debug.ReadBuildInfo()) }
+
+func buildVersion(bi *debug.BuildInfo, ok bool) string {
+	if !ok || bi.Main.Version == "" {
+		return "unknown"
+	}
+	return bi.Main.Version
+}
 
 // toolFailed is what run exits with when sandbox-trace itself fails, as
 // env and timeout do, so that it stands apart from the command's own exit
@@ -54,7 +66,7 @@ func main() {
 	case "analyze":
 		err = analyzeCmd(os.Args[2:])
 	case "version":
-		fmt.Println("sandbox-trace", version)
+		fmt.Println("sandbox-trace", version())
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 	default:

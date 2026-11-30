@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 )
@@ -32,6 +33,26 @@ func TestRunToolFailed(t *testing.T) {
 	out, err := cmd.CombinedOutput()
 	if ee, ok := err.(*exec.ExitError); !ok || ee.ExitCode() != 125 {
 		t.Errorf("run -dns-port 0: %v, want exit status 125; output %q", err, out)
+	}
+}
+
+// TestVersion: version prints the module version Go stamped into the
+// binary as it is: a tag, a pseudo-version (with +dirty for a modified
+// tree), or (devel). Without build information it says unknown.
+func TestVersion(t *testing.T) {
+	for _, v := range []string{"v1.2.0", "v0.0.0-20261130190606-2f7e54d1a2b3+dirty", "(devel)"} {
+		bi := &debug.BuildInfo{Main: debug.Module{Path: "github.com/dbabi/sandbox-trace", Version: v}}
+		if got := buildVersion(bi, true); got != v {
+			t.Errorf("module version %q: got %q", v, got)
+		}
+	}
+	if got := buildVersion(nil, false); got != "unknown" {
+		t.Errorf("no build information: got %q, want unknown", got)
+	}
+	cmd := exec.Command(os.Args[0], "version")
+	cmd.Env = append(os.Environ(), mainEnv+"=1")
+	if out, err := cmd.Output(); err != nil || string(out) != "sandbox-trace "+version()+"\n" {
+		t.Errorf("sandbox-trace version: %q, %v; want sandbox-trace %s", out, err, version())
 	}
 }
 

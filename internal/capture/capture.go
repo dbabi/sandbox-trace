@@ -40,6 +40,11 @@ type Meta struct {
 	// StillRunning means tracing stopped at the -duration before the
 	// command exited, so ExitCode means nothing.
 	StillRunning bool `json:"still_running,omitempty"`
+	// Build is the sandbox-trace version that recorded the run, and
+	// BPFSHA256 the SHA-256 of the BPF object it embeds. Captures from
+	// before they were added have neither.
+	Build     string `json:"build,omitempty"`
+	BPFSHA256 string `json:"bpf_sha256,omitempty"`
 	// LostRecords says which thread each dropped record was about, and
 	// when. Empty if the probe did not say.
 	LostRecords []LostRecord `json:"lost_records,omitempty"`

@@ -12,6 +12,9 @@ import (
 type TextOptions struct {
 	Top      int // rows per table
 	Timeline int // timeline marks to print
+	// Build is the sandbox-trace version writing the report. The header
+	// shows it when it is not the one that recorded the run.
+	Build string
 }
 
 func ms(ns uint64) string { return fmt.Sprintf("%.2f ms", float64(ns)/1e6) }
@@ -112,6 +115,11 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		status = fmt.Sprintf("exit %d", *r.ExitCode)
 	}
 	fmt.Fprintf(w, "sandbox-trace: %s  (%s, kernel %s/%s)\n", strings.Join(r.Command, " "), status, r.Kernel, r.Arch)
+	fmt.Fprintf(w, "recorded by sandbox-trace %s   bpf sha256 %s", r.Build, r.BPFSHA256)
+	if o.Build != "" && o.Build != r.Build {
+		fmt.Fprintf(w, "   analyzed by sandbox-trace %s", o.Build)
+	}
+	fmt.Fprintln(w)
 	if r.Events == 0 && len(r.Attached) == 0 {
 		fmt.Fprintf(w, "wall %s   (not traced)\n", ms(r.WallNS))
 		return

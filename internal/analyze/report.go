@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"cmp"
 	"sort"
 
 	"github.com/dbabi/sandbox-trace/internal/capture"
@@ -167,6 +168,11 @@ type Report struct {
 	// Alive lists the tracked processes, other than the command's own,
 	// that were still running at the end of the capture.
 	Alive []Proc `json:"alive_at_end,omitempty"`
+	// Build is the sandbox-trace version that recorded the run, and
+	// BPFSHA256 the SHA-256 of its BPF object; "unknown" for a capture
+	// from before they were recorded.
+	Build     string `json:"build"`
+	BPFSHA256 string `json:"bpf_sha256"`
 
 	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning, or to the -duration stop
 	ExplainedNS uint64  `json:"explained_ns"`
@@ -226,6 +232,7 @@ func Analyze(c *capture.Capture) *Report {
 		m:           m,
 		start:       start,
 	}
+	r.Build, r.BPFSHA256 = cmp.Or(c.Meta.Build, "unknown"), cmp.Or(c.Meta.BPFSHA256, "unknown")
 	if c.Meta.StillRunning {
 		r.StillRunning = true
 	} else {

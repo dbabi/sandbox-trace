@@ -6,7 +6,9 @@ package probe
 
 import (
 	"bufio"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -70,6 +72,15 @@ const DefaultWakeupBytes = 256 << 10
 // RingBytes is the size of the events ring buffer (max_entries in
 // bpf/trace.bpf.c). The pending data always stays below it.
 const RingBytes = 64 << 20
+
+// ObjectSHA256 is the hex SHA-256 of the embedded BPF object, as it is
+// before Load sets its variables (dns_port, wakeup_bytes, ...) and map
+// sizes. A capture records it, since what a record means depends on the
+// object.
+func ObjectSHA256() string {
+	sum := sha256.Sum256(_TraceBytes)
+	return hex.EncodeToString(sum[:])
+}
 
 // Load loads the program, treating dnsPort as DNS, and attaches the hook
 // groups in want (all when want is nil). Only those groups' programs are

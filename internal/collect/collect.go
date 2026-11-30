@@ -53,6 +53,8 @@ type Options struct {
 	KillLeftovers bool
 	Stdout        *os.File
 	Stderr        *os.File // also gets sandbox-trace's own messages
+	// Build is sandbox-trace's version, for the capture to record.
+	Build string
 }
 
 // note prints a message of sandbox-trace's own where the command's stderr
@@ -305,10 +307,12 @@ func read(src records, c *capture.Capture) error {
 	}
 }
 
-func newCapture(args []string, l *launcher) *capture.Capture {
+func newCapture(args []string, l *launcher, build string) *capture.Capture {
 	return &capture.Capture{
 		Meta: capture.Meta{
 			Version:      capture.Version,
+			Build:        build,
+			BPFSHA256:    probe.ObjectSHA256(),
 			Arch:         runtime.GOARCH,
 			Kernel:       uname(),
 			Command:      args,
@@ -351,7 +355,7 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 			return nil, err
 		}
 		defer l.close()
-		c := newCapture(args, l)
+		c := newCapture(args, l, opt.Build)
 		return c, l.run(&c.Meta, opt)
 	}
 	sampleMem := opt.MemInterval >= 0
@@ -368,7 +372,7 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 		return nil, err
 	}
 	defer l.close()
-	c := newCapture(args, l)
+	c := newCapture(args, l, opt.Build)
 	c.Meta.Attached, c.Meta.Missing, c.Meta.DNSPort = p.Attached, p.Missing, opt.DNSPort
 	c.Meta.IRQCheckOff = p.IRQCheckOff
 	if err := p.Track(l.cmd.Process.Pid); err != nil {

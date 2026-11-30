@@ -355,6 +355,37 @@ func TestStillRunning(t *testing.T) {
 	}
 }
 
+// TestBuildInHeader: the text header and the JSON report name the build
+// and the BPF object that recorded the run, or say unknown for a capture
+// from before they were recorded. The header names the build that writes
+// the report when it is another one.
+func TestBuildInHeader(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.sw(10, root, 0, event.TaskDead)
+	c := b.capture(0, 10)
+	const dirty = "v0.0.0-20261130190606-2f7e54d1a2b3+dirty"
+	for _, tc := range []struct{ build, sha, analyzer, header, js string }{
+		{"", "", "", "recorded by sandbox-trace unknown   bpf sha256 unknown\n", `"build":"unknown","bpf_sha256":"unknown"`},
+		{"", "", dirty, "recorded by sandbox-trace unknown   bpf sha256 unknown   analyzed by sandbox-trace " + dirty + "\n", `"build":"unknown","bpf_sha256":"unknown"`},
+		{"v1.2.0", "ab12", "v1.2.0", "recorded by sandbox-trace v1.2.0   bpf sha256 ab12\n", `"build":"v1.2.0","bpf_sha256":"ab12"`},
+		{"v1.2.0", "ab12", dirty, "recorded by sandbox-trace v1.2.0   bpf sha256 ab12   analyzed by sandbox-trace " + dirty + "\n", `"build":"v1.2.0","bpf_sha256":"ab12"`},
+	} {
+		c.Meta.Build, c.Meta.BPFSHA256 = tc.build, tc.sha
+		r := Analyze(c)
+		var text strings.Builder
+		r.WriteText(&text, TextOptions{Build: tc.analyzer})
+		lines := strings.SplitAfter(text.String(), "\n")
+		js, err := json.Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(lines) < 2 || lines[1] != tc.header || !strings.Contains(string(js), tc.js) {
+			t.Errorf("build %q, bpf %q, analyzed by %q: header\n%s\nwant line 2 %q and %s in the JSON", tc.build, tc.sha, tc.analyzer, text.String(), tc.header, tc.js)
+		}
+	}
+}
+
 // TestAliveAtEnd: processes that outlive the command are listed, whether
 // their leader or another thread is the one still alive.
 func TestAliveAtEnd(t *testing.T) {
