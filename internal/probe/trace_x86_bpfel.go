@@ -29,32 +29,35 @@ type traceBioStart struct {
 //
 // Used for safe lookups in a Collection or CollectionSpec.
 const (
-	traceMapBioInflight   = "bio_inflight"
-	traceMapCgroupsSeen   = "cgroups_seen"
-	traceMapEvents        = "events"
-	traceMapFaultStart    = "fault_start"
-	traceMapFull          = "full"
-	traceMapLost          = "lost"
-	traceMapNewCgroups    = "new_cgroups"
-	traceMapTracked       = "tracked"
-	traceProgOnBioDone    = "on_bio_done"
-	traceProgOnBioStart   = "on_bio_start"
-	traceProgOnExec       = "on_exec"
-	traceProgOnExit       = "on_exit"
-	traceProgOnFaultEnter = "on_fault_enter"
-	traceProgOnFaultExit  = "on_fault_exit"
-	traceProgOnFork       = "on_fork"
-	traceProgOnSwitch     = "on_switch"
-	traceProgOnSysEnter   = "on_sys_enter"
-	traceProgOnSysExit    = "on_sys_exit"
-	traceProgOnUdp6Recv   = "on_udp6_recv"
-	traceProgOnUdp6Send   = "on_udp6_send"
-	traceProgOnUdpRecv    = "on_udp_recv"
-	traceProgOnUdpSend    = "on_udp_send"
-	traceProgOnWakeupNew  = "on_wakeup_new"
-	traceProgOnWaking     = "on_waking"
-	traceVarDnsPort       = "dns_port"
-	traceVarWakeupBytes   = "wakeup_bytes"
+	traceMapBioInflight      = "bio_inflight"
+	traceMapCgroupsSeen      = "cgroups_seen"
+	traceMapEvents           = "events"
+	traceMapFaultStart       = "fault_start"
+	traceMapFull             = "full"
+	traceMapLost             = "lost"
+	traceMapNewCgroups       = "new_cgroups"
+	traceMapTracked          = "tracked"
+	traceProgOnBioDone       = "on_bio_done"
+	traceProgOnBioStart      = "on_bio_start"
+	traceProgOnExec          = "on_exec"
+	traceProgOnExit          = "on_exit"
+	traceProgOnFaultEnter    = "on_fault_enter"
+	traceProgOnFaultExit     = "on_fault_exit"
+	traceProgOnFork          = "on_fork"
+	traceProgOnSwitch        = "on_switch"
+	traceProgOnSysEnter      = "on_sys_enter"
+	traceProgOnSysExit       = "on_sys_exit"
+	traceProgOnUdp6Recv      = "on_udp6_recv"
+	traceProgOnUdp6Send      = "on_udp6_send"
+	traceProgOnUdpRecv       = "on_udp_recv"
+	traceProgOnUdpSend       = "on_udp_send"
+	traceProgOnWakeupNew     = "on_wakeup_new"
+	traceProgOnWaking        = "on_waking"
+	traceVarDnsPort          = "dns_port"
+	traceVarPcpuHotAddr      = "pcpu_hot_addr"
+	traceVarPerCpuOffsetAddr = "per_cpu_offset_addr"
+	traceVarPreemptCountAddr = "preempt_count_addr"
+	traceVarWakeupBytes      = "wakeup_bytes"
 )
 
 // loadTrace returns the embedded CollectionSpec for trace.
@@ -135,8 +138,11 @@ type traceMapSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type traceVariableSpecs struct {
-	DnsPort     *ebpf.VariableSpec `ebpf:"dns_port"`
-	WakeupBytes *ebpf.VariableSpec `ebpf:"wakeup_bytes"`
+	DnsPort          *ebpf.VariableSpec `ebpf:"dns_port"`
+	PcpuHotAddr      *ebpf.VariableSpec `ebpf:"pcpu_hot_addr"`
+	PerCpuOffsetAddr *ebpf.VariableSpec `ebpf:"per_cpu_offset_addr"`
+	PreemptCountAddr *ebpf.VariableSpec `ebpf:"preempt_count_addr"`
+	WakeupBytes      *ebpf.VariableSpec `ebpf:"wakeup_bytes"`
 }
 
 // traceObjects contains all objects after they have been loaded into the kernel.
@@ -186,8 +192,11 @@ func (m *traceMaps) Close() error {
 //
 // It can be passed to loadTraceObjects or ebpf.CollectionSpec.LoadAndAssign.
 type traceVariables struct {
-	DnsPort     *ebpf.Variable `ebpf:"dns_port"`
-	WakeupBytes *ebpf.Variable `ebpf:"wakeup_bytes"`
+	DnsPort          *ebpf.Variable `ebpf:"dns_port"`
+	PcpuHotAddr      *ebpf.Variable `ebpf:"pcpu_hot_addr"`
+	PerCpuOffsetAddr *ebpf.Variable `ebpf:"per_cpu_offset_addr"`
+	PreemptCountAddr *ebpf.Variable `ebpf:"preempt_count_addr"`
+	WakeupBytes      *ebpf.Variable `ebpf:"wakeup_bytes"`
 }
 
 // tracePrograms contains all programs after they have been loaded into the kernel.

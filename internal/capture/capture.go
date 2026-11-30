@@ -30,6 +30,7 @@ type Meta struct {
 	BIOFull     uint64            `json:"bio_inflight_full"`
 	Attached    []string          `json:"attached"`
 	Missing     map[string]string `json:"missing,omitempty"`
+	IRQCheckOff string            `json:"irq_check_off,omitempty"` // see probe.Probe
 	DNSPort     uint16            `json:"dns_port"`
 	// LaunchCgroup is the cgroup sandbox-trace started the command in; it
 	// holds the runtime's host-side processes.

@@ -217,6 +217,7 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	defer l.close()
 	c := newCapture(args, l)
 	c.Meta.Attached, c.Meta.Missing, c.Meta.DNSPort = p.Attached, p.Missing, opt.DNSPort
+	c.Meta.IRQCheckOff = p.IRQCheckOff
 	if err := p.Track(l.cmd.Process.Pid); err != nil {
 		l.cmd.Process.Kill()
 		l.cmd.Wait()

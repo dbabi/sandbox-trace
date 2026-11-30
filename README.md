@@ -233,6 +233,10 @@ These minimums come from upstream kernel history. Only 7.0 was tested.
   `memory.current`. `CLONE_INTO_CGROUP` needs 5.7+.
 - Root, or `CAP_BPF` + `CAP_PERFMON` + `CAP_SYS_ADMIN` (to load programs and
   create the launch cgroup).
+- On x86-64, the check for wakeups from irq context reads kernel addresses
+  from `/proc/kallsyms`. That needs `CAP_SYSLOG` (root has it),
+  `kernel.kptr_restrict` 0 or 1, and `CONFIG_KALLSYMS_ALL=y`. Without them
+  the check is off, and the report warns.
 - Tested: Ubuntu 26.04, kernel 7.0.0-38-generic, arm64. The x86-64 object
   is built but untested. That includes its check for wakeups from irq
   context, which reads the per-CPU preempt count (`in_irq_ctx` in the BPF

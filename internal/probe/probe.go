@@ -5,9 +5,14 @@
 package probe
 
 import (
+	"bufio"
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
+	"os"
+	"strconv"
+	"strings"
 
 	"github.com/cilium/ebpf"
 	"github.com/cilium/ebpf/btf"
@@ -28,6 +33,9 @@ type Probe struct {
 	// did not (with the reason), so reports can say what was not measured.
 	Attached []string
 	Missing  map[string]string
+	// IRQCheckOff says why the program cannot tell a wakeup from irq
+	// context from one by the interrupted task; "" when it can.
+	IRQCheckOff string
 }
 
 // Groups are the hook groups, in attach order. "sched" is always attached:
@@ -82,7 +90,65 @@ func Load(dnsPort uint16, want map[string]bool, wakeupBytes uint64, maxTracked u
 	if maxTracked > 0 {
 		spec.Maps[traceMapTracked].MaxEntries = maxTracked
 	}
-	return load(spec, want)
+	irqOff, err := setIRQAddrs(spec)
+	if err != nil {
+		return nil, err
+	}
+	p, err := load(spec, want)
+	if err != nil {
+		return nil, err
+	}
+	p.IRQCheckOff = irqOff
+	return p, nil
+}
+
+// setIRQAddrs gives the x86 program the kernel addresses its in_irq_ctx
+// reads; the arm64 object has no such variables. It returns why the
+// irq-context check is off, or "".
+func setIRQAddrs(spec *ebpf.CollectionSpec) (string, error) {
+	if spec.Variables["per_cpu_offset_addr"] == nil {
+		return "", nil
+	}
+	f, err := os.Open("/proc/kallsyms")
+	if err != nil {
+		return err.Error(), nil
+	}
+	defer f.Close()
+	vars, off := irqAddrs(f)
+	for v, a := range vars {
+		if err := spec.Variables[v].Set(a); err != nil {
+			return "", fmt.Errorf("set %s: %w", v, err)
+		}
+	}
+	return off, nil
+}
+
+// irqSyms are the kernel variables the x86 in_irq_ctx reads, and the
+// program's variables that get their addresses.
+var irqSyms = map[string]string{
+	"pcpu_hot":         "pcpu_hot_addr",
+	"__preempt_count":  "preempt_count_addr",
+	"__per_cpu_offset": "per_cpu_offset_addr",
+}
+
+// irqAddrs reads the addresses of irqSyms from r, a /proc/kallsyms
+// listing, by program variable. A symbol that is not listed, or listed at
+// 0 (kallsyms hides addresses), gets 0. off says why the irq-context check
+// is then off, or is "".
+func irqAddrs(r io.Reader) (vars map[string]uint64, off string) {
+	vars = map[string]uint64{}
+	sc := bufio.NewScanner(r)
+	for sc.Scan() {
+		// address, type, name; a module's symbols have a 4th field
+		if f := strings.Fields(sc.Text()); len(f) == 3 && irqSyms[f[2]] != "" {
+			vars[irqSyms[f[2]]], _ = strconv.ParseUint(f[0], 16, 64)
+		}
+	}
+	if vars["per_cpu_offset_addr"] == 0 || vars["pcpu_hot_addr"] == 0 && vars["preempt_count_addr"] == 0 {
+		off = "/proc/kallsyms shows no address for __per_cpu_offset, or for pcpu_hot and __preempt_count " +
+			"(needs CAP_SYSLOG, kernel.kptr_restrict 0 or 1, CONFIG_KALLSYMS_ALL)"
+	}
+	return vars, off
 }
 
 // load creates the maps, then loads and attaches each group's programs on

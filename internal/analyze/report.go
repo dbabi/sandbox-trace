@@ -95,6 +95,7 @@ type Report struct {
 	Events      int               `json:"events"`
 	Attached    []string          `json:"attached_hooks"`
 	Missing     map[string]string `json:"missing_hooks,omitempty"`
+	IRQCheckOff string            `json:"irq_check_off,omitempty"` // see capture.Meta
 
 	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning
 	ExplainedNS uint64  `json:"explained_ns"`
@@ -134,6 +135,7 @@ func Analyze(c *capture.Capture) *Report {
 		Events:      len(c.Events),
 		Attached:    c.Meta.Attached,
 		Missing:     c.Meta.Missing,
+		IRQCheckOff: c.Meta.IRQCheckOff,
 		WallNS:      end - start,
 	}
 	r.Critical = criticalPath(m, c.Meta.Arch, c.Meta.RootTid, start, end)

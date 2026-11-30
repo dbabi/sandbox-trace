@@ -37,9 +37,14 @@ to files under `results/`.
    the count is in the task's `thread_info`. On x86 it is a per-CPU
    variable, `pcpu_hot.preempt_count` on 6.2 to 6.14 and
    `__preempt_count` before and after. The program reads it at the
-   variable's kallsyms address plus `__per_cpu_offset[cpu]`: cilium/ebpf
-   v0.22.0 loads only untyped ksyms, so `bpf_this_cpu_ptr` is not an
-   option. The x86 check has not run on an x86 kernel yet.
+   variable's address plus `__per_cpu_offset[cpu]`. The loader reads
+   both addresses from `/proc/kallsyms` and passes them in as constants.
+   Where kallsyms shows none (`kptr_restrict`, no `CAP_SYSLOG`), the
+   check is off and the report warns. They are not `__ksym` externs:
+   cilium/ebpf v0.22.0 loads only untyped ones, so `bpf_this_cpu_ptr` is
+   not an option, and it fails the whole load when kallsyms hides an
+   address, even a weak extern's. The x86 check has not run on an x86
+   kernel yet.
 8. **Wake the ring-buffer reader once 256 KiB are pending (`BPF_RB_NO_WAKEUP`
    otherwise), and drain with `Flush` at the end.** Waking on every record
    cost x2.70 on runc against x1.04 batched

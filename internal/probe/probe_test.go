@@ -3,10 +3,15 @@
 package probe
 
 import (
+	"bytes"
+	_ "embed"
+	"maps"
 	"os"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/cilium/ebpf"
 )
 
 // TestHookPrograms checks which programs each -hooks value loads. It only
@@ -57,6 +62,85 @@ func TestHookPrograms(t *testing.T) {
 		if !slices.Equal(got, c.progs) || !slices.Equal(off, c.off) {
 			t.Errorf("hooks %v: programs %v, off %v; want %v, off %v", c.want, got, off, c.progs, c.off)
 		}
+	}
+}
+
+// TestIRQAddrs reads the addresses the x86 in_irq_ctx needs from
+// /proc/kallsyms listings. It needs no root.
+func TestIRQAddrs(t *testing.T) {
+	for _, c := range []struct {
+		name, kallsyms string
+		want           map[string]uint64
+		on             bool
+	}{
+		{"6.8: pcpu_hot", "ffffffff8a4f7b20 D __per_cpu_offset\n000000000003a680 D pcpu_hot\nffffffffc0a01000 d pcpu_hot\t[mod]\n",
+			map[string]uint64{"per_cpu_offset_addr": 0xffffffff8a4f7b20, "pcpu_hot_addr": 0x3a680}, true},
+		{"7.0: __preempt_count", "ffffffff81000000 T _stext\nffffffff8b6340c8 D __preempt_count\nffffffff8a2c4580 D __per_cpu_offset\n",
+			map[string]uint64{"per_cpu_offset_addr": 0xffffffff8a2c4580, "preempt_count_addr": 0xffffffff8b6340c8}, true},
+		{"kptr_restrict hides addresses", "0000000000000000 D __per_cpu_offset\n0000000000000000 D __preempt_count\n",
+			map[string]uint64{"per_cpu_offset_addr": 0, "preempt_count_addr": 0}, false},
+		{"no __per_cpu_offset", "ffffffff8b6340c8 D __preempt_count\n",
+			map[string]uint64{"preempt_count_addr": 0xffffffff8b6340c8}, false},
+		{"no CONFIG_KALLSYMS_ALL", "ffffffff81000000 T _stext\n", map[string]uint64{}, false},
+	} {
+		vars, off := irqAddrs(strings.NewReader(c.kallsyms))
+		if !maps.Equal(vars, c.want) || (off == "") != c.on {
+			t.Errorf("%s: %v, off %q; want %v, check on %v", c.name, vars, off, c.want, c.on)
+		}
+	}
+}
+
+// x86Object is the x86 program, also in tests on other arches.
+//
+//go:embed trace_x86_bpfel.o
+var x86Object []byte
+
+// TestX86Object checks how the x86 object gets the addresses its
+// in_irq_ctx reads: as variables, not as __ksym externs, which make
+// cilium/ebpf fail the whole load when kallsyms hides an address. As root
+// it loads the sched programs, which call in_irq_ctx, with the addresses
+// 0 (check off) and set. Nothing attaches, so any arch will do.
+func TestX86Object(t *testing.T) {
+	spec, err := ebpf.LoadCollectionSpecFromReader(bytes.NewReader(x86Object))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := spec.Types.AnyTypeByName(".ksyms"); err == nil {
+		t.Error("the x86 object has __ksym externs")
+	}
+	for _, v := range irqSyms {
+		if spec.Variables[v] == nil {
+			t.Errorf("the x86 object has no variable %s", v)
+		}
+	}
+	if os.Geteuid() != 0 {
+		t.Skip("loading needs root; run: sudo go test ./internal/probe/")
+	}
+	for _, vars := range []map[string]uint64{
+		{},
+		{"preempt_count_addr": 0x2b200, "per_cpu_offset_addr": 0xffff800082000000},
+		{"pcpu_hot_addr": 0x2b200, "per_cpu_offset_addr": 0xffff800082000000},
+	} {
+		spec, err := ebpf.LoadCollectionSpecFromReader(bytes.NewReader(x86Object))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for v, a := range vars {
+			if err := spec.Variables[v].Set(a); err != nil {
+				t.Fatal(err)
+			}
+		}
+		progs := map[string]*ebpf.ProgramSpec{}
+		for _, n := range groupProgs["sched"] {
+			progs[n] = spec.Programs[n]
+		}
+		spec.Programs = progs
+		coll, err := ebpf.NewCollection(spec)
+		if err != nil {
+			t.Errorf("addresses %v: %v", vars, err)
+			continue
+		}
+		coll.Close()
 	}
 }
 

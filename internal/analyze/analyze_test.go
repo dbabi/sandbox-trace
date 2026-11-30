@@ -462,6 +462,25 @@ func TestMapFullReported(t *testing.T) {
 	}
 }
 
+// TestIRQCheckOffReported checks that the reports say when the probe could
+// not tell wakeups from irq context apart.
+func TestIRQCheckOffReported(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.sw(70, root, 0, event.TaskDead)
+	c := b.capture(0, 70)
+	c.Meta.IRQCheckOff = "no addresses"
+	r := Analyze(c)
+	var out bytes.Buffer
+	r.WriteText(&out, TextOptions{})
+	if want := "warning: irq-context check off (no addresses); a wakeup from an interrupt names the interrupted task as the waker\n"; !strings.Contains(out.String(), want) {
+		t.Errorf("text report lacks %q:\n%s", want, out.String())
+	}
+	if j, err := json.Marshal(r); err != nil || !bytes.Contains(j, []byte(`"irq_check_off":"no addresses"`)) {
+		t.Errorf("json report lacks irq_check_off (%v): %.300s", err, j)
+	}
+}
+
 func TestRunqueueStats(t *testing.T) {
 	b := newTB()
 	b.release(0, 5)

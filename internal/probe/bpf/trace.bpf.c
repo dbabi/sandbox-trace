@@ -218,10 +218,13 @@ static __always_inline u32 pidns_of(struct task_struct *t)
 #if defined(__TARGET_ARCH_x86)
 // On x86 the preempt count is a per-CPU variable: pcpu_hot.preempt_count on
 // kernels 6.2 to 6.14, __preempt_count before and after. The loader sets
-// each extern to its kallsyms address, or 0 when the kernel has none.
-extern void pcpu_hot __ksym __weak;
-extern void __preempt_count __ksym __weak;
-extern void __per_cpu_offset __ksym __weak;
+// these to the addresses of pcpu_hot, __preempt_count and __per_cpu_offset
+// in /proc/kallsyms, or 0 where it shows none; then the check is off. Not
+// __ksym externs: cilium/ebpf fails the whole load when kallsyms hides
+// their addresses (kptr_restrict).
+volatile const u64 pcpu_hot_addr = 0;
+volatile const u64 preempt_count_addr = 0;
+volatile const u64 per_cpu_offset_addr = 0;
 
 struct pcpu_hot___x86 {
 	int preempt_count;
@@ -236,16 +239,16 @@ static __always_inline bool in_irq_ctx(void)
 	struct task_struct *t = bpf_get_current_task_btf();
 	u64 pc = t->thread_info.preempt_count;
 #else
-	u64 addr = 0, base = 0;
+	u64 addr = preempt_count_addr, base = 0;
 	u32 pc = 0;
 
-	if (bpf_ksym_exists(&pcpu_hot))
-		addr = (u64)&pcpu_hot + bpf_core_field_offset(struct pcpu_hot___x86, preempt_count);
-	else if (bpf_ksym_exists(&__preempt_count))
-		addr = (u64)&__preempt_count;
+	// Without the type, the field offset below is poisoned: keep it dead.
+	if (bpf_core_type_exists(struct pcpu_hot___x86) && pcpu_hot_addr)
+		addr = pcpu_hot_addr + bpf_core_field_offset(struct pcpu_hot___x86, preempt_count);
 	// This CPU's copy is at the variable's address plus __per_cpu_offset[cpu].
-	if (!addr || bpf_probe_read_kernel(&base, sizeof(base),
-					   (u64 *)&__per_cpu_offset + bpf_get_smp_processor_id()))
+	if (!addr || !per_cpu_offset_addr ||
+	    bpf_probe_read_kernel(&base, sizeof(base),
+				  (u64 *)per_cpu_offset_addr + bpf_get_smp_processor_id()))
 		return false;
 	bpf_probe_read_kernel(&pc, sizeof(pc), (void *)(addr + base));
 #endif

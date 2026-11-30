@@ -86,6 +86,9 @@ func TestTraceShellPipeline(t *testing.T) {
 	if c.Meta.Lost != 0 {
 		t.Errorf("lost %d events", c.Meta.Lost)
 	}
+	if c.Meta.IRQCheckOff != "" {
+		t.Errorf("irq-context check off: %s", c.Meta.IRQCheckOff)
+	}
 	var forks, sleepExec, switches int
 	for _, e := range c.Events {
 		switch e.Type {

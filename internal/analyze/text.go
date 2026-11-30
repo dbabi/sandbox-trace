@@ -97,6 +97,9 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	for k, v := range r.Missing {
 		fmt.Fprintf(w, "warning: %s hooks not attached (%s); that time shows up elsewhere\n", k, v)
 	}
+	if r.IRQCheckOff != "" {
+		fmt.Fprintf(w, "warning: irq-context check off (%s); a wakeup from an interrupt names the interrupted task as the waker\n", r.IRQCheckOff)
+	}
 	if r.Lost > 0 {
 		fmt.Fprintf(w, "warning: %d events lost; affected time shows as unknown\n", r.Lost)
 	}
