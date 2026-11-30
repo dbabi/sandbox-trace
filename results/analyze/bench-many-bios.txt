@@ -1,0 +1,73 @@
+BenchmarkBlockedReasonManyBIOs (internal/analyze/analyze_test.go) times
+criticalPath on one thread that does 10^6 synchronous reads. Each read is a
+blocked stretch that the disk irq ends while the thread's own block request
+is in flight. The model is built outside the timer.
+
+old: the parent commit, where overlaps tests a thread's requests one by one
+     from index 0, plus this benchmark.
+new: this commit: a binary search on start plus a running maximum of the
+     end times.
+
+Host: the test Mac (Apple M5 Pro, 18 cores), go1.26.11 darwin/arm64. The Mac
+was shared and loaded; each "==" line has the load average at its start.
+Runs interleaved old, new, old, new, old, new. Each command ran from the root
+of its own copy of the tree.
+
+== run 1 old  16:33:07  load { 109.75 89.01 64.83 }
+$ go test ./internal/analyze -run '^$' -bench BenchmarkBlockedReasonManyBIOs -benchtime 1x -count 1 -timeout 0
+goos: darwin
+goarch: arm64
+pkg: github.com/dbabi/sandbox-trace/internal/analyze
+cpu: Apple M5 Pro
+BenchmarkBlockedReasonManyBIOs-18    	       1	694937348000 ns/op
+PASS
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	697.388s
+== run 1 new  16:44:46  load { 130.53 120.32 98.12 }
+$ go test ./internal/analyze -run '^$' -bench BenchmarkBlockedReasonManyBIOs -benchtime 1x -count 1 -timeout 0
+goos: darwin
+goarch: arm64
+pkg: github.com/dbabi/sandbox-trace/internal/analyze
+cpu: Apple M5 Pro
+BenchmarkBlockedReasonManyBIOs-18    	       1	 960048875 ns/op
+PASS
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	3.061s
+== run 2 old  16:44:50  load { 128.24 120.02 98.14 }
+$ go test ./internal/analyze -run '^$' -bench BenchmarkBlockedReasonManyBIOs -benchtime 1x -count 1 -timeout 0
+goos: darwin
+goarch: arm64
+pkg: github.com/dbabi/sandbox-trace/internal/analyze
+cpu: Apple M5 Pro
+BenchmarkBlockedReasonManyBIOs-18    	       1	561223114042 ns/op
+PASS
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	562.132s
+== run 2 new  16:54:13  load { 61.75 89.89 92.81 }
+$ go test ./internal/analyze -run '^$' -bench BenchmarkBlockedReasonManyBIOs -benchtime 1x -count 1 -timeout 0
+goos: darwin
+goarch: arm64
+pkg: github.com/dbabi/sandbox-trace/internal/analyze
+cpu: Apple M5 Pro
+BenchmarkBlockedReasonManyBIOs-18    	       1	 431561000 ns/op
+PASS
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	2.117s
+== run 3 old  16:54:16  load { 62.49 89.58 92.69 }
+$ go test ./internal/analyze -run '^$' -bench BenchmarkBlockedReasonManyBIOs -benchtime 1x -count 1 -timeout 0
+goos: darwin
+goarch: arm64
+pkg: github.com/dbabi/sandbox-trace/internal/analyze
+cpu: Apple M5 Pro
+BenchmarkBlockedReasonManyBIOs-18    	       1	445837596750 ns/op
+PASS
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	447.823s
+== run 3 new  17:01:45  load { 30.87 50.23 71.68 }
+$ go test ./internal/analyze -run '^$' -bench BenchmarkBlockedReasonManyBIOs -benchtime 1x -count 1 -timeout 0
+goos: darwin
+goarch: arm64
+pkg: github.com/dbabi/sandbox-trace/internal/analyze
+cpu: Apple M5 Pro
+BenchmarkBlockedReasonManyBIOs-18    	       1	 648013750 ns/op
+PASS
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	2.730s
+== done 17:01:48
+
+median old 561.22 s/op   (694.94, 561.22, 445.84)
+median new   0.65 s/op   (0.96, 0.43, 0.65)

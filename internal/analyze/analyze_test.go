@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"math/rand"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
@@ -311,6 +312,48 @@ func TestMerge(t *testing.T) {
 	want := []span{{1, 8, 0}, {10, 25, 0}}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// overlapsScan is the linear check that overlaps replaced.
+func overlapsScan(ss []span, s, e uint64) bool {
+	for i := range ss {
+		if ss[i].start < e && s < ss[i].end {
+			return true
+		}
+	}
+	return false
+}
+
+func TestOverlapsMatchesScan(t *testing.T) {
+	// A binary search on start alone misses the long request.
+	long := []span{{10, 100, 0}, {20, 30, 0}}
+	if !overlaps(long, reach(long), 50, 60) {
+		t.Error("requests 10..100 and 20..30, window 50..60: want true")
+	}
+	rng := rand.New(rand.NewSource(1))
+	for iter := 0; iter < 300; iter++ {
+		ss := make([]span, rng.Intn(20))
+		for i := range ss {
+			s := uint64(rng.Intn(100))
+			ss[i] = span{start: s, end: s + uint64(rng.Intn(4)*rng.Intn(20))} // overlapping, some zero-length
+		}
+		sort.Slice(ss, func(i, j int) bool { return ss[i].start < ss[j].start })
+		r := reach(ss)
+		check := func(s, e uint64) {
+			t.Helper()
+			if got, want := overlaps(ss, r, s, e), overlapsScan(ss, s, e); got != want {
+				t.Fatalf("spans %v, window %d..%d: got %v, want %v", ss, s, e, got, want)
+			}
+		}
+		for k := 0; k < 50; k++ {
+			s := uint64(rng.Intn(130))
+			check(s, s+uint64(rng.Intn(40)))
+		}
+		for _, x := range ss {
+			check(x.start-min(x.start, 5), x.start) // ends at a request's start
+			check(x.end, x.end+5)                   // begins at a request's end
+		}
 	}
 }
 
@@ -758,5 +801,28 @@ func TestRealCaptureAmd64(t *testing.T) {
 	}
 	if got := detail(r, "blocked: clock_nanosleep (woken by irq)"); got < 190e6 {
 		t.Errorf("clock_nanosleep woken by irq %d ns, want >= 190 ms; rows %v", got, r.ByDetail)
+	}
+}
+
+// BenchmarkBlockedReasonManyBIOs times the critical path of one thread
+// that does 10^6 synchronous reads, each one a blocked stretch that the
+// disk irq ends while the thread's own request is in flight.
+func BenchmarkBlockedReasonManyBIOs(b *testing.B) {
+	const n = 1000000
+	s := newTB()
+	s.release(0, 0)
+	for k := uint64(0); k < n; k++ {
+		ts := 10 + 10*k
+		s.sw(ts, root, 0, 2)
+		s.bio(ts, ts+8, root, 4096)
+		s.wakeIRQ(ts+8, root)
+		s.sw(ts+9, 0, root, 0)
+	}
+	s.sw(10+10*n, root, 0, event.TaskDead)
+	c := s.capture(0, 10+10*n+5)
+	m := build(c)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		criticalPath(m, "arm64", 0, 10+10*n+5)
 	}
 }

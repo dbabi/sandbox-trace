@@ -177,11 +177,11 @@ func (w *walker) blockedReason(t *thread, iv *interval, s, e uint64) (Kind, stri
 	case spanAt(t.proc.dns, at) != nil:
 		return KindDNS, sc
 	case spanAt(t.faults, at) != nil:
-		if overlaps(t.bios, s, e) {
+		if overlaps(t.bios, t.bioReach, s, e) {
 			return KindFault, "blocked on I/O"
 		}
 		return KindFault, "blocked"
-	case overlaps(t.bios, s, e):
+	case overlaps(t.bios, t.bioReach, s, e):
 		return KindIO, sc
 	case sc != "":
 		return KindBlocked, sc

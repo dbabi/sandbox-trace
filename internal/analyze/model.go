@@ -55,6 +55,7 @@ type thread struct {
 	sys        []span // v = syscall nr
 	faults     []span // v = vm_fault_t
 	bios       []span // v = bytes
+	bioReach   []uint64
 	dns        []span // query to response
 	dnsQueries int
 	comms      []change
@@ -333,6 +334,7 @@ func build(c *capture.Capture) *model {
 		t.proc.dns = merge(append(t.proc.dns, t.dns...))
 		sort.Slice(t.faults, func(i, j int) bool { return t.faults[i].start < t.faults[j].start })
 		sort.Slice(t.bios, func(i, j int) bool { return t.bios[i].start < t.bios[j].start })
+		t.bioReach = reach(t.bios)
 	}
 	return m
 }
@@ -374,12 +376,23 @@ func spanAt(ss []span, ts uint64) *span {
 	return nil
 }
 
-// overlaps reports whether any span overlaps [s, e).
-func overlaps(ss []span, s, e uint64) bool {
-	for i := range ss {
-		if ss[i].start < e && s < ss[i].end {
-			return true
-		}
+// reach returns the running maximum of the ends of spans sorted by start:
+// reach(ss)[i] is the latest end in ss[:i+1].
+func reach(ss []span) []uint64 {
+	r := make([]uint64, len(ss))
+	var m uint64
+	for i, x := range ss {
+		m = max(m, x.end)
+		r[i] = m
 	}
-	return false
+	return r
+}
+
+// overlaps reports whether any span overlaps [s, e), in O(log n). ss is
+// sorted by start and r is reach(ss). The spans may overlap each other, so
+// a long span that started earlier can still cover [s, e): the running
+// maximum of the ends catches it.
+func overlaps(ss []span, r []uint64, s, e uint64) bool {
+	i := sort.Search(len(ss), func(i int) bool { return ss[i].start >= e })
+	return i > 0 && r[i-1] > s
 }
