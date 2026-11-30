@@ -32,8 +32,8 @@ change).
 - Tracing a command and every process it forks:
   - scheduler, syscalls, page faults, block I/O, DNS (UDP port)
   - `memory.current` per cgroup
-- Critical-path partition of wall time, plus per-cgroup and PID-namespace
-  sums, timelines and a process-event timeline.
+- Critical-path partition of wall time, plus per-cgroup and per-PID-namespace
+  sums, per-cgroup timelines and a process-event timeline.
 - `-record` / `analyze`: offline re-analysis on any OS; `-json` writes the
   full report.
 - Ground-truth validation of each category

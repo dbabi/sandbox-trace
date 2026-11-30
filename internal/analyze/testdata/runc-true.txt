@@ -53,6 +53,14 @@ per cgroup (all threads, not only the critical path; bucket 14.46 ms)
     cpu |                =.@@.  :.......:.  +@+  |  (@ = 1 CPU busy)
     mem |                .=+#%%%%%%%%%%%@@@@@@@  |  (@ = 13.4 MiB)
 
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 4 threads 20
+    critical 410.84 ms  on-cpu 241.59 ms  run-queue 459.58 ms (554 waits, max 46.08 ms)
+    page faults 1263 (major 5) 21.42 ms  syscalls 1750 4743.63 ms (on-cpu 100.74 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+  pidns 4026532429  procs 1 threads 6
+    critical 167.29 ms  on-cpu 74.95 ms  run-queue 247.08 ms (244 waits, max 68.49 ms)
+    page faults 901 (major 0) 33.21 ms  syscalls 1892 1650.96 ms (on-cpu 13.80 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+
 timeline
   +   66.870 ms  exec                       runc             tid 27121   pidns 4026531836  /usr/sbin/runc
   +  174.728 ms  exit                       runc             tid 27137   pidns 4026531836  

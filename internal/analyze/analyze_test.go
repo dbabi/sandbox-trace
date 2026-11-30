@@ -69,9 +69,12 @@ func (b *tb) sw(ts uint64, prev, next uint32, state uint64) {
 	b.add(event.Event{TS: ts, Type: event.Switch, Tid: prev, Arg: next, A: state})
 }
 func (b *tb) fork(ts uint64, parent, child, tgid uint32) {
+	b.forkNS(ts, parent, child, tgid, 4026531836)
+}
+func (b *tb) forkNS(ts uint64, parent, child, tgid uint32, pidns uint64) {
 	b.comm[child] = b.comm[parent]
 	b.cg[child] = b.cg[parent]
-	b.add(event.Event{TS: ts, Type: event.Fork, Tid: parent, Arg: child, B: uint64(tgid), A: 4026531836})
+	b.add(event.Event{TS: ts, Type: event.Fork, Tid: parent, Arg: child, B: uint64(tgid), A: pidns})
 }
 func (b *tb) sysIn(ts uint64, tid uint32, nr uint64) {
 	b.add(event.Event{TS: ts, Type: event.SysEnter, Tid: tid, A: nr})
@@ -1184,6 +1187,55 @@ func TestReadyPartition(t *testing.T) {
 	}
 	if out := text(r, TextOptions{}); strings.Contains(out, "first exec in new pidns") {
 		t.Errorf("text has a ready partition:\n%s", out)
+	}
+}
+
+func TestPidNSStats(t *testing.T) {
+	// The root (cgA) and 101 (cgB) are in namespace nsA. 102 is in cgB
+	// too, but in namespace nsB.
+	const nsA, nsB = 4026531836, 4026532000
+	b := newTB()
+	b.release(0, 0)
+	b.exec(1, root, "/usr/sbin/runc", nsA)
+	b.fork(10, root, 101, 101)
+	b.cg[101] = cgB
+	b.wake(20, root, 101)
+	b.sw(20, root, 101, 1)   // root blocked 20..50, 101 runs 20..30
+	b.sysIn(20, 101, nrRead) // 101 is in cgB from here
+	b.sysOut(22, 101)
+	b.forkNS(25, 101, 102, 102, nsB)
+	b.wake(25, 101, 102)
+	b.sw(30, 101, 102, 1) // 101 blocked 30..45, 102 runnable 25..30, runs 30..45
+	b.sysIn(30, 102, nrRead)
+	b.sysOut(33, 102)
+	b.wake(45, 102, 101)
+	b.sw(45, 102, 101, event.TaskDead) // 101 runs 45..50
+	b.wake(50, 101, root)
+	b.sw(50, 101, root, event.TaskDead) // root runs 50..60
+	b.sw(60, root, 0, event.TaskDead)
+	r := Analyze(b.capture(0, 60))
+	checkPartition(t, r, 0)
+
+	cg := map[uint64]*Sandbox{}
+	for _, sb := range r.Sandboxes {
+		cg[sb.Cgid] = sb
+	}
+	if cg[cgA] == nil || cg[cgB] == nil || cg[cgA].OnCPU != 30 || cg[cgB].OnCPU != 15+15 || !slices.Equal(cg[cgB].PidNS, []uint64{nsA, nsB}) {
+		t.Fatalf("cgroups %+v", r.Sandboxes)
+	}
+	// nsA sums the root's cgA time and 101's cgB time; nsB has 102's part
+	// of cgB.
+	want := []PidNamespace{
+		{Inode: nsA, Stats: Stats{Threads: 2, Procs: 2, CritNS: 30 + 15, OnCPU: 30 + 15, Syscalls: 1, SyscallNS: 2, SyscallCPU: 2}},
+		{Inode: nsB, Stats: Stats{Threads: 1, Procs: 1, CritNS: 15, OnCPU: 15, RunqNS: 5, RunqMax: 5, RunqWaits: 1, Syscalls: 1, SyscallNS: 3, SyscallCPU: 3}},
+	}
+	if len(r.PidNamespaces) != len(want) {
+		t.Fatalf("%d pid namespaces, want %d: %+v", len(r.PidNamespaces), len(want), r.PidNamespaces)
+	}
+	for i, w := range want {
+		if p := r.PidNamespaces[i]; p.Inode != w.Inode || p.Stats != w.Stats {
+			t.Errorf("pidns %d: %+v, want %+v", w.Inode, p.Stats, w.Stats)
+		}
 	}
 }
 

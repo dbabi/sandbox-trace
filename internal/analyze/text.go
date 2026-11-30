@@ -91,6 +91,14 @@ func trunc(s string, n int) string {
 	return s[:n-3] + "..."
 }
 
+// writeStats prints the sums that a cgroup row and a PID namespace row share.
+func writeStats(w io.Writer, st *Stats) {
+	fmt.Fprintf(w, "    critical %s  on-cpu %s  run-queue %s (%d waits, max %s)\n",
+		ms(st.CritNS), ms(st.OnCPU), ms(st.RunqNS), st.RunqWaits, ms(st.RunqMax))
+	fmt.Fprintf(w, "    page faults %d (major %d) %s  syscalls %d %s (on-cpu %s)  block I/O %d req %s %s  DNS %d queries %s (max %s)\n",
+		st.Faults, st.Major, ms(st.FaultNS), st.Syscalls, ms(st.SyscallNS), ms(st.SyscallCPU), st.BIOs, bytesStr(st.BIOBytes), ms(st.BIONS), st.DNSQueries, ms(st.DNSNS), ms(st.DNSMax))
+}
+
 // WriteText prints the human-readable report.
 func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	if o.Top <= 0 {
@@ -150,10 +158,7 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		}
 		fmt.Fprintf(w, "  [%s] %s  pidns %v  procs %d threads %d  active +%s..+%s\n",
 			tag, sb.Path, sb.PidNS, sb.Procs, sb.Threads, ms(sb.FirstNS), ms(sb.LastNS))
-		fmt.Fprintf(w, "    critical %s  on-cpu %s  run-queue %s (%d waits, max %s)\n",
-			ms(sb.CritNS), ms(sb.OnCPU), ms(sb.RunqNS), sb.RunqWaits, ms(sb.RunqMax))
-		fmt.Fprintf(w, "    page faults %d (major %d) %s  syscalls %d %s (on-cpu %s)  block I/O %d req %s %s  DNS %d queries %s (max %s)\n",
-			sb.Faults, sb.Major, ms(sb.FaultNS), sb.Syscalls, ms(sb.SyscallNS), ms(sb.SyscallCPU), sb.BIOs, bytesStr(sb.BIOBytes), ms(sb.BIONS), sb.DNSQueries, ms(sb.DNSNS), ms(sb.DNSMax))
+		writeStats(w, &sb.Stats)
 		if sb.MemSamples > 0 {
 			fmt.Fprintf(w, "    memory.current %s -> peak %s -> %s (%d samples)\n", bytesStr(sb.MemFirst), bytesStr(sb.MemPeak), bytesStr(sb.MemLast), sb.MemSamples)
 		} else {
@@ -178,6 +183,12 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		if sb.MemPeak > 0 {
 			fmt.Fprintf(w, "    mem |%s|  (@ = %s)\n", spark(mem, sb.MemPeak), bytesStr(sb.MemPeak))
 		}
+	}
+
+	fmt.Fprintf(w, "\nper PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)\n")
+	for _, p := range r.PidNamespaces {
+		fmt.Fprintf(w, "  pidns %d  procs %d threads %d\n", p.Inode, p.Procs, p.Threads)
+		writeStats(w, &p.Stats)
 	}
 
 	fmt.Fprintf(w, "\ntimeline\n")

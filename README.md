@@ -14,8 +14,8 @@
 process it forks with eBPF. It then splits the command's wall time into what
 the kernel was doing, so the parts add up to the whole wall time. The parts
 are CPU in user space, CPU in each syscall, page faults, run-queue wait,
-block I/O wait and DNS wait. It also reports resource use and a timeline per
-sandbox (cgroup and PID namespace).
+block I/O wait and DNS wait. It also reports resource use per cgroup and per
+PID namespace, and a CPU and memory timeline per cgroup.
 
 ```
 $ sudo sandbox-trace run -- runc run sandbox-trace-t10
@@ -148,7 +148,10 @@ Findings from these traces:
    - `memory.current`, sampled every 5 ms, plus 40-bucket CPU and memory
      timelines
 
-   PID namespaces come from the task struct (`task_active_pid_ns`).
+   PID namespaces come from the task struct (`task_active_pid_ns`). Each
+   PID namespace also gets a row with the same sums over its threads, in
+   whatever cgroup they ran, but no top syscalls. `memory.current` and the
+   timelines stay per cgroup only: a memory sample has only a cgroup.
 
 `-record file` saves the raw events. `sandbox-trace analyze file`
 re-analyzes them on any OS (`-json` writes the full report, including every
