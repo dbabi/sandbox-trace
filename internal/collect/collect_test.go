@@ -293,6 +293,56 @@ func TestRunInterrupted(t *testing.T) {
 	}
 }
 
+// TestDuration stops tracing a command that is still running, and checks
+// that a command that exits first ends the run as before.
+func TestDuration(t *testing.T) {
+	needRoot(t)
+	opt := Options{DNSPort: 53, MemInterval: -1, WakeupBytes: 256 << 10, Duration: time.Second, Stdout: os.Stderr, Stderr: os.Stderr}
+	c, err := Run([]string{"/bin/sleep", "10"}, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if wall := c.Meta.EndNS - c.Meta.StartNS; wall < 1e9 || wall > 1.05e9 {
+		t.Errorf("wall %d ns, want 1.00 to 1.05 s", wall)
+	}
+	for _, e := range c.Events {
+		if e.TS >= c.Meta.EndNS {
+			t.Fatalf("event %+v at or after the stop at %d", e, c.Meta.EndNS)
+		}
+	}
+	if !c.Meta.StillRunning {
+		t.Error("not marked still running")
+	}
+	if err := syscall.Kill(int(c.Meta.RootTid), 0); err != nil {
+		t.Errorf("sleep not alive after Run: %v", err)
+	}
+	var slept uint64
+	for _, row := range analyze.Analyze(c).ByDetail {
+		if row.Name == "blocked: clock_nanosleep" || row.Name == "blocked: nanosleep" {
+			slept += row.NS
+		}
+	}
+	if slept < 0.9e9 {
+		t.Errorf("unended sleep attributed %d ns, want >= 0.9 s", slept)
+	}
+	syscall.Kill(int(c.Meta.RootTid), syscall.SIGKILL)
+	dir := filepath.Join(cgroups.Root, c.Cgroups[c.Meta.LaunchCgroup])
+	for i := 0; os.Remove(dir) != nil; i++ {
+		if i == 100 {
+			t.Fatalf("cannot remove %s after killing sleep", dir)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	c, err = Run([]string{"/bin/sleep", "0.1"}, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if wall := c.Meta.EndNS - c.Meta.StartNS; c.Meta.ExitCode != 0 || c.Meta.StillRunning || wall >= 1e9 {
+		t.Errorf("exit %d, still running %v, wall %d ns; want 0, false, < 1 s", c.Meta.ExitCode, c.Meta.StillRunning, wall)
+	}
+}
+
 func TestHooksSubset(t *testing.T) {
 	needRoot(t)
 	c, err := Run([]string{"/bin/true"}, Options{Hooks: map[string]bool{"sched": true}, MemInterval: -1, WakeupBytes: 256 << 10, Stdout: os.Stderr, Stderr: os.Stderr})

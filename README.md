@@ -160,7 +160,8 @@ critical-path segment).
 ## What "explained" means, and how it was checked
 
 `explained` is the share of wall time (from releasing the command to
-`wait()` returning) that the critical path assigned to a named cause.
+`wait()` returning, or to the `-duration` stop if that came first) that
+the critical path assigned to a named cause.
 Anything without data counts as `unknown`: gaps from missed events, an
 inconsistent state (this is how a lost context switch shows), and time
 whose cause a lost record would have given: the wait a lost wakeup ended,
@@ -304,6 +305,8 @@ Flags:
 - `-hooks sched,syscalls,faults,block,dns`
 - `-dns-port 53`
 - `-mem-interval 5ms` (negative turns it off)
+- `-duration 10s` (stop tracing after this long even if the command still
+  runs; the command is not killed. 0, the default: when it exits)
 - `-notrace`, `-wakeup-bytes 262144`
 - `-top`, `-timeline`
 

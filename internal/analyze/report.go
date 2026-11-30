@@ -143,7 +143,7 @@ type Report struct {
 	Command  []string `json:"command"`
 	Kernel   string   `json:"kernel"`
 	Arch     string   `json:"arch"`
-	ExitCode int      `json:"exit_code"`
+	ExitCode *int     `json:"exit_code,omitempty"` // nil if StillRunning
 	Lost     uint64   `json:"lost_events"`
 	// Inserts into the tracked, bio_inflight and cgroups_seen maps that
 	// failed because the map was full (see capture.Meta).
@@ -154,8 +154,11 @@ type Report struct {
 	Attached    []string          `json:"attached_hooks"`
 	Missing     map[string]string `json:"missing_hooks,omitempty"`
 	IRQCheckOff string            `json:"irq_check_off,omitempty"` // see capture.Meta
+	// StillRunning means tracing stopped at the -duration before the
+	// command exited.
+	StillRunning bool `json:"still_running,omitempty"`
 
-	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning
+	WallNS      uint64  `json:"wall_ns"` // release of the command to wait() returning, or to the -duration stop
 	ExplainedNS uint64  `json:"explained_ns"`
 	Explained   float64 `json:"explained_pct"`
 	// SpecificNS is the critical-path time with a specific cause: every
@@ -200,7 +203,6 @@ func Analyze(c *capture.Capture) *Report {
 		Command:     c.Meta.Command,
 		Kernel:      c.Meta.Kernel,
 		Arch:        c.Meta.Arch,
-		ExitCode:    c.Meta.ExitCode,
 		Lost:        c.Meta.Lost,
 		TrackedFull: c.Meta.TrackedFull,
 		BIOFull:     c.Meta.BIOFull,
@@ -212,6 +214,12 @@ func Analyze(c *capture.Capture) *Report {
 		WallNS:      end - start,
 		m:           m,
 		start:       start,
+	}
+	if c.Meta.StillRunning {
+		r.StillRunning = true
+	} else {
+		code := c.Meta.ExitCode
+		r.ExitCode = &code
 	}
 	tids := map[uint32]bool{}
 	for _, l := range c.Meta.LostRecords {

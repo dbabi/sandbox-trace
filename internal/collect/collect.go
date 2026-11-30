@@ -4,6 +4,7 @@
 package collect
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"syscall"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 
 	"github.com/dbabi/sandbox-trace/internal/capture"
 	"github.com/dbabi/sandbox-trace/internal/cgroups"
+	"github.com/dbabi/sandbox-trace/internal/event"
 	"github.com/dbabi/sandbox-trace/internal/probe"
 )
 
@@ -40,8 +43,17 @@ type Options struct {
 	// MaxTracked sizes the BPF map of tracked tasks (0: 65536). Tests set
 	// it small to fill the map.
 	MaxTracked uint32
-	Stdout     *os.File
-	Stderr     *os.File
+	// Duration, if not 0, stops tracing this long after the release even
+	// if the command still runs. The command is not killed.
+	Duration time.Duration
+	Stdout   *os.File
+	Stderr   *os.File // also gets sandbox-trace's own messages
+}
+
+// note prints a message of sandbox-trace's own where the command's stderr
+// goes.
+func (o Options) note(format string, a ...any) {
+	fmt.Fprintf(cmp.Or(o.Stderr, os.Stderr), "sandbox-trace: "+format+"\n", a...)
 }
 
 // The shim must exec on its leader thread: the probe tracks only the
@@ -158,10 +170,11 @@ func startLauncher(args []string, opt Options) (*launcher, error) {
 	return l, nil
 }
 
-// run releases the command and waits for it. It fills StartNS, EndNS and
-// ExitCode. The first SIGINT or SIGTERM goes on to the command and any
-// later one kills it, so an interrupted run still ends with a capture.
-func (l *launcher) run(m *capture.Meta) error {
+// run releases the command and waits until it exits or opt.Duration has
+// passed. It fills StartNS, EndNS, ExitCode and StillRunning. The first
+// SIGINT or SIGTERM goes on to the command and any later one kills it, so
+// an interrupted run still ends with a capture.
+func (l *launcher) run(m *capture.Meta, opt Options) error {
 	m.StartNS = monoNow()
 	if _, err := l.release.Write([]byte{1}); err != nil {
 		l.cmd.Process.Kill()
@@ -173,8 +186,17 @@ func (l *launcher) run(m *capture.Meta) error {
 		werr = l.cmd.Wait()
 		waited <- monoNow()
 	}()
+	var stop <-chan time.Time
+	if opt.Duration > 0 {
+		stop = time.After(opt.Duration)
+	}
 	for n := 0; ; n++ {
 		select {
+		case <-stop:
+			m.EndNS, m.StillRunning = m.StartNS+uint64(opt.Duration), true
+			opt.note("stopped tracing after %v; the command (pid %d) is still running in %s",
+				opt.Duration, l.cmd.Process.Pid, filepath.Join(cgroups.Root, l.cgRel))
+			return nil
 		case s := <-l.sig:
 			if n == 0 {
 				l.cmd.Process.Signal(s)
@@ -232,7 +254,8 @@ func noHandles(err error) bool {
 	return errors.Is(err, unix.EPERM) || errors.Is(err, unix.EOPNOTSUPP)
 }
 
-// Run traces args until the command exits.
+// Run traces args until the command exits, or until opt.Duration has
+// passed if that comes first.
 func Run(args []string, opt Options) (*capture.Capture, error) {
 	if opt.NoTrace {
 		l, err := startLauncher(args, opt)
@@ -241,7 +264,7 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 		}
 		defer l.close()
 		c := newCapture(args, l)
-		return c, l.run(&c.Meta)
+		return c, l.run(&c.Meta, opt)
 	}
 	sampleMem := opt.MemInterval >= 0
 	if opt.MemInterval <= 0 {
@@ -305,14 +328,20 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 		s.run(opt.MemInterval, newCg)
 	}()
 
-	werr := l.run(&c.Meta)
+	werr := l.run(&c.Meta, opt)
 
-	// Every record of the now-dead tree is already in the ring buffer.
+	// Every record of the now-dead tree, or from before the stop, is
+	// already in the ring buffer.
 	rerr := p.Flush()
 	if derr := <-readDone; rerr == nil {
 		rerr = derr
 	}
 	<-samplerDone
+	if c.Meta.StillRunning {
+		// The tree still runs: drop what it did after the stop.
+		c.Events = slices.DeleteFunc(c.Events, func(e event.Event) bool { return e.TS >= c.Meta.EndNS })
+		c.Mem = slices.DeleteFunc(c.Mem, func(s capture.MemSample) bool { return s.TS >= c.Meta.EndNS })
+	}
 	if n, err := p.Lost(); err == nil {
 		c.Meta.Lost = n
 	}

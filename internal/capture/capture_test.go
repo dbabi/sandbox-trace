@@ -10,7 +10,7 @@ import (
 
 func TestSaveLoad(t *testing.T) {
 	c := &Capture{
-		Meta:    Meta{Version: Version, Arch: "arm64", Command: []string{"runc", "run", "x"}, RootTid: 5, StartNS: 1, EndNS: 9, TrackedFull: 2, BIOFull: 1, CgroupsFull: 3, IRQCheckOff: "x", LostRecords: []LostRecord{{Tid: 5, Type: event.Wakeup, First: 3, Last: 4}}, ToolPid: 2},
+		Meta:    Meta{Version: Version, Arch: "arm64", Command: []string{"runc", "run", "x"}, RootTid: 5, StartNS: 1, EndNS: 9, TrackedFull: 2, BIOFull: 1, CgroupsFull: 3, IRQCheckOff: "x", StillRunning: true, LostRecords: []LostRecord{{Tid: 5, Type: event.Wakeup, First: 3, Last: 4}}, ToolPid: 2},
 		Cgroups: map[uint64]string{7: "/sandbox-trace-1"},
 		Events:  []event.Event{{TS: 2, Type: event.Exec, Tid: 5, Filename: "/usr/sbin/runc"}},
 		Mem:     []MemSample{{TS: 3, Cgid: 7, Bytes: 4096}},

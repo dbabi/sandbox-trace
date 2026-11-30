@@ -25,6 +25,7 @@ func runCmd(args []string) error {
 	wakeup := fs.Uint64("wakeup-bytes", probe.DefaultWakeupBytes, "pending ring-buffer bytes that wake the reader (0: every event; for overhead experiments)")
 	noTrace := fs.Bool("notrace", false, "run through the same launcher without probes (overhead baseline)")
 	hooks := fs.String("hooks", strings.Join(probe.Groups, ","), "hook groups to attach (sched is always on)")
+	duration := fs.Duration("duration", 0, "stop tracing this long after the start even if the command still runs; it is not killed (0: when it exits)")
 	fs.Parse(args)
 	cmd := fs.Args()
 	if len(cmd) == 0 {
@@ -32,6 +33,9 @@ func runCmd(args []string) error {
 	}
 	if *dnsPort == 0 || *dnsPort > 65535 {
 		return fmt.Errorf("run: bad -dns-port %d", *dnsPort)
+	}
+	if *duration < 0 {
+		return fmt.Errorf("run: bad -duration %v", *duration)
 	}
 	want, err := parseHooks(*hooks)
 	if err != nil {
@@ -43,6 +47,7 @@ func runCmd(args []string) error {
 		NoTrace:     *noTrace,
 		WakeupBytes: *wakeup,
 		MemInterval: *memEvery,
+		Duration:    *duration,
 		Stdout:      os.Stderr, // keep stdout for the report
 		Stderr:      os.Stderr,
 	})

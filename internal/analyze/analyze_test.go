@@ -321,6 +321,40 @@ func TestBlockedWokenByIRQ(t *testing.T) {
 	}
 }
 
+// TestStillRunning: a run stopped by -duration while the root sleeps ends
+// in a wait nobody ended, and the report says the command still ran
+// instead of giving an exit code.
+func TestStillRunning(t *testing.T) {
+	b := newTB()
+	b.release(0, 0)
+	b.sysIn(10, root, nrClockNs)
+	b.sw(10, root, 0, 1)
+	c := b.capture(0, 100)
+	c.Meta.StillRunning = true
+	r := Analyze(c)
+	checkPartition(t, r, 0)
+	if got := detail(r, "blocked: clock_nanosleep"); got != 90 {
+		t.Errorf("unended sleep %d, want 90; rows %v", got, r.ByDetail)
+	}
+	var text strings.Builder
+	r.WriteText(&text, TextOptions{})
+	js, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text.String(), "(still running, kernel") || !strings.Contains(string(js), `"still_running":true`) || strings.Contains(string(js), "exit_code") {
+		t.Errorf("still running not reported:\n%s\n%s", text.String(), js)
+	}
+
+	c.Meta.StillRunning, c.Meta.ExitCode = false, 3
+	r = Analyze(c)
+	text.Reset()
+	r.WriteText(&text, TextOptions{})
+	if js, _ := json.Marshal(r); !strings.Contains(text.String(), "(exit 3, kernel") || !strings.Contains(string(js), `"exit_code":3`) || strings.Contains(string(js), "still_running") {
+		t.Errorf("exit code not reported:\n%s\n%s", text.String(), js)
+	}
+}
+
 func TestUntrackedWakerNamed(t *testing.T) {
 	b := newTB()
 	b.release(0, 0)

@@ -107,7 +107,11 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	if o.Timeline <= 0 {
 		o.Timeline = 40
 	}
-	fmt.Fprintf(w, "sandbox-trace: %s  (exit %d, kernel %s/%s)\n", strings.Join(r.Command, " "), r.ExitCode, r.Kernel, r.Arch)
+	status := "still running"
+	if r.ExitCode != nil {
+		status = fmt.Sprintf("exit %d", *r.ExitCode)
+	}
+	fmt.Fprintf(w, "sandbox-trace: %s  (%s, kernel %s/%s)\n", strings.Join(r.Command, " "), status, r.Kernel, r.Arch)
 	if r.Events == 0 && len(r.Attached) == 0 {
 		fmt.Fprintf(w, "wall %s   (not traced)\n", ms(r.WallNS))
 		return

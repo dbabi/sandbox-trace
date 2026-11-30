@@ -117,7 +117,7 @@ func TestWriteTextWarnings(t *testing.T) {
 
 // TestWriteTextNotTraced: a run -notrace report has no events and no hooks.
 func TestWriteTextNotTraced(t *testing.T) {
-	r := &Report{Command: []string{"runc", "run", "x"}, Kernel: "7.0.0-38-generic", Arch: "arm64", WallNS: 17411000}
+	r := &Report{Command: []string{"runc", "run", "x"}, Kernel: "7.0.0-38-generic", Arch: "arm64", ExitCode: new(int), WallNS: 17411000}
 	want := "sandbox-trace: runc run x  (exit 0, kernel 7.0.0-38-generic/arm64)\n" +
 		"wall 17.41 ms   (not traced)\n"
 	if got := text(r, TextOptions{}); got != want {
