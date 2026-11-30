@@ -122,15 +122,15 @@ func (w *walker) attribute(t *thread, from, to uint64, depth int) {
 				w.emit(t, s, e, KindUnknown, "", "")
 			} else {
 				k, d := w.blockedReason(t, iv, s, e)
-				from := s
+				dnsFrom := s
 				// A query sent during the wait and still outstanding when it
 				// ends makes the wait DNS wait from that query on.
 				if q := spanAt(t.proc.dns, iv.end); q != nil && q.start > iv.start && k != KindDNS {
-					from = min(max(q.start, s), e)
-					w.emit(t, s, from, k, d, wakerName(iv))
+					dnsFrom = min(max(q.start, s), e)
+					w.emit(t, s, dnsFrom, k, d, wakerName(iv))
 					k, d = KindDNS, w.syscallAt(t, iv.start)
 				}
-				w.emit(t, from, e, k, d, wakerName(iv))
+				w.emit(t, dnsFrom, e, k, d, wakerName(iv))
 			}
 		default:
 			w.emit(t, s, e, KindUnknown, "", "")
