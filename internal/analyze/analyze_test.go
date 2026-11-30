@@ -24,6 +24,7 @@ const (
 	nrClockNs  = 115
 	nrGetpid   = 172
 	nrRecvfrom = 207
+	nrExecve   = 221
 	nrWait4    = 260
 )
 
@@ -937,6 +938,64 @@ func TestRunqueueStats(t *testing.T) {
 	sb := r.Sandboxes[0]
 	if sb.RunqNS != 5+15 || sb.RunqWaits != 2 || sb.RunqMax != 15 {
 		t.Errorf("runq %d waits %d max %d", sb.RunqNS, sb.RunqWaits, sb.RunqMax)
+	}
+}
+
+// TestNonLeaderExec: thread 101 of the root's process execs /bin/sleep at
+// 40. The kernel kills the leader and gives 101 the leader's tid; the old
+// leader's final switch comes under either tid, before or after the exec
+// record, or is not recorded.
+func TestNonLeaderExec(t *testing.T) {
+	for _, form := range []string{"leader tid before exec", "old tid before exec", "old tid after exec", "not recorded"} {
+		b := newTB()
+		b.release(0, 0)
+		b.fork(5, root, 101, root)
+		b.wake(5, root, 101)
+		b.sw(6, 0, 101, 0) // 101 runs on another CPU
+		b.sysIn(10, root, nrFutex)
+		b.sw(10, root, 0, 1)
+		b.sysIn(20, 101, nrExecve)
+		b.wake(22, 101, root) // the kill wakes the leader
+		b.sw(23, 0, root, 0)
+		b.sysOut(23, root)
+		b.sw(24, 101, 0, 2) // the caller waits for the leader to exit
+		b.wake(27, root, 101)
+		b.sw(29, 0, 101, 0)
+		switch form {
+		case "leader tid before exec":
+			b.sw(28, root, 0, event.TaskDead)
+		case "old tid before exec":
+			b.sw(35, 101, 0, event.TaskDead)
+		case "old tid after exec":
+			b.sw(45, 101, 0, event.TaskDead)
+		}
+		b.add(event.Event{TS: 40, Type: event.Exec, Tid: root, Arg: 101, A: 4026531836, Filename: "/bin/sleep", Comm: "sleep"})
+		b.comm[root] = "sleep"
+		b.sysOut(41, root)
+		b.sysIn(50, root, nrClockNs)
+		b.sw(50, root, 0, 1)
+		b.wakeIRQ(90, root)
+		b.sw(90, 0, root, 0)
+		b.sysOut(90, root)
+		b.sw(95, root, 0, event.TaskDead)
+		c := b.capture(0, 100)
+		r := Analyze(c)
+		checkPartition(t, r, 0)
+		if r.Explained < 99 {
+			t.Errorf("%s: explained %.1f%%, want >= 99", form, r.Explained)
+		}
+		for _, s := range r.Critical {
+			if s.End > 40 && s.Start < 95 && (s.Tid != root || s.Comm != "sleep") {
+				t.Errorf("%s: after the exec the path is on %d (%s), want the leader's tid as sleep: %+v", form, s.Tid, s.Comm, s)
+			}
+		}
+		// The caller's old record ends at the exec, so the cgroup's on-CPU
+		// time does not count it after that.
+		for _, th := range build(c).threads {
+			if n := len(th.iv); th.tid == 101 && n > 0 && th.iv[n-1].end > 40 {
+				t.Errorf("%s: tid 101 has states up to %d, after the exec", form, th.iv[n-1].end)
+			}
+		}
 	}
 }
 

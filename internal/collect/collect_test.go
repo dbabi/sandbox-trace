@@ -3,9 +3,11 @@
 package collect
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"os"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -22,8 +24,12 @@ import (
 // wait for the answer, as tools/dnsstub does.
 const dnsClientArg = "__sandbox-trace-dns-client"
 
+// nonLeaderArg makes the test binary exec /bin/sleep 0.05 from a thread
+// other than its leader (TestNonLeaderExec).
+const nonLeaderArg = "__sandbox-trace-nonleader-exec"
+
 // TestMain lets the test binary act as the launch shim, as the real
-// binary does, and as a DNS client.
+// binary does, as a DNS client, and as the helper of TestNonLeaderExec.
 func TestMain(m *testing.M) {
 	if len(os.Args) > 1 && os.Args[1] == ShimArg {
 		if err := Shim(os.Args[2:]); err != nil {
@@ -37,6 +43,19 @@ func TestMain(m *testing.M) {
 			os.Exit(1)
 		}
 		os.Exit(0)
+	}
+	if len(os.Args) > 1 && os.Args[1] == nonLeaderArg {
+		done := make(chan error)
+		go func() {
+			runtime.LockOSThread()
+			if syscall.Gettid() == os.Getpid() {
+				done <- errors.New("on the leader thread")
+				return
+			}
+			done <- syscall.Exec("/bin/sleep", []string{"/bin/sleep", "0.05"}, os.Environ())
+		}()
+		os.Stderr.WriteString("non-leader exec: " + (<-done).Error() + "\n")
+		os.Exit(127)
 	}
 	os.Exit(m.Run())
 }
@@ -105,7 +124,22 @@ func TestTraceShellPipeline(t *testing.T) {
 	if forks == 0 || sleepExec != 1 || switches == 0 {
 		t.Errorf("forks %d, sleep execs %d, switches %d", forks, sleepExec, switches)
 	}
-	r := analyze.Analyze(c)
+	// The shim execs on its leader thread.
+	for _, e := range c.Events {
+		if e.Type == event.Exec && e.Pid == c.Meta.RootTid {
+			if e.Tid != c.Meta.RootTid || e.Arg != c.Meta.RootTid {
+				t.Errorf("root's first exec: tid %d, old tid %d, want both %d", e.Tid, e.Arg, c.Meta.RootTid)
+			}
+			break
+		}
+	}
+	checkSlept(t, analyze.Analyze(c))
+}
+
+// checkSlept checks that a run with one 50 ms sleep is explained and puts
+// the sleep on the critical path.
+func checkSlept(t *testing.T, r *analyze.Report) {
+	t.Helper()
 	if r.Explained < 99 {
 		t.Errorf("explained %.1f%%", r.Explained)
 	}
@@ -118,6 +152,35 @@ func TestTraceShellPipeline(t *testing.T) {
 	if sleptNS < 45e6 || sleptNS > 80e6 {
 		t.Errorf("sleep attributed %d ns, want ~50ms; rows %v", sleptNS, r.ByDetail)
 	}
+}
+
+// TestNonLeaderExec traces a Go program that execs /bin/sleep 0.05 from a
+// thread other than its leader, so the kernel gives that thread the
+// leader's tid. Which form the old leader's last switch takes is a race;
+// the analyzer test of the same name covers each form.
+func TestNonLeaderExec(t *testing.T) {
+	needRoot(t)
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := Run([]string{exe, nonLeaderArg}, Options{DNSPort: 53, MemInterval: -1, WakeupBytes: 256 << 10, Stdout: os.Stderr, Stderr: os.Stderr})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Meta.ExitCode != 0 {
+		t.Errorf("exit code %d, want 0", c.Meta.ExitCode)
+	}
+	var swapped bool
+	for _, e := range c.Events {
+		if e.Type == event.Exec && e.Filename == "/bin/sleep" && e.Arg != e.Tid {
+			swapped = true
+		}
+	}
+	if !swapped {
+		t.Error("no exec record of /bin/sleep with old tid != new tid")
+	}
+	checkSlept(t, analyze.Analyze(c))
 }
 
 func TestNoTrace(t *testing.T) {

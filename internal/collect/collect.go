@@ -43,6 +43,12 @@ type Options struct {
 	Stderr     *os.File
 }
 
+// The shim must exec on its leader thread: the probe tracks only the
+// shim's pid, so an exec from another Go thread would not be traced. Go
+// runs init functions on the startup thread, and a lock taken here keeps
+// main, and so Shim, on it.
+func init() { runtime.LockOSThread() }
+
 // Shim is the body of the launch shim. It never returns on success.
 func Shim(args []string) error {
 	if len(args) == 0 {

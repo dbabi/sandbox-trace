@@ -298,10 +298,15 @@ int BPF_PROG(on_exec, struct task_struct *p, pid_t old_pid, struct linux_binprm 
 	if (!is_tracked(tid) && !is_tracked(old_pid))
 		return 0;
 	if (tid != (u32)old_pid) {
+		u32 old = old_pid;
 		u8 one = 1;
 
+		// A thread other than the leader exec'd and took the leader's tid.
+		// Its old tid now belongs to the dying old leader: stop tracking
+		// it, so a task that reuses it later is not picked up.
 		if (bpf_map_update_elem(&tracked, &tid, &one, BPF_ANY))
 			count_full(FULL_TRACKED);
+		bpf_map_delete_elem(&tracked, &old);
 	}
 	e = bpf_ringbuf_reserve(&events, sizeof(*e), 0);
 	if (!e) {

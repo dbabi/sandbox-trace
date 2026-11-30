@@ -315,6 +315,22 @@ func build(c *capture.Capture) *model {
 					continue
 				}
 			}
+			if c := known(e.Arg); c != nil && c != t {
+				// A thread other than the leader exec'd. It took the leader's
+				// tid, and the old leader dies with the caller's old tid, so
+				// the caller's old record ends here.
+				if c.cur != Dead {
+					c.finish(e.TS)
+					c.cur, c.dead = Dead, e.TS
+				}
+				if t.cur == Dead {
+					// The old leader's final switch came first: from it to
+					// here, the leader's tid waited for the caller.
+					t.since = t.dead
+					t.close(e.TS, interval{state: Blocked, waker: c})
+					t.cur, t.since, t.dead = Running, e.TS, 0
+				}
+			}
 			t.setComm(e.TS, e.Comm)
 			t.setCg(e.TS, e.Cgid)
 			t.pidns = e.A
