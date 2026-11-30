@@ -3,8 +3,9 @@
 # sandbox-trace attributes against a pass rule per case, and exit 1 if any
 # case fails. Run inside the VM as root from the repo root.
 # Output in OUT (default results/validation): <case>.txt (report), .json
-# (full report), the untraced runs behind the disk-dependent bounds, and
-# SUMMARY.txt (PASS or FAIL, the rule and the measured value per case).
+# (full report), .json.gz (capture), the untraced runs behind the
+# disk-dependent bounds, and SUMMARY.txt (PASS or FAIL, the rule and the
+# measured value per case).
 set -euo pipefail
 
 repo=$PWD
@@ -24,14 +25,14 @@ echo "arch $(uname -m); kernel $(uname -r); VM load $(cut -d' ' -f1-3 /proc/load
 run() { # name, then sandbox-trace run flags, --, command
   local name=$1
   shift
-  rm -f "$out/$name.json"
+  rm -f "$out/$name.json" "$out/$name.json.gz"
   # The command's stdout and stderr go to the VM's disk, not to the
   # host-shared mount, and are copied to $out after the run.
   {
     echo "\$ sandbox-trace run $*"
     # sandbox-trace exits non-zero if it or the command fails. The check
     # then fails the case, and the other cases still run.
-    "$bin" run -json "$out/$name.json" -top 8 -timeline 12 "$@" || true
+    "$bin" run -record "$out/$name.json.gz" -json "$out/$name.json" -top 8 -timeline 12 "$@" || true
   } >"$tmp/$name.txt" 2>&1
   cp "$tmp/$name.txt" "$out/$name.txt"
 }
