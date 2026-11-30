@@ -8,6 +8,7 @@ import (
 
 	"github.com/dbabi/sandbox-trace/internal/capture"
 	"github.com/dbabi/sandbox-trace/internal/event"
+	"github.com/dbabi/sandbox-trace/internal/syscalls"
 )
 
 // State of a thread over an interval.
@@ -29,6 +30,7 @@ type interval struct {
 	// identifiable waker (irq context, lost event, or unknown).
 	waker     *thread
 	wakerIRQ  bool
+	wakerPid  uint32 // the waker's process (tgid)
 	wakerComm string
 	wakerLost bool // the waker is a task whose fork record was dropped
 	prevState uint64
@@ -147,6 +149,9 @@ type model struct {
 	root    *thread
 	execs   []execInfo
 	end     uint64 // last timestamp in the capture or the run's end
+	// The root's first execve, where the shim execs the command: its entry
+	// and its exec event (0 if not seen).
+	execIn, execDone uint64
 }
 
 type execInfo struct {
@@ -331,7 +336,13 @@ func build(c *capture.Capture) *model {
 					t.cur, t.since, t.dead = Running, e.TS, 0
 				}
 			}
-			t.setComm(e.TS, e.Comm)
+			ts := e.TS
+			if t == m.root && m.execIn != 0 && m.execDone == 0 {
+				// The shim exec'd the command. The work of that execve is the
+				// command's, so it carries the command's name.
+				m.execDone, ts = e.TS, m.execIn
+			}
+			t.setComm(ts, e.Comm)
 			t.setCg(e.TS, e.Cgid)
 			t.pidns = e.A
 			m.execs = append(m.execs, execInfo{ts: e.TS, t: t, filename: e.Filename, pidns: e.A, cgid: e.Cgid})
@@ -346,7 +357,7 @@ func build(c *capture.Capture) *model {
 			}
 			switch t.cur {
 			case Blocked, Unknown:
-				iv := interval{state: Blocked, wakerComm: e.Comm, wakerIRQ: e.B == 1, prevState: t.blockPrev}
+				iv := interval{state: Blocked, wakerComm: e.Comm, wakerIRQ: e.B == 1, wakerPid: e.Pid, prevState: t.blockPrev}
 				// A dead thread's tid may now belong to an untracked task.
 				if wk := known(e.Tid); !iv.wakerIRQ && wk != nil && wk.cur != Dead {
 					iv.waker = wk
@@ -426,6 +437,9 @@ func build(c *capture.Capture) *model {
 			t.closeSyscall(e.TS)
 			t.sys = append(t.sys, span{start: e.TS, end: 0, v: e.A})
 			t.sysOpen = true
+			if t == m.root && m.execIn == 0 && syscalls.Name(c.Meta.Arch, int64(e.A)) == "execve" {
+				m.execIn = e.TS
+			}
 		case event.SysExit:
 			if t := known(e.Tid); t != nil {
 				t.setCg(e.TS, e.Cgid)

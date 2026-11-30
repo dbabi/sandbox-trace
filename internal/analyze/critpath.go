@@ -19,7 +19,7 @@ const (
 	KindIO      Kind = "block I/O wait" // blocked while own block request in flight
 	KindDNS     Kind = "DNS wait"       // blocked with a DNS query outstanding
 	KindBlocked Kind = "blocked"        // blocked, woken by an untracked task/irq
-	KindTool    Kind = "sandbox-trace"  // release and reap of the command by this tool
+	KindTool    Kind = "sandbox-trace"  // release, launch shim and reap of the command by this tool
 	KindUnknown Kind = "unknown"        // no data (gap in the trace)
 )
 
@@ -52,6 +52,12 @@ type walker struct {
 }
 
 func (w *walker) emit(t *thread, s, e uint64, k Kind, detail, waker string) {
+	if s < w.m.execIn && k != KindTool && k != KindUnknown {
+		// Before the root's first execve, the shim runs: this tool's time.
+		x := min(e, w.m.execIn)
+		w.emit(t, s, x, KindTool, "shim", "")
+		s = x
+	}
 	if e <= s {
 		return
 	}
@@ -107,6 +113,10 @@ func (w *walker) attribute(t *thread, from, to uint64, depth int) {
 				w.attribute(wk, s, e, depth+1)
 			} else if iv.wakerComm == toolComm && !iv.wakerIRQ {
 				w.emit(t, s, e, KindTool, "release", "")
+			} else if t == w.m.root && iv.start >= w.m.execIn && iv.start < w.m.execDone && !iv.wakerIRQ && iv.wakerPid == t.tgid {
+				// The shim's execve waits for the shim's own Go threads,
+				// which are not traced, to exit.
+				w.emit(t, s, e, KindTool, "shim", "")
 			} else if iv.wakerLost || hits(t.waitLost, s, e) || hits(t.proc.dnsLost, s, e) {
 				// A dropped record hides who ended the wait or what it was.
 				w.emit(t, s, e, KindUnknown, "", "")
