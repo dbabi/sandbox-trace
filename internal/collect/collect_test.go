@@ -125,13 +125,18 @@ func TestTraceShellPipeline(t *testing.T) {
 		t.Errorf("forks %d, sleep execs %d, switches %d", forks, sleepExec, switches)
 	}
 	// The shim execs on its leader thread.
+	var rootExec bool
 	for _, e := range c.Events {
 		if e.Type == event.Exec && e.Pid == c.Meta.RootTid {
+			rootExec = true
 			if e.Tid != c.Meta.RootTid || e.Arg != c.Meta.RootTid {
 				t.Errorf("root's first exec: tid %d, old tid %d, want both %d", e.Tid, e.Arg, c.Meta.RootTid)
 			}
 			break
 		}
+	}
+	if !rootExec {
+		t.Errorf("no exec record in the root's process %d", c.Meta.RootTid)
 	}
 	r := analyze.Analyze(c)
 	checkSlept(t, r)
