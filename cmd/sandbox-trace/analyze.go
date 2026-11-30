@@ -98,3 +98,21 @@ func analyzeCmd(args []string) error {
 	}
 	return o.write(os.Stdout, c, "")
 }
+
+// redactCmd writes a copy of a capture with the command's arguments
+// redacted, as run -redact would have recorded it.
+func redactCmd(args []string) error {
+	fs := flag.NewFlagSet("redact", flag.ExitOnError)
+	setUsage(fs, "redact <in.json.gz> <out.json.gz>",
+		"Writes a copy of a capture in which every argument of the traced command\nafter argv[0] is <redacted>, as run -redact records it. Process names, exec\nfile names and cgroup paths stay, and a cgroup path can hold a container id.")
+	fs.Parse(args)
+	if fs.NArg() != 2 {
+		return fmt.Errorf("redact: want an input and an output capture file (got %q)", fs.Args())
+	}
+	c, err := capture.Load(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	c.Redact()
+	return c.Save(fs.Arg(1))
+}

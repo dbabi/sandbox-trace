@@ -8,7 +8,7 @@ Closes #
 
 ## Evidence
 
-<!-- results/ paths or the CI run. Check captures for secrets in command lines before you attach them. -->
+<!-- results/ paths or the CI run. Check captures for secrets in command lines before you attach them; run -redact and sandbox-trace redact keep only argv[0]. -->
 
 ## Risks
 

@@ -1,9 +1,13 @@
 package capture
 
 import (
+	"bytes"
+	"compress/gzip"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/dbabi/sandbox-trace/internal/event"
@@ -70,5 +74,41 @@ func TestSaveMode(t *testing.T) {
 		if err := c.Save(os.DevNull); err != nil {
 			t.Errorf("save to %s: %v", os.DevNull, err)
 		}
+	}
+}
+
+// TestRedact: a redacted capture keeps argv[0] and none of the arguments,
+// in the saved file too. The capture is synthetic: in a real one the
+// arguments also occur elsewhere, as in a cgroup path.
+func TestRedact(t *testing.T) {
+	const marker = "REDACT-ME-7f3a"
+	c := &Capture{Meta: Meta{Version: Version, Command: []string{"/bin/true", "--token=" + marker, marker}}}
+	c.Redact()
+	p := filepath.Join(t.TempDir(), "c.json.gz")
+	if err := c.Save(p); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	zr, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := io.ReadAll(zr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(b, []byte(marker)) {
+		t.Errorf("the saved capture holds %s:\n%s", marker, b)
+	}
+	got, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"/bin/true", "<redacted>", "<redacted>"}; !slices.Equal(got.Meta.Command, want) {
+		t.Errorf("command %q, want %q", got.Meta.Command, want)
 	}
 }

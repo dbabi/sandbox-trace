@@ -4,7 +4,7 @@ labels: [type/bug]
 body:
   - type: markdown
     attributes:
-      value: Do not report a security problem here. See SECURITY.md. A capture holds the traced command line; check it for secrets before you attach it.
+      value: Do not report a security problem here. See SECURITY.md. A capture holds the traced command line. Record it with `run -redact`, or copy it with `sandbox-trace redact in.json.gz out.json.gz`, which keep only argv[0]. Check it for secrets before you attach it.
   - type: textarea
     id: what
     attributes:

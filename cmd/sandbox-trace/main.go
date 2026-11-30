@@ -14,6 +14,7 @@ const usage = `usage:
   sandbox-trace run [flags] -- <command> [args...]   trace a command (root)
   sandbox-trace analyze [flags] <capture.json.gz>   re-analyze a recorded run
   sandbox-trace check                               check what run needs here
+  sandbox-trace redact <in.json.gz> <out.json.gz>   copy a capture without args
   sandbox-trace version
 
 run prints the report to stdout. The traced command's stdout and stderr
@@ -22,11 +23,16 @@ the flags.
 `
 
 // setUsage makes -h print the command's form and what it writes where,
-// then the flags.
+// then the flags, if it has any.
 func setUsage(fs *flag.FlagSet, form, about string) {
 	fs.Usage = func() {
-		fmt.Fprintf(fs.Output(), "usage: sandbox-trace %s\n\n%s\n\nflags:\n", form, about)
-		fs.PrintDefaults()
+		fmt.Fprintf(fs.Output(), "usage: sandbox-trace %s\n\n%s\n", form, about)
+		var flags bool
+		fs.VisitAll(func(*flag.Flag) { flags = true })
+		if flags {
+			fmt.Fprint(fs.Output(), "\nflags:\n")
+			fs.PrintDefaults()
+		}
 	}
 }
 
@@ -68,6 +74,8 @@ func main() {
 		err = analyzeCmd(os.Args[2:])
 	case "check":
 		err = checkCmd(os.Args[2:])
+	case "redact":
+		err = redactCmd(os.Args[2:])
 	case "version":
 		fmt.Println("sandbox-trace", version())
 	case "-h", "--help", "help":

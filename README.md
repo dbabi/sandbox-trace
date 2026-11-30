@@ -156,7 +156,8 @@ Findings from these traces:
 
 `-record file` saves the raw events. `sandbox-trace analyze file`
 re-analyzes them on any OS (`-json` writes the full report, including every
-critical-path segment).
+critical-path segment). `sandbox-trace redact in out` copies a capture with
+every argument of the command after argv[0] replaced by `<redacted>`.
 
 ## What "explained" means, and how it was checked
 
@@ -313,6 +314,8 @@ Flags:
   runs; the command is not killed. 0, the default: when it exits)
 - `-kill-leftovers` (at the end, kill every process still in the launch
   cgroup and remove it)
+- `-redact` (keep only argv[0] of the command in the capture and the
+  reports; every later argument becomes `<redacted>`)
 - `-notrace`, `-wakeup-bytes 262144`
 - `-top`, `-timeline`
 
@@ -393,7 +396,7 @@ ground-truth workloads, and its overhead is measured.
 ## Layout
 
 ```
-cmd/sandbox-trace      CLI (run, analyze)
+cmd/sandbox-trace      CLI (run, analyze, redact, check)
 internal/probe         BPF program (bpf/trace.bpf.c), generated loaders, attach/read
 internal/collect       launcher (cgroup, shim handshake), event reader, memory sampler
 internal/analyze       thread timelines, critical path, per-cgroup stats, text report

@@ -86,9 +86,19 @@ type Capture struct {
 // Version is the current file format version.
 const Version = 1
 
+// Redact replaces every argument of the traced command after argv[0]
+// with "<redacted>". Process names, exec file names and cgroup paths
+// stay, and a cgroup path can hold a container id.
+func (c *Capture) Redact() {
+	for i := 1; i < len(c.Meta.Command); i++ {
+		c.Meta.Command[i] = "<redacted>"
+	}
+}
+
 // Create creates path, or empties it if it exists, for a capture, a
 // report or a Perfetto export. They hold the command line or process
-// names, so the file gets mode 0600, also when it existed before. Only a regular file gets its mode changed, so
+// names, so the file gets mode 0600, also when it existed before. Only a
+// regular file gets its mode changed, so
 // /dev/null or a tty stays as it is.
 func Create(path string) (*os.File, error) {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)

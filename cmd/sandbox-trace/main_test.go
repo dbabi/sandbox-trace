@@ -72,6 +72,7 @@ func TestUsage(t *testing.T) {
 	words := func(s string) string { return strings.Join(strings.Fields(s), " ") }
 	out, err := sandboxTrace("help")
 	for _, s := range []string{"run [flags] -- <command> [args...]", "analyze [flags] <capture.json.gz>", "sandbox-trace check",
+		"sandbox-trace redact <in.json.gz> <out.json.gz>",
 		"run prints the report to stdout", "command's stdout and stderr go to stderr", "run -h", "analyze -h"} {
 		if err != nil || !strings.Contains(words(out), s) {
 			t.Errorf("help: %v, no %q in:\n%s", err, s, out)
@@ -81,13 +82,14 @@ func TestUsage(t *testing.T) {
 	for _, tc := range []struct{ cmd, form, flag string }{
 		{"analyze", "usage: sandbox-trace analyze [flags] <capture.json.gz>\n", "\n  -json file\n"},
 		{"run", "usage: sandbox-trace run [flags] -- <command> [args...]\n", "\n  -dns-port uint\n"},
+		{"redact", "usage: sandbox-trace redact <in.json.gz> <out.json.gz>\n", ""}, // no flags
 	} {
 		if tc.cmd == "run" && runtime.GOOS != "linux" {
 			continue // run_other.go has no flags
 		}
 		out, err := sandboxTrace(tc.cmd, "-h")
-		if i, j := strings.Index(out, tc.form), strings.Index(out, tc.flag); err != nil || i != 0 || j < 0 {
-			t.Errorf("%s -h: %v, want %q first, then the flags; got:\n%s", tc.cmd, err, tc.form, out)
+		if err != nil || !strings.HasPrefix(out, tc.form) || !strings.Contains(out, tc.flag) || strings.Contains(out, "\nflags:\n") != (tc.flag != "") {
+			t.Errorf("%s -h: %v, want %q first, then the flags if it has any; got:\n%s", tc.cmd, err, tc.form, out)
 		}
 		if tc.cmd == "run" && !strings.Contains(words(out), "report goes to stdout. The traced command's stdout and stderr go to stderr.") {
 			t.Errorf("run -h does not say where the report and the command's output go:\n%s", out)

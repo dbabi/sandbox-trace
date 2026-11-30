@@ -33,6 +33,7 @@ func runCmd(args []string) (int, error) {
 	hooks := fs.String("hooks", strings.Join(probe.Groups, ","), "hook groups to attach (sched is always on)")
 	duration := fs.Duration("duration", 0, "stop tracing this long after the start even if the command still runs; it is not killed (0: when it exits)")
 	killLeft := fs.Bool("kill-leftovers", false, "at the end, kill every process still in the launch cgroup (cgroup.kill) and remove the cgroup")
+	redact := fs.Bool("redact", false, "keep only argv[0] of the command in the capture and the reports; each later argument becomes <redacted>")
 	fs.Parse(args)
 	cmd := fs.Args()
 	if len(cmd) == 0 {
@@ -96,6 +97,9 @@ func runCmd(args []string) (int, error) {
 			return 0, errors.New("run: needs root (see sandbox-trace check)")
 		}
 		return 0, err
+	}
+	if *redact {
+		c.Redact()
 	}
 	if err := errors.Join(o.write(os.Stdout, c, *record), err); err != nil {
 		return 0, err

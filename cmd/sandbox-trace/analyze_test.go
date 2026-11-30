@@ -129,3 +129,39 @@ func TestEmitJSONMode(t *testing.T) {
 	}
 	checkReport(t, report)
 }
+
+// TestRedactCmd: sandbox-trace redact writes a copy of a capture whose
+// command keeps only argv[0], and whose report is the original's in
+// every other field.
+func TestRedactCmd(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "redacted.json.gz")
+	cmd := exec.Command(os.Args[0], "redact", testCapture, out)
+	cmd.Env = append(os.Environ(), mainEnv+"=1")
+	if b, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("redact: %v: %s", err, b)
+	}
+	orig, err := capture.Load(testCapture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	red, err := capture.Load(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, got := analyze.Analyze(orig), analyze.Analyze(red)
+	if s := strings.Join(got.Command, " "); s != "runc <redacted> <redacted>" {
+		t.Errorf("command %q, want runc <redacted> <redacted>", s)
+	}
+	want.Command = got.Command
+	wj, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gj, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(wj) != string(gj) {
+		t.Error("the redacted capture's report differs from the original's in more than the command")
+	}
+}
