@@ -5,20 +5,28 @@ sudo bin/probe.test -test.v -test.count=1
 === RUN   TestHookPrograms
 --- PASS: TestHookPrograms (0.00s)
 === RUN   TestLoadMissingTarget
---- PASS: TestLoadMissingTarget (0.78s)
+--- PASS: TestLoadMissingTarget (0.76s)
 PASS
 sudo bin/collect.test -test.v -test.count=1
 === RUN   TestTraceShellPipeline
 --- PASS: TestTraceShellPipeline (0.77s)
 === RUN   TestNoTrace
---- PASS: TestNoTrace (0.03s)
+--- PASS: TestNoTrace (0.01s)
 === RUN   TestHooksSubset
 --- PASS: TestHooksSubset (0.07s)
 === RUN   TestTrackedMapFull
-    collect_test.go:153: tracked full 2, bio_inflight full 0
---- PASS: TestTrackedMapFull (0.91s)
+    collect_test.go:155: tracked full 2, bio_inflight full 0
+--- PASS: TestTrackedMapFull (0.81s)
 === RUN   TestDNSQueryAndResponse
-    collect_test.go:171: udp_recvmsg takes 4 arguments in this kernel's BTF
+    collect_test.go:173: udp_recvmsg takes 4 arguments in this kernel's BTF
 --- PASS: TestDNSQueryAndResponse (0.80s)
+=== RUN   TestShortLivedCgroup
+    collect_test.go:254: wakeup-bytes 262144: exit 0, 1760 records, /sandbox-trace-short-27383 id 57026, 2 memory samples
+    collect_test.go:254: wakeup-bytes 0: exit 0, 1777 records, /sandbox-trace-short-27383 id 57228, 4 memory samples
+--- PASS: TestShortLivedCgroup (1.60s)
+=== RUN   TestSamplerSlowLookup
+--- PASS: TestSamplerSlowLookup (0.03s)
+=== RUN   TestSamplerSamplesNewCgroupAtOnce
+--- PASS: TestSamplerSamplesNewCgroupAtOnce (0.00s)
 PASS
 exit=0

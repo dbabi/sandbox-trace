@@ -10,8 +10,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
-	"sync"
 	"syscall"
 	"time"
 
@@ -182,6 +180,16 @@ func newCapture(args []string, l *launcher) *capture.Capture {
 	}
 }
 
+// lookupCgroup names a cgroup from its id: from its file handle, or else
+// (without CAP_DAC_READ_SEARCH) by walking cgroupfs.
+func lookupCgroup(id uint64) (string, bool) {
+	if path, err := cgroups.Path(cgroups.Root, id); err == nil {
+		return path, true
+	}
+	path, ok := cgroups.Resolve(cgroups.Root)[id]
+	return path, ok
+}
+
 // Run traces args until the command exits.
 func Run(args []string, opt Options) (*capture.Capture, error) {
 	if opt.NoTrace {
@@ -215,11 +223,8 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 		return nil, err
 	}
 
-	var mu sync.Mutex // guards c.Cgroups and c.Mem
-	newCg := make(chan uint64, 1024)
 	readDone := make(chan error, 1)
 	go func() {
-		seen := map[uint64]bool{}
 		for {
 			e, err := p.Read()
 			if err != nil {
@@ -231,76 +236,30 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 				return
 			}
 			c.Events = append(c.Events, e)
-			if e.Cgid != 0 && !seen[e.Cgid] {
-				seen[e.Cgid] = true
-				select {
-				case newCg <- e.Cgid:
-				default:
-				}
-			}
 		}
 	}()
 
-	stopSampler := make(chan struct{})
+	// New cgroups come straight from the probe, not from the records, which
+	// the reader may only see at the end (wakeup bytes).
+	s := &sampler{c: c, lookup: lookupCgroup, now: monoNow}
+	if sampleMem {
+		s.read = func(path string) (uint64, error) { return cgroups.MemoryCurrent(cgroups.Root, path) }
+	}
+	newCg := make(chan uint64, 64)
+	go func() {
+		defer close(newCg)
+		for {
+			id, err := p.ReadCgroup()
+			if err != nil {
+				return // flushed at the end, or closed
+			}
+			newCg <- id
+		}
+	}()
 	samplerDone := make(chan struct{})
 	go func() {
 		defer close(samplerDone)
-		pending := map[uint64]int{} // id -> failed lookups
-		var lastWalk time.Time
-		t := time.NewTicker(opt.MemInterval)
-		defer t.Stop()
-		for {
-			select {
-			case <-stopSampler:
-				return
-			case id := <-newCg:
-				mu.Lock()
-				_, ok := c.Cgroups[id]
-				mu.Unlock()
-				if !ok {
-					pending[id] = 0
-				}
-			case <-t.C:
-				// Walking cgroupfs costs CPU the traced command could use:
-				// at most every 20ms, and give up on ids that never appear.
-				if len(pending) > 0 && time.Since(lastWalk) >= 20*time.Millisecond {
-					lastWalk = time.Now()
-					all := cgroups.Resolve(cgroups.Root)
-					mu.Lock()
-					for id, n := range pending {
-						if path, ok := all[id]; ok {
-							c.Cgroups[id] = path
-							delete(pending, id)
-						} else if n >= 25 {
-							delete(pending, id)
-						} else {
-							pending[id] = n + 1
-						}
-					}
-					mu.Unlock()
-				}
-				mu.Lock()
-				ids := make(map[uint64]string, len(c.Cgroups))
-				for id, path := range c.Cgroups {
-					ids[id] = path
-				}
-				mu.Unlock()
-				if !sampleMem {
-					continue
-				}
-				now := monoNow()
-				for id, path := range ids {
-					if path == "/" || strings.HasSuffix(path, ".slice") {
-						continue // shared parents say nothing about one sandbox
-					}
-					if b, err := cgroups.MemoryCurrent(cgroups.Root, path); err == nil {
-						mu.Lock()
-						c.Mem = append(c.Mem, capture.MemSample{TS: now, Cgid: id, Bytes: b})
-						mu.Unlock()
-					}
-				}
-			}
-		}
+		s.run(opt.MemInterval, newCg)
 	}()
 
 	werr := l.run(&c.Meta)
@@ -310,7 +269,6 @@ func Run(args []string, opt Options) (*capture.Capture, error) {
 	if derr := <-readDone; rerr == nil {
 		rerr = derr
 	}
-	close(stopSampler)
 	<-samplerDone
 	if n, err := p.Lost(); err == nil {
 		c.Meta.Lost = n

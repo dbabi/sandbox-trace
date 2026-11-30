@@ -5,6 +5,7 @@
 package probe
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 
@@ -22,6 +23,7 @@ type Probe struct {
 	maps  traceMaps
 	links []link.Link
 	rd    *ringbuf.Reader
+	cgrd  *ringbuf.Reader // new_cgroups
 	// Attached lists the hook groups that attached; Missing the ones that
 	// did not (with the reason), so reports can say what was not measured.
 	Attached []string
@@ -122,6 +124,9 @@ func load(spec *ebpf.CollectionSpec, want map[string]bool) (*Probe, error) {
 		return nil, err
 	}
 	p.rd, err = ringbuf.NewReader(p.maps.Events)
+	if err == nil {
+		p.cgrd, err = ringbuf.NewReader(p.maps.NewCgroups)
+	}
 	if err != nil {
 		p.Close()
 		return nil, err
@@ -171,9 +176,24 @@ func (p *Probe) Read() (event.Event, error) {
 	return event.Decode(rec.RawSample)
 }
 
-// Flush makes a blocked Read return: pending records first, then an error
-// for which IsFlushed is true.
-func (p *Probe) Flush() error { return p.rd.Flush() }
+// ReadCgroup blocks until a tracked task runs in a cgroup for the first
+// time, and returns the cgroup's id. It does not wait for wakeup bytes.
+// After Flush it returns the ids still pending, then an error for which
+// IsFlushed is true.
+func (p *Probe) ReadCgroup() (uint64, error) {
+	rec, err := p.cgrd.Read()
+	if err != nil {
+		return 0, err
+	}
+	if len(rec.RawSample) < 8 {
+		return 0, fmt.Errorf("cgroup record of %d bytes", len(rec.RawSample))
+	}
+	return binary.LittleEndian.Uint64(rec.RawSample), nil
+}
+
+// Flush makes blocked Read and ReadCgroup calls return: pending records
+// first, then an error for which IsFlushed is true.
+func (p *Probe) Flush() error { return errors.Join(p.rd.Flush(), p.cgrd.Flush()) }
 
 // Lost returns how many records the kernel dropped because the ring buffer
 // was full.
@@ -207,6 +227,9 @@ func sum(m *ebpf.Map, k uint32) (uint64, error) {
 func (p *Probe) Close() error {
 	if p.rd != nil {
 		p.rd.Close()
+	}
+	if p.cgrd != nil {
+		p.cgrd.Close()
 	}
 	for _, l := range p.links {
 		l.Close()

@@ -107,6 +107,22 @@ struct {
 	__type(value, struct bio_start);
 } bio_inflight SEC(".maps");
 
+// Cgroups that tracked tasks ran in. The first time one shows up, its id
+// also goes to new_cgroups, which always wakes its reader: user space must
+// name and sample a short-lived container cgroup while it exists, whatever
+// wakeup_bytes is.
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(max_entries, 4096);
+	__type(key, u64);
+	__type(value, u8);
+} cgroups_seen SEC(".maps");
+
+struct {
+	__uint(type, BPF_MAP_TYPE_RINGBUF);
+	__uint(max_entries, 64 << 10);
+} new_cgroups SEC(".maps");
+
 // Wake the reader only once this much data is pending (set by the loader;
 // 0 wakes it for every record). Waking it on every record sends an IPI per
 // event, which on a VM with idle vCPUs costs far more than the record
@@ -120,6 +136,22 @@ static __always_inline void submit(void *e)
 			    BPF_RB_NO_WAKEUP;
 
 	bpf_ringbuf_submit(e, flags);
+}
+
+// Called with the cgroup of a tracked task that is running.
+static __always_inline void note_cgroup(u64 cgid)
+{
+	u8 one = 1;
+	u64 *e;
+
+	if (bpf_map_lookup_elem(&cgroups_seen, &cgid) ||
+	    bpf_map_update_elem(&cgroups_seen, &cgid, &one, BPF_NOEXIST))
+		return;
+	e = bpf_ringbuf_reserve(&new_cgroups, sizeof(*e), 0);
+	if (!e)
+		return;
+	*e = cgid;
+	bpf_ringbuf_submit(e, BPF_RB_FORCE_WAKEUP);
 }
 
 static __always_inline bool is_tracked(u32 tid)
@@ -215,6 +247,7 @@ int BPF_PROG(on_fork, struct task_struct *parent, struct task_struct *child)
 	e = reserve(EV_FORK);
 	if (!e)
 		return 0;
+	note_cgroup(e->cgid);
 	e->arg = ctid;
 	e->a = pidns_of(child);
 	e->b = BPF_CORE_READ(child, tgid);
@@ -242,6 +275,7 @@ int BPF_PROG(on_exec, struct task_struct *p, pid_t old_pid, struct linux_binprm 
 		return 0;
 	}
 	fill(&e->h, EV_EXEC);
+	note_cgroup(e->h.cgid);
 	e->h.arg = old_pid;
 	e->h.a = pidns_of(p);
 	bpf_probe_read_kernel_str(e->filename, sizeof(e->filename), BPF_CORE_READ(bprm, filename));
@@ -279,6 +313,8 @@ int BPF_PROG(on_switch, bool preempt, struct task_struct *prev, struct task_stru
 		return 0;
 	e = reserve(EV_SWITCH);
 	if (e) {
+		if (pt)
+			note_cgroup(e->cgid);
 		e->arg = ntid;
 		e->a = prev_state;
 		e->b = preempt ? 1 : 0;
@@ -332,6 +368,7 @@ int BPF_PROG(on_sys_enter, struct pt_regs *regs, long id)
 	e = reserve(EV_SYS_ENTER);
 	if (!e)
 		return 0;
+	note_cgroup(e->cgid);
 	e->a = id;
 	submit(e);
 	return 0;

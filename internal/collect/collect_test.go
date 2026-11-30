@@ -7,12 +7,14 @@ import (
 	"net"
 	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/cilium/ebpf/btf"
 
 	"github.com/dbabi/sandbox-trace/internal/analyze"
+	"github.com/dbabi/sandbox-trace/internal/cgroups"
 	"github.com/dbabi/sandbox-trace/internal/event"
 )
 
@@ -216,5 +218,61 @@ func TestDNSQueryAndResponse(t *testing.T) {
 	}
 	if waitNS < 45e6 || waitNS > 80e6 {
 		t.Errorf("DNS wait %d ns, want ~50ms; rows %v", waitNS, r.ByDetail)
+	}
+}
+
+// TestShortLivedCgroup traces a shell that moves itself into a new cgroup
+// for 2 to 3 ms, then back, and removes it. The run writes too few records
+// to wake the reader before the end, yet the cgroup must be named and
+// sampled while it exists.
+func TestShortLivedCgroup(t *testing.T) {
+	needRoot(t)
+	name := fmt.Sprintf("/sandbox-trace-short-%d", os.Getpid())
+	defer os.Remove(cgroups.Root + name)
+	// Builtins only, but mkdir and rmdir: few records. The loop takes 2-3 ms.
+	script := fmt.Sprintf(`read -r home < /proc/self/cgroup
+mkdir %[1]s%[2]s && echo $$ > %[1]s%[2]s/cgroup.procs
+i=0; while [ $i -lt 3000 ]; do i=$((i+1)); done
+echo $$ > %[1]s${home#0::}/cgroup.procs && rmdir %[1]s%[2]s`, cgroups.Root, name)
+	for _, wakeup := range []uint64{256 << 10, 0} {
+		c, err := Run([]string{"/bin/sh", "-c", script}, Options{DNSPort: 53, WakeupBytes: wakeup, Stdout: os.Stderr, Stderr: os.Stderr})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var id uint64
+		for k, v := range c.Cgroups {
+			if v == name {
+				id = k
+			}
+		}
+		samples := 0
+		for _, m := range c.Mem {
+			if m.Cgid == id {
+				samples++
+			}
+		}
+		t.Logf("wakeup-bytes %d: exit %d, %d records, %s id %d, %d memory samples", wakeup, c.Meta.ExitCode, len(c.Events), name, id, samples)
+		if c.Meta.ExitCode != 0 {
+			t.Errorf("exit code %d", c.Meta.ExitCode)
+		}
+		if n := len(c.Events) * (event.HeaderSize + 8); n > 192<<10 {
+			t.Errorf("%d bytes of records: not well under the 256 KiB that wake the reader", n)
+		}
+		if id == 0 || samples == 0 {
+			t.Errorf("cgroup %s: id %d, %d memory samples; want it named and sampled", name, id, samples)
+		}
+	}
+	// The lookup must not depend on the cgroupfs walk it falls back to.
+	own, err := os.ReadFile("/proc/self/cgroup")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel := strings.TrimSpace(strings.TrimPrefix(string(own), "0::"))
+	var st syscall.Stat_t
+	if err := syscall.Stat(cgroups.Root+rel, &st); err != nil {
+		t.Fatal(err)
+	}
+	if path, err := cgroups.Path(cgroups.Root, st.Ino); err != nil || path != rel {
+		t.Errorf("cgroups.Path of this test's cgroup: %q, %v; want %q", path, err, rel)
 	}
 }
