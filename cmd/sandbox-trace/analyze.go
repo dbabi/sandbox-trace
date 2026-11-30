@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/dbabi/sandbox-trace/internal/analyze"
@@ -24,30 +26,35 @@ func (o *outFlags) register(fs *flag.FlagSet) {
 	fs.IntVar(&o.timeline, "timeline", 40, "timeline marks to print")
 }
 
-func (o *outFlags) emit(c *capture.Capture) error {
+// write saves c to record if that is set, writes the -json report and the
+// -perfetto export, then prints the text report to w. The files come
+// first, so that a closed stdout pipe cannot stop them, and one that fails
+// does not stop the rest. The error names each path that failed.
+func (o *outFlags) write(w io.Writer, c *capture.Capture, record string) error {
+	var errs []error
+	if record != "" {
+		errs = append(errs, c.Save(record))
+	}
 	r := analyze.Analyze(c)
-	r.WriteText(os.Stdout, analyze.TextOptions{Top: o.top, Timeline: o.timeline})
 	if o.json != "" {
 		b, err := json.MarshalIndent(r, "", " ")
-		if err != nil {
-			return err
+		if err == nil {
+			err = os.WriteFile(o.json, append(b, '\n'), 0o644)
 		}
-		if err := os.WriteFile(o.json, append(b, '\n'), 0o644); err != nil {
-			return err
+		errs = append(errs, err)
+	}
+	if o.perfetto != "" {
+		f, err := os.Create(o.perfetto)
+		if err == nil {
+			err = r.WritePerfetto(f)
+			if cerr := f.Close(); err == nil {
+				err = cerr
+			}
 		}
+		errs = append(errs, err)
 	}
-	if o.perfetto == "" {
-		return nil
-	}
-	f, err := os.Create(o.perfetto)
-	if err != nil {
-		return err
-	}
-	if err := r.WritePerfetto(f); err != nil {
-		f.Close()
-		return err
-	}
-	return f.Close()
+	r.WriteText(w, analyze.TextOptions{Top: o.top, Timeline: o.timeline})
+	return errors.Join(errs...)
 }
 
 func analyzeCmd(args []string) error {
@@ -62,5 +69,5 @@ func analyzeCmd(args []string) error {
 	if err != nil {
 		return err
 	}
-	return o.emit(c)
+	return o.write(os.Stdout, c, "")
 }

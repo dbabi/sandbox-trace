@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -42,6 +43,15 @@ func runCmd(args []string) error {
 	if err != nil {
 		return err
 	}
+	// Check the output paths now, so that a bad one does not cost a run.
+	for _, p := range []string{*record, o.json, o.perfetto} {
+		if p == "" {
+			continue
+		}
+		if err := checkWritable(p); err != nil {
+			return err
+		}
+	}
 	c, err := collect.Run(cmd, collect.Options{
 		DNSPort:       uint16(*dnsPort),
 		Hooks:         want,
@@ -56,13 +66,22 @@ func runCmd(args []string) error {
 	if err != nil && c == nil {
 		return err
 	}
-	if *record != "" {
-		if serr := c.Save(*record); serr != nil {
-			return serr
-		}
+	return errors.Join(o.write(os.Stdout, c, *record), err)
+}
+
+// checkWritable reports whether path can be created or replaced. It
+// leaves an existing file as it is, and removes a file it had to create.
+func checkWritable(path string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err == nil {
+		f.Close()
+		return os.Remove(path)
 	}
-	if eerr := o.emit(c); eerr != nil {
-		return eerr
+	if !errors.Is(err, os.ErrExist) {
+		return err
 	}
-	return err
+	if f, err = os.OpenFile(path, os.O_WRONLY, 0); err != nil {
+		return err
+	}
+	return f.Close()
 }
