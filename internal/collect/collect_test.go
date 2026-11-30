@@ -678,3 +678,22 @@ echo $$ > %[1]s${home#0::}/cgroup.procs && rmdir %[1]s%[2]s`, cgroups.Root, name
 		t.Errorf("cgroups.Path of this test's cgroup: %q, %v; want %q", path, err, rel)
 	}
 }
+
+// TestMemSamples runs the memory.current sampler, which most other traced
+// tests turn off, over a command that outlasts ten sampling intervals.
+func TestMemSamples(t *testing.T) {
+	needRoot(t)
+	c, err := Run([]string{"/bin/sleep", "0.05"}, Options{DNSPort: 53, MemInterval: 5 * time.Millisecond, WakeupBytes: 256 << 10, Stdout: os.Stderr, Stderr: os.Stderr})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var launch int
+	for _, s := range c.Mem {
+		if s.Cgid == c.Meta.LaunchCgroup && s.Bytes > 0 {
+			launch++
+		}
+	}
+	if launch == 0 {
+		t.Errorf("%d memory.current samples, none of the launch cgroup, in %d ms", len(c.Mem), (c.Meta.EndNS-c.Meta.StartNS)/1e6)
+	}
+}

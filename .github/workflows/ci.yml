@@ -17,6 +17,7 @@ jobs:
       fail-fast: false
       matrix: {os: [ubuntu-26.04, ubuntu-26.04-arm]}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -33,6 +34,10 @@ jobs:
       fail-fast: false
       matrix: {os: [ubuntu-26.04-arm, ubuntu-24.04-arm]}
     runs-on: ${{ matrix.os }}
+    # Covers setup, the -race builds and three 5m test timeouts in a row, so
+    # a hang ends in that test binary's goroutine dump, printed by the ||
+    # branch below.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -42,10 +47,10 @@ jobs:
         run: go build -o bin/sandbox-trace ./cmd/sandbox-trace && sudo bin/sandbox-trace check
       - name: go test internal/probe, internal/collect and the run exit status as root
         run: |
-          go test -c -o probe.test ./internal/probe/
-          go test -c -o collect.test ./internal/collect/
-          go test -c -o cli.test ./cmd/sandbox-trace/
-          { sudo ./probe.test -test.v -test.count=1 && sudo ./collect.test -test.v -test.count=1 && sudo ./cli.test -test.v -test.count=1 -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
+          go test -race -c -o probe.test ./internal/probe/
+          go test -race -c -o collect.test ./internal/collect/
+          go test -race -c -o cli.test ./cmd/sandbox-trace/
+          { sudo ./probe.test -test.v -test.count=1 -test.timeout=5m && sudo ./collect.test -test.v -test.count=1 -test.timeout=5m && sudo ./cli.test -test.v -test.count=1 -test.timeout=5m -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
           cat integration.log
           if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
   # The same tests on x86-64. The test check does not need this job yet: the
@@ -53,6 +58,7 @@ jobs:
   # so a failure here must not block a merge.
   integration-amd64:
     runs-on: ubuntu-26.04
+    timeout-minutes: 25 # as for integration
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -62,16 +68,17 @@ jobs:
         run: go build -o bin/sandbox-trace ./cmd/sandbox-trace && sudo bin/sandbox-trace check
       - name: go test internal/probe, internal/collect and the run exit status as root
         run: |
-          go test -c -o probe.test ./internal/probe/
-          go test -c -o collect.test ./internal/collect/
-          go test -c -o cli.test ./cmd/sandbox-trace/
-          { sudo ./probe.test -test.v -test.count=1 && sudo ./collect.test -test.v -test.count=1 && sudo ./cli.test -test.v -test.count=1 -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
+          go test -race -c -o probe.test ./internal/probe/
+          go test -race -c -o collect.test ./internal/collect/
+          go test -race -c -o cli.test ./cmd/sandbox-trace/
+          { sudo ./probe.test -test.v -test.count=1 -test.timeout=5m && sudo ./collect.test -test.v -test.count=1 -test.timeout=5m && sudo ./cli.test -test.v -test.count=1 -test.timeout=5m -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
           cat integration.log
           if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
   macos:
     # Off Linux the CLI builds run_other.go instead of run_linux.go, and
     # analyze must still replay a recorded capture.
     runs-on: macos-26
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -85,6 +92,7 @@ jobs:
     needs: [unit, integration, macos]
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - run: test "$UNIT" = success && test "$INTEGRATION" = success && test "$MACOS" = success
         env:
@@ -93,6 +101,7 @@ jobs:
           MACOS: '${{ needs.macos.result }}'
   lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
