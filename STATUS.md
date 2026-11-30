@@ -69,8 +69,8 @@ clock read traps under nested virt, so these are better on bare metal:
 ## Blocked / needs the owner
 
 - Publishing. Creating the GitHub repo and pushing is the owner's call.
-  Local history is ready: commits use
-  `67227155+dbabi@users.noreply.github.com`, and no corp alias appears in
+  Local history is ready: every commit uses
+  `Ammar Al-Dbabi <aldbabi.ammar@gmail.com>`, and no corp alias appears in
   any file or capture.
 
 ## Environment notes

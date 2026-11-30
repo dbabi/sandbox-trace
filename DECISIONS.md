@@ -90,9 +90,11 @@ to files under `results/`.
 22. **No Perfetto/Chrome export in v0.** The brief lists it under "later".
     The JSON report already holds every critical-path segment, so the
     export is a formatter.
-23. **Commit identity: `Ammar <67227155+dbabi@users.noreply.github.com>`,
-    set repo-local.** The owner asked for the GitHub email. It is the
-    address agentbox's public history uses. The first 7 commits had picked
-    up the global corp address, so they were rewritten (same trees), and
-    the backup refs and reflog were purged. No file or capture contains
-    the corp alias (scanned, including inside the `.gz` captures).
+23. **Commit identity: `Ammar Al-Dbabi <aldbabi.ammar@gmail.com>`, set
+    repo-local, for author and committer.** This is the owner's rule; no
+    other identity is allowed. The first commits had picked up the global
+    corp address. Next they used the GitHub noreply address. Both were
+    rewritten (`git rebase -r --root --exec 'git commit --amend ...'`, same
+    trees, local backup branch `backup/pre-email-rewrite-main`). No file or
+    capture contains the corp alias (scanned, including inside the `.gz`
+    captures).
