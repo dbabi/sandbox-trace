@@ -22,8 +22,8 @@ publishing.
     [results/integration.txt](results/integration.txt))
 - [x] README.md lists the kernel requirements.
 
-Quality gate: `make all` = gofmt, `go vet`, shellcheck,
-`go test -race`, build. Output:
+Quality gate: `make all` = gofmt, `go mod tidy -diff`, `go vet`,
+staticcheck, shellcheck, govulncheck, `go test -race`, build. Output:
 [results/checks.txt](results/checks.txt) (re-run after the last code
 change).
 

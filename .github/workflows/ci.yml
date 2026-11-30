@@ -108,14 +108,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version-file: go.mod}
       - run: sudo apt-get update && sudo apt-get install -y shellcheck
-      - name: gofmt
-        run: test -z "$(gofmt -l . | tee /dev/stderr)"
-      - name: go mod tidy
-        run: go mod tidy -diff
-      - run: go vet ./...
-      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./... # 2026.2.2
-      - run: shellcheck scripts/*.sh
-      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
-      # the mascot files are built from mascot/src; a rebuild must change nothing
+      # gofmt, go mod tidy -diff, go vet, staticcheck, shellcheck, govulncheck
+      - run: make lint
+      # the mascot files are built from mascot/src; a rebuild must change nothing.
+      # CI only, not in make lint: it fails on any uncommitted mascot change.
       - name: mascot build is up to date
         run: python3 -I mascot/tools/build.py && git diff --exit-code -- mascot && test -z "$(git status --porcelain -- mascot)"

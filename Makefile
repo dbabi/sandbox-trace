@@ -18,10 +18,14 @@ generate: vmlinux
 test:
 	$(GO) test -race ./...
 
+# staticcheck and govulncheck run at the versions in go.mod (tools/tools.go).
 lint:
 	test -z "$$(gofmt -l .)" || (gofmt -l . && exit 1)
+	$(GO) mod tidy -diff
 	$(GO) vet ./...
+	$(GO) run honnef.co/go/tools/cmd/staticcheck ./...
 	shellcheck scripts/*.sh
+	$(GO) run golang.org/x/vuln/cmd/govulncheck ./...
 
 clean:
 	rm -rf bin

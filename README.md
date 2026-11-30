@@ -295,7 +295,8 @@ limactl create --name=sandbox-trace vm/sandbox-trace.yaml && limactl start sandb
 limactl shell sandbox-trace
 cd ~/workplace/sandbox-trace          # mounted from the host
 ./scripts/vm-provision.sh             # runc, crun, runsc, bpftrace, clang, go
-make all                              # gofmt, vet, shellcheck, test -race, build
+make all                              # gofmt, mod tidy, vet, staticcheck,
+                                      # shellcheck, govulncheck, test -race, build
 make integration                      # root-only end-to-end tests
 sudo ./scripts/mk-bundle.sh /var/lib/sandbox-trace/bundles/true /bin/true
 cd /var/lib/sandbox-trace/bundles/true

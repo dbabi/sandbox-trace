@@ -94,8 +94,13 @@ to files under `results/`.
     Apache-2.0.** The kernel requires a GPL-compatible license string for
     the tracing helpers.
 18. **Dependencies: `github.com/cilium/ebpf` v0.22.0 (MIT) and
-    `golang.org/x/sys`.** Nothing else, standard library otherwise.
-    Fetched with `GOPROXY=direct`.
+    `golang.org/x/sys`.** Nothing else in the binary, standard library
+    otherwise. Fetched with `GOPROXY=direct`. go.mod also pins the lint
+    tools staticcheck (`honnef.co/go/tools`) and govulncheck
+    (`golang.org/x/vuln`). `tools/tools.go` imports them under the
+    `tools` build tag, so they are direct requirements: Dependabot skips
+    `// indirect` ones, and a go.mod `tool` line alone leaves them
+    indirect.
 19. **Validation uses `gnudd` for `O_DIRECT`.** Ubuntu 26.04's `/bin/dd` is
     uutils 0.10.0, whose `iflag=direct` fails with EINVAL.
 20. **The DNS validation uses a loopback-only stub (`tools/dnsstub`, port
