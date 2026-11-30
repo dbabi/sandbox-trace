@@ -41,6 +41,17 @@ func runCmd(args []string) (int, error) {
 	if *duration < 0 {
 		return 0, fmt.Errorf("run: bad -duration %v", *duration)
 	}
+	if err := o.check(); err != nil {
+		return 0, fmt.Errorf("run: %w", err)
+	}
+	if *memEvery == 0 {
+		return 0, fmt.Errorf("run: bad -mem-interval 0 (negative turns sampling off)")
+	}
+	// The ring buffer never holds this much pending data, so the reader
+	// would sleep until the end and records would be lost.
+	if *wakeup >= probe.RingBytes {
+		return 0, fmt.Errorf("run: bad -wakeup-bytes %d (want less than the ring buffer, %d MiB)", *wakeup, probe.RingBytes>>20)
+	}
 	want, err := parseHooks(*hooks)
 	if err != nil {
 		return 0, err

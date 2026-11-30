@@ -26,6 +26,18 @@ func (o *outFlags) register(fs *flag.FlagSet) {
 	fs.IntVar(&o.timeline, "timeline", 40, "timeline marks to print")
 }
 
+// check rejects -top and -timeline below 1, which the text report would
+// replace with its defaults.
+func (o *outFlags) check() error {
+	if o.top < 1 {
+		return fmt.Errorf("bad -top %d (want 1 or more)", o.top)
+	}
+	if o.timeline < 1 {
+		return fmt.Errorf("bad -timeline %d (want 1 or more)", o.timeline)
+	}
+	return nil
+}
+
 // write saves c to record if that is set, writes the -json report and the
 // -perfetto export, then prints the text report to w. The files come
 // first, so that a closed stdout pipe cannot stop them, and one that fails
@@ -72,6 +84,9 @@ func analyzeCmd(args []string) error {
 	var o outFlags
 	o.register(fs)
 	fs.Parse(args)
+	if err := o.check(); err != nil {
+		return fmt.Errorf("analyze: %w", err)
+	}
 	if fs.NArg() != 1 {
 		return fmt.Errorf("analyze: want one capture file")
 	}

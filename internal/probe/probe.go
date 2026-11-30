@@ -67,6 +67,10 @@ func selectGroups(want map[string]bool) (on, off []string) {
 // DefaultWakeupBytes is how much pending data wakes the reader.
 const DefaultWakeupBytes = 256 << 10
 
+// RingBytes is the size of the events ring buffer (max_entries in
+// bpf/trace.bpf.c). The pending data always stays below it.
+const RingBytes = 64 << 20
+
 // Load loads the program, treating dnsPort as DNS, and attaches the hook
 // groups in want (all when want is nil). Only those groups' programs are
 // loaded. The sched group is required; the others are reported in Missing

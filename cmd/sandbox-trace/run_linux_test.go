@@ -44,6 +44,61 @@ func TestRunRejectsNegativeDuration(t *testing.T) {
 	}
 }
 
+// TestFlagErrors: run and analyze reject a -top or -timeline below 1, and
+// run rejects a -mem-interval of 0 and a -wakeup-bytes the ring buffer
+// never holds, each with an error that names the flag. The values the
+// scripts use pass. Without root, run then fails later, in probe.Load, so
+// the test looks for the flag's name in the error, not only for an error.
+func TestFlagErrors(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("as root, a runCmd that passed the checks would trace for real")
+	}
+	// analyzeCmd prints a report for each value it keeps.
+	null, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer null.Close()
+	stdout := os.Stdout
+	os.Stdout = null
+	defer func() { os.Stdout = stdout }()
+
+	flags := []string{"-top", "-timeline", "-mem-interval", "-wakeup-bytes"}
+	for _, tc := range []struct {
+		args    []string
+		bad     string // the flag the error names; "" for a value that passes
+		runOnly bool   // a flag analyze does not have
+	}{
+		{[]string{"-top", "0"}, "-top", false},
+		{[]string{"-top", "-1"}, "-top", false},
+		{[]string{"-timeline", "0"}, "-timeline", false},
+		{[]string{"-top", "8", "-timeline", "12"}, "", false},
+		{[]string{"-mem-interval", "0"}, "-mem-interval", true},
+		{[]string{"-mem-interval", "5ms"}, "", true},
+		{[]string{"-mem-interval", "-1ms"}, "", true},
+		{[]string{"-wakeup-bytes", "67108864"}, "-wakeup-bytes", true},
+		{[]string{"-wakeup-bytes", "67108863"}, "", true},
+		{[]string{"-wakeup-bytes", "0"}, "", true},
+		{[]string{"-wakeup-bytes", "262144"}, "", true},
+	} {
+		check := func(cmd string, err error) {
+			for _, f := range flags {
+				if named := err != nil && strings.Contains(err.Error(), f+" "); named != (f == tc.bad) {
+					t.Errorf("%s %v: error %v", cmd, tc.args, err)
+				}
+			}
+			if tc.bad == "-wakeup-bytes" && (err == nil || !strings.Contains(err.Error(), "64 MiB")) {
+				t.Errorf("%s %v: error %v, want one that gives the ring buffer size", cmd, tc.args, err)
+			}
+		}
+		_, err := runCmd(append(tc.args, "--", "true"))
+		check("run", err)
+		if !tc.runOnly {
+			check("analyze", analyzeCmd(append(tc.args, testCapture)))
+		}
+	}
+}
+
 // TestRunRejectsBadOutputPath: run checks its output paths before it
 // loads the probe or starts the command, and leaves existing files alone.
 func TestRunRejectsBadOutputPath(t *testing.T) {
