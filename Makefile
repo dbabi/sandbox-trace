@@ -28,5 +28,7 @@ clean:
 
 # Root-only integration tests (load BPF, create cgroups).
 integration:
+	$(GO) test -c -o bin/probe.test ./internal/probe/
 	$(GO) test -c -o bin/collect.test ./internal/collect/
+	sudo bin/probe.test -test.v -test.count=1
 	sudo bin/collect.test -test.v -test.count=1

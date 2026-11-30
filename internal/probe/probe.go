@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/cilium/ebpf"
+	"github.com/cilium/ebpf/btf"
 	"github.com/cilium/ebpf/link"
 	"github.com/cilium/ebpf/ringbuf"
 	"github.com/cilium/ebpf/rlimit"
@@ -18,7 +19,7 @@ import (
 
 // Probe is a loaded and attached tracer.
 type Probe struct {
-	objs  traceObjects
+	maps  traceMaps
 	links []link.Link
 	rd    *ringbuf.Reader
 	// Attached lists the hook groups that attached; Missing the ones that
@@ -31,13 +32,36 @@ type Probe struct {
 // without it there is no timeline.
 var Groups = []string{"sched", "syscalls", "faults", "block", "dns"}
 
+// groupProgs are the programs of each hook group.
+var groupProgs = map[string][]string{
+	"sched":    {traceProgOnFork, traceProgOnExec, traceProgOnExit, traceProgOnSwitch, traceProgOnWaking, traceProgOnWakeupNew},
+	"syscalls": {traceProgOnSysEnter, traceProgOnSysExit},
+	"faults":   {traceProgOnFaultEnter, traceProgOnFaultExit},
+	"block":    {traceProgOnBioStart, traceProgOnBioDone},
+	"dns":      {traceProgOnUdpSend, traceProgOnUdp6Send, traceProgOnUdpRecv, traceProgOnUdp6Recv},
+}
+
+// selectGroups splits Groups into the ones Load loads for want (sched, and
+// the others in want; all when want is nil) and the ones it leaves off.
+func selectGroups(want map[string]bool) (on, off []string) {
+	for _, g := range Groups {
+		if g == "sched" || want == nil || want[g] {
+			on = append(on, g)
+		} else {
+			off = append(off, g)
+		}
+	}
+	return on, off
+}
+
 // DefaultWakeupBytes is how much pending data wakes the reader.
 const DefaultWakeupBytes = 256 << 10
 
 // Load loads the program, treating dnsPort as DNS, and attaches the hook
-// groups in want (all when want is nil). The sched group is required; the
-// others are reported in Missing when the kernel lacks them. wakeupBytes
-// is the pending data that wakes the reader (0: every record).
+// groups in want (all when want is nil). Only those groups' programs are
+// loaded. The sched group is required; the others are reported in Missing
+// when the kernel lacks them. wakeupBytes is the pending data that wakes
+// the reader (0: every record).
 func Load(dnsPort uint16, want map[string]bool, wakeupBytes uint64) (*Probe, error) {
 	if err := rlimit.RemoveMemlock(); err != nil {
 		return nil, fmt.Errorf("memlock: %w", err)
@@ -52,56 +76,48 @@ func Load(dnsPort uint16, want map[string]bool, wakeupBytes uint64) (*Probe, err
 	if err := spec.Variables["wakeup_bytes"].Set(wakeupBytes); err != nil {
 		return nil, fmt.Errorf("set wakeup_bytes: %w", err)
 	}
+	return load(spec, want)
+}
+
+// load creates the maps, then loads and attaches each group's programs on
+// their own. A tp_btf or fentry program binds its kernel target at load
+// time, so a target the kernel lacks fails only its group.
+func load(spec *ebpf.CollectionSpec, want map[string]bool) (*Probe, error) {
+	ms := *spec
+	ms.Programs = nil
+	maps, err := ebpf.NewCollection(&ms)
+	if err != nil {
+		return nil, fmt.Errorf("load maps: %w", err)
+	}
+	defer maps.Close() // Assign takes the named maps; the programs hold .rodata
+	opts := ebpf.CollectionOptions{MapReplacements: maps.Maps, Cache: btf.NewCache()}
 	p := &Probe{Missing: map[string]string{}}
-	if err := spec.LoadAndAssign(&p.objs, nil); err != nil {
-		var ve *ebpf.VerifierError
-		if errors.As(err, &ve) {
-			return nil, fmt.Errorf("load: %+v", ve)
-		}
-		return nil, fmt.Errorf("load: %w", err)
+	on, off := selectGroups(want)
+	for _, g := range off {
+		p.Missing[g] = "disabled by -hooks"
 	}
-	o := &p.objs.tracePrograms
-	groups := []struct {
-		name     string
-		required bool
-		progs    []*ebpf.Program
-	}{
-		{"sched", true, []*ebpf.Program{o.OnFork, o.OnExec, o.OnExit, o.OnSwitch, o.OnWaking, o.OnWakeupNew}},
-		{"syscalls", false, []*ebpf.Program{o.OnSysEnter, o.OnSysExit}},
-		{"faults", false, []*ebpf.Program{o.OnFaultEnter, o.OnFaultExit}},
-		{"block", false, []*ebpf.Program{o.OnBioStart, o.OnBioDone}},
-		{"dns", false, []*ebpf.Program{o.OnUdpSend, o.OnUdp6Send, o.OnUdpRecv, o.OnUdp6Recv}},
-	}
-	for _, g := range groups {
-		if want != nil && !want[g.name] && !g.required {
-			p.Missing[g.name] = "disabled by -hooks"
-			continue
-		}
-		var gl []link.Link
-		var gerr error
-		for _, prog := range g.progs {
-			l, err := link.AttachTracing(link.TracingOptions{Program: prog})
-			if err != nil {
-				gerr = err
-				break
-			}
-			gl = append(gl, l)
-		}
-		if gerr != nil {
-			for _, l := range gl {
-				l.Close()
-			}
-			if g.required {
+	for _, g := range on {
+		links, err := attach(spec, groupProgs[g], opts)
+		if err != nil {
+			if g == "sched" {
 				p.Close()
-				return nil, fmt.Errorf("attach %s: %w", g.name, gerr)
+				var ve *ebpf.VerifierError
+				if errors.As(err, &ve) {
+					return nil, fmt.Errorf("sched hooks: %+v", ve)
+				}
+				return nil, fmt.Errorf("sched hooks: %w", err)
 			}
-			p.Missing[g.name] = gerr.Error()
+			p.Missing[g] = err.Error()
 			continue
 		}
-		p.links = append(p.links, gl...)
-		p.Attached = append(p.Attached, g.name)
+		p.links = append(p.links, links...)
+		p.Attached = append(p.Attached, g)
 	}
-	p.rd, err = ringbuf.NewReader(p.objs.Events)
+	if err := maps.Assign(&p.maps); err != nil {
+		p.Close()
+		return nil, err
+	}
+	p.rd, err = ringbuf.NewReader(p.maps.Events)
 	if err != nil {
 		p.Close()
 		return nil, err
@@ -109,9 +125,36 @@ func Load(dnsPort uint16, want map[string]bool, wakeupBytes uint64) (*Probe, err
 	return p, nil
 }
 
+// attach loads the named programs against the maps in opts and attaches
+// them. The links keep the programs loaded.
+func attach(spec *ebpf.CollectionSpec, names []string, opts ebpf.CollectionOptions) ([]link.Link, error) {
+	gs := *spec
+	gs.Programs = map[string]*ebpf.ProgramSpec{}
+	for _, n := range names {
+		gs.Programs[n] = spec.Programs[n]
+	}
+	coll, err := ebpf.NewCollectionWithOptions(&gs, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer coll.Close()
+	var links []link.Link
+	for _, n := range names {
+		l, err := link.AttachTracing(link.TracingOptions{Program: coll.Programs[n]})
+		if err != nil {
+			for _, l := range links {
+				l.Close()
+			}
+			return nil, fmt.Errorf("attach %s: %w", n, err)
+		}
+		links = append(links, l)
+	}
+	return links, nil
+}
+
 // Track starts following tid and everything it forks from now on.
 func (p *Probe) Track(tid int) error {
-	return p.objs.Tracked.Put(uint32(tid), uint8(1))
+	return p.maps.Tracked.Put(uint32(tid), uint8(1))
 }
 
 // Read blocks until the next record and decodes it. After Flush it returns
@@ -132,7 +175,7 @@ func (p *Probe) Flush() error { return p.rd.Flush() }
 // was full.
 func (p *Probe) Lost() (uint64, error) {
 	var per []uint64
-	if err := p.objs.Lost.Lookup(uint32(0), &per); err != nil {
+	if err := p.maps.Lost.Lookup(uint32(0), &per); err != nil {
 		return 0, err
 	}
 	var n uint64
@@ -150,7 +193,7 @@ func (p *Probe) Close() error {
 	for _, l := range p.links {
 		l.Close()
 	}
-	return p.objs.Close()
+	return p.maps.Close()
 }
 
 // IsFlushed reports whether err means Read drained everything after Flush.
