@@ -3,10 +3,13 @@
 package collect
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
@@ -16,6 +19,7 @@ import (
 	"github.com/cilium/ebpf/btf"
 
 	"github.com/dbabi/sandbox-trace/internal/analyze"
+	"github.com/dbabi/sandbox-trace/internal/capture"
 	"github.com/dbabi/sandbox-trace/internal/cgroups"
 	"github.com/dbabi/sandbox-trace/internal/event"
 )
@@ -208,6 +212,84 @@ func TestNoTrace(t *testing.T) {
 	}
 	if len(c.Events) != 0 || c.Meta.EndNS <= c.Meta.StartNS {
 		t.Errorf("events %d, window %d..%d", len(c.Events), c.Meta.StartNS, c.Meta.EndNS)
+	}
+}
+
+// TestRunInterrupted signals this process while it traces a command, as
+// Ctrl-C or kill does. Run must pass the first signal on to the command,
+// kill it on the second, and return a capture with the cgroup removed.
+func TestRunInterrupted(t *testing.T) {
+	needRoot(t)
+	for _, tc := range []struct {
+		name   string
+		script string
+		sigs   []syscall.Signal
+	}{
+		{"SIGINT passed on", "echo ready; exec /bin/sleep 10", []syscall.Signal{syscall.SIGINT}},
+		{"SIGTERM ignored, then kill", `trap "" INT TERM; echo ready; exec /bin/sleep 10`, []syscall.Signal{syscall.SIGTERM, syscall.SIGTERM}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r, w, err := os.Pipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer r.Close()
+			defer w.Close()
+			type result struct {
+				c   *capture.Capture
+				err error
+			}
+			done := make(chan result, 1)
+			go func() {
+				c, err := Run([]string{"/bin/sh", "-c", tc.script}, Options{DNSPort: 53, MemInterval: -1, WakeupBytes: 256 << 10, Stdout: w, Stderr: os.Stderr})
+				done <- result{c, err}
+			}()
+			ready := make(chan string, 1)
+			go func() {
+				line, _ := bufio.NewReader(r).ReadString('\n')
+				ready <- line
+			}()
+			select {
+			case line := <-ready:
+				if line != "ready\n" {
+					t.Fatalf("command printed %q, want ready", line)
+				}
+			case res := <-done:
+				t.Fatalf("Run returned before the command was ready: %v", res.err)
+			}
+			var sent time.Time
+			for i, sig := range tc.sigs {
+				if i > 0 {
+					time.Sleep(500 * time.Millisecond)
+					select {
+					case <-done:
+						t.Fatal("Run returned before the second signal")
+					default:
+					}
+				}
+				sent = time.Now()
+				if err := syscall.Kill(os.Getpid(), sig); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var res result
+			select {
+			case res = <-done:
+			case <-time.After(3 * time.Second):
+				t.Fatal("Run did not return within 3 s of the last signal")
+			}
+			if res.err != nil {
+				t.Fatal(res.err)
+			}
+			if len(res.c.Events) == 0 {
+				t.Error("no events")
+			}
+			t.Logf("Run returned %v after the last signal", time.Since(sent))
+			dir := filepath.Join(cgroups.Root, res.c.Cgroups[res.c.Meta.LaunchCgroup])
+			if _, err := os.Stat(dir); !errors.Is(err, fs.ErrNotExist) {
+				t.Errorf("launch cgroup %s still there (%v)", dir, err)
+			}
+		})
 	}
 }
 

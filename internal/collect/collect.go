@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"syscall"
@@ -92,6 +93,7 @@ type launcher struct {
 	cgIno   uint64
 	cgRel   string
 	release *os.File
+	sig     chan os.Signal // SIGINT and SIGTERM, for run to pass on
 	cleanup []func()
 }
 
@@ -105,16 +107,20 @@ func (l *launcher) close() {
 // processes are separated from this tool and the caller's session), starts
 // the shim in it and waits until the shim is blocked waiting for release.
 func startLauncher(args []string, opt Options) (*launcher, error) {
-	l := &launcher{cgRel: fmt.Sprintf("/sandbox-trace-%d", os.Getpid())}
-	dir := filepath.Join(cgroups.Root, l.cgRel)
-	if err := os.Mkdir(dir, 0o755); err != nil {
-		return nil, fmt.Errorf("create launch cgroup: %w", err)
-	}
-	l.cleanup = append(l.cleanup, func() { os.Remove(dir) })
+	l := &launcher{cgRel: fmt.Sprintf("/sandbox-trace-%d", os.Getpid()), sig: make(chan os.Signal, 2)}
 	fail := func(err error) (*launcher, error) {
 		l.close()
 		return nil, err
 	}
+	// From here on SIGINT and SIGTERM no longer end this process, so the
+	// cleanup always runs. Stop runs last, after the cgroup is removed.
+	signal.Notify(l.sig, syscall.SIGINT, syscall.SIGTERM)
+	l.cleanup = append(l.cleanup, func() { signal.Stop(l.sig) })
+	dir := filepath.Join(cgroups.Root, l.cgRel)
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return fail(fmt.Errorf("create launch cgroup: %w", err))
+	}
+	l.cleanup = append(l.cleanup, func() { os.Remove(dir) })
 	cgfd, err := unix.Open(dir, unix.O_DIRECTORY|unix.O_RDONLY|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return fail(err)
@@ -153,23 +159,40 @@ func startLauncher(args []string, opt Options) (*launcher, error) {
 }
 
 // run releases the command and waits for it. It fills StartNS, EndNS and
-// ExitCode.
+// ExitCode. The first SIGINT or SIGTERM goes on to the command and any
+// later one kills it, so an interrupted run still ends with a capture.
 func (l *launcher) run(m *capture.Meta) error {
 	m.StartNS = monoNow()
 	if _, err := l.release.Write([]byte{1}); err != nil {
 		l.cmd.Process.Kill()
 	}
 	l.release.Close()
-	werr := l.cmd.Wait()
-	m.EndNS = monoNow()
-	if l.cmd.ProcessState != nil {
-		m.ExitCode = l.cmd.ProcessState.ExitCode()
+	var werr error
+	waited := make(chan uint64, 1) // when wait() returned
+	go func() {
+		werr = l.cmd.Wait()
+		waited <- monoNow()
+	}()
+	for n := 0; ; n++ {
+		select {
+		case s := <-l.sig:
+			if n == 0 {
+				l.cmd.Process.Signal(s)
+			} else {
+				l.cmd.Process.Kill()
+			}
+		case end := <-waited:
+			m.EndNS = end
+			if l.cmd.ProcessState != nil {
+				m.ExitCode = l.cmd.ProcessState.ExitCode()
+			}
+			var ee *exec.ExitError
+			if werr != nil && !errors.As(werr, &ee) {
+				return werr
+			}
+			return nil
+		}
 	}
-	var ee *exec.ExitError
-	if werr != nil && !errors.As(werr, &ee) {
-		return werr
-	}
-	return nil
 }
 
 func newCapture(args []string, l *launcher) *capture.Capture {
