@@ -3,16 +3,25 @@
 package collect
 
 import (
+	"fmt"
+	"net"
 	"os"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/cilium/ebpf/btf"
 
 	"github.com/dbabi/sandbox-trace/internal/analyze"
 	"github.com/dbabi/sandbox-trace/internal/event"
 )
 
+// dnsClientArg makes the test binary send one DNS query to os.Args[2] and
+// wait for the answer, as tools/dnsstub does.
+const dnsClientArg = "__sandbox-trace-dns-client"
+
 // TestMain lets the test binary act as the launch shim, as the real
-// binary does.
+// binary does, and as a DNS client.
 func TestMain(m *testing.M) {
 	if len(os.Args) > 1 && os.Args[1] == ShimArg {
 		if err := Shim(os.Args[2:]); err != nil {
@@ -20,7 +29,39 @@ func TestMain(m *testing.M) {
 			os.Exit(127)
 		}
 	}
+	if len(os.Args) > 2 && os.Args[1] == dnsClientArg {
+		if err := dnsClient(os.Args[2]); err != nil {
+			os.Stderr.WriteString(err.Error() + "\n")
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	os.Exit(m.Run())
+}
+
+// dnsQuery asks for the A record of sandbox-trace.test: 36 bytes, the
+// query tools/dnsstub sends.
+const dnsQuery = "\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x0dsandbox-trace\x04test\x00\x00\x01\x00\x01"
+
+func dnsClient(addr string) error {
+	c, err := net.Dial("udp", addr)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	if _, err := c.Write([]byte(dnsQuery)); err != nil {
+		return err
+	}
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	buf := make([]byte, 512)
+	n, err := c.Read(buf)
+	if err != nil {
+		return err
+	}
+	if n != len(dnsQuery) {
+		return fmt.Errorf("answer of %d bytes, want %d", n, len(dnsQuery))
+	}
+	return nil
 }
 
 func needRoot(t *testing.T) {
@@ -117,5 +158,63 @@ func TestTrackedMapFull(t *testing.T) {
 	analyze.Analyze(c).WriteText(&out, analyze.TextOptions{})
 	if !strings.Contains(out.String(), "warning: tracked map full") {
 		t.Errorf("report has no tracked warning:\n%s", out.String())
+	}
+}
+
+// TestDNSQueryAndResponse traces one DNS query to a stub on 127.0.0.1 that
+// answers after 50 ms, the way tools/dnsstub does.
+func TestDNSQueryAndResponse(t *testing.T) {
+	needRoot(t)
+	if spec, err := btf.LoadKernelSpec(); err == nil {
+		var fn *btf.Func
+		if err := spec.TypeByName("udp_recvmsg", &fn); err == nil {
+			t.Logf("udp_recvmsg takes %d arguments in this kernel's BTF", len(fn.Type.(*btf.FuncProto).Params))
+		}
+	}
+	const port = 18142
+	pc, err := net.ListenPacket("udp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pc.Close()
+	go func() {
+		buf := make([]byte, 512)
+		n, from, err := pc.ReadFrom(buf)
+		if err != nil {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+		buf[2] |= 0x80 // QR: the query echoed as an answer with no records
+		pc.WriteTo(buf[:n], from)
+	}()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := Run([]string{exe, dnsClientArg, pc.LocalAddr().String()}, Options{DNSPort: port, MemInterval: -1, WakeupBytes: 256 << 10, Stdout: os.Stderr, Stderr: os.Stderr})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Meta.ExitCode != 0 {
+		t.Fatalf("DNS client exit code %d", c.Meta.ExitCode)
+	}
+	var dns []event.Event
+	for _, e := range c.Events {
+		if e.Type == event.DNS {
+			dns = append(dns, e)
+		}
+	}
+	if len(dns) != 2 || dns[0].A != event.DNSQuery || dns[1].A != event.DNSResponse || dns[0].B != 36 || dns[1].B != 36 {
+		t.Errorf("DNS records %+v, want a 36-byte query, then a 36-byte response", dns)
+	}
+	r := analyze.Analyze(c)
+	var waitNS uint64
+	for _, row := range r.ByKind {
+		if row.Name == string(analyze.KindDNS) {
+			waitNS = row.NS
+		}
+	}
+	if waitNS < 45e6 || waitNS > 80e6 {
+		t.Errorf("DNS wait %d ns, want ~50ms; rows %v", waitNS, r.ByDetail)
 	}
 }

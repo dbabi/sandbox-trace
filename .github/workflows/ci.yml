@@ -28,7 +28,12 @@ jobs:
     # Loads the BPF program and traces real commands as root. arm64 only for
     # now: on x86-64 the irq-context waker check is not built yet, so the
     # sleep test would blame the interrupted task (see the x86-64 issue).
-    runs-on: ubuntu-26.04-arm
+    # ubuntu-24.04-arm has an older kernel whose udp_recvmsg takes more
+    # arguments than 7.0's (TestDNSQueryAndResponse logs how many).
+    strategy:
+      fail-fast: false
+      matrix: {os: [ubuntu-26.04-arm, ubuntu-24.04-arm]}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}

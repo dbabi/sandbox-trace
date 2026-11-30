@@ -365,14 +365,15 @@ int BPF_PROG(on_fault_enter)
 	return 0;
 }
 
+// fexit programs get the return value from bpf_get_func_ret: it comes after
+// all the arguments, and their number changes across kernels.
 SEC("fexit/handle_mm_fault")
-int BPF_PROG(on_fault_exit, struct vm_area_struct *vma, unsigned long address, unsigned int flags,
-	     struct pt_regs *regs, vm_fault_t ret)
+int BPF_PROG(on_fault_exit, struct vm_area_struct *vma, unsigned long address, unsigned int flags)
 {
 	u32 tid = (u32)bpf_get_current_pid_tgid();
 	u64 *start = bpf_map_lookup_elem(&fault_start, &tid);
 	struct event *e;
-	u64 s;
+	u64 s, ret = 0;
 
 	if (!start)
 		return 0;
@@ -381,8 +382,9 @@ int BPF_PROG(on_fault_exit, struct vm_area_struct *vma, unsigned long address, u
 	e = reserve(EV_FAULT);
 	if (!e)
 		return 0;
+	bpf_get_func_ret(ctx, &ret);
 	e->a = s;
-	e->b = ret;
+	e->b = (vm_fault_t)ret;
 	e->arg = flags;
 	submit(e);
 	return 0;
@@ -481,18 +483,25 @@ int BPF_PROG(on_udp6_send, struct sock *sk, struct msghdr *msg, size_t len)
 	return dns_event(sk, msg, 0, len);
 }
 
+// udp_recvmsg takes 4 arguments on 7.0 and more on older kernels.
 SEC("fexit/udp_recvmsg")
-int BPF_PROG(on_udp_recv, struct sock *sk, struct msghdr *msg, size_t len, int flags, int ret)
+int BPF_PROG(on_udp_recv, struct sock *sk, struct msghdr *msg)
 {
-	if (ret <= 0)
+	u64 ret = 0;
+
+	bpf_get_func_ret(ctx, &ret);
+	if ((int)ret <= 0)
 		return 0;
-	return dns_event(sk, msg, 1, ret);
+	return dns_event(sk, msg, 1, (int)ret);
 }
 
 SEC("fexit/udpv6_recvmsg")
-int BPF_PROG(on_udp6_recv, struct sock *sk, struct msghdr *msg, size_t len, int flags, int ret)
+int BPF_PROG(on_udp6_recv, struct sock *sk, struct msghdr *msg)
 {
-	if (ret <= 0)
+	u64 ret = 0;
+
+	bpf_get_func_ret(ctx, &ret);
+	if ((int)ret <= 0)
 		return 0;
-	return dns_event(sk, msg, 1, ret);
+	return dns_event(sk, msg, 1, (int)ret);
 }
