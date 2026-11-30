@@ -4,6 +4,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 )
@@ -12,7 +13,20 @@ const usage = `usage:
   sandbox-trace run [flags] -- <command> [args...]   trace a command (root)
   sandbox-trace analyze [flags] <capture.json.gz>   re-analyze a recorded run
   sandbox-trace version
+
+run prints the report to stdout. The traced command's stdout and stderr
+go to stderr. 'sandbox-trace run -h' and 'sandbox-trace analyze -h' list
+the flags.
 `
+
+// setUsage makes -h print the command's form and what it writes where,
+// then the flags.
+func setUsage(fs *flag.FlagSet, form, about string) {
+	fs.Usage = func() {
+		fmt.Fprintf(fs.Output(), "usage: sandbox-trace %s\n\n%s\n\nflags:\n", form, about)
+		fs.PrintDefaults()
+	}
+}
 
 var version = "v0-dev"
 

@@ -81,6 +81,8 @@ func writeJSON(path string, r *analyze.Report) error {
 
 func analyzeCmd(args []string) error {
 	fs := flag.NewFlagSet("analyze", flag.ExitOnError)
+	setUsage(fs, "analyze [flags] <capture.json.gz>",
+		"Re-analyzes a capture saved by run -record. The report goes to stdout.\nFlags go before the capture file.")
 	var o outFlags
 	o.register(fs)
 	fs.Parse(args)
@@ -88,7 +90,7 @@ func analyzeCmd(args []string) error {
 		return fmt.Errorf("analyze: %w", err)
 	}
 	if fs.NArg() != 1 {
-		return fmt.Errorf("analyze: want one capture file")
+		return fmt.Errorf("analyze: want one capture file, and flags go before it (got %q)", fs.Args())
 	}
 	c, err := capture.Load(fs.Arg(0))
 	if err != nil {

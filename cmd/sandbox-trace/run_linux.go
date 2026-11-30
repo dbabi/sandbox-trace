@@ -20,6 +20,8 @@ func shim(args []string) error { return collect.Shim(args) }
 // for sandbox-trace to exit with: the command's own.
 func runCmd(args []string) (int, error) {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
+	setUsage(fs, "run [flags] -- <command> [args...]",
+		"Traces the command and every process it forks (needs root). The report\ngoes to stdout. The traced command's stdout and stderr go to stderr.")
 	var o outFlags
 	o.register(fs)
 	record := fs.String("record", "", "save the raw capture to `file` (gzip JSON) for 'analyze'")
