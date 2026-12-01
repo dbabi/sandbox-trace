@@ -23,7 +23,7 @@ func TestCheck(t *testing.T) {
 		"hooks: faults            OK",
 		"hooks: block             OK",
 		"hooks: dns               OK",
-		"kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook, 6.0+ without block I/O)",
+		"kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook; on 6.1 only sched and syscalls attach)",
 		"irq-context wakeups      detected",
 	}
 	// notChecked is the lines of a failed probe.Load: the hook groups from

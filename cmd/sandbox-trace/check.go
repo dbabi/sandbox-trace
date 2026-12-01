@@ -11,7 +11,7 @@ const btfPath = "/sys/kernel/btf/vmlinux"
 
 // minKernel is what README's Kernel requirements give for each arch.
 var minKernel = map[string]string{
-	"arm64": "arm64 needs 6.5+ for every hook, 6.0+ without block I/O",
+	"arm64": "arm64 needs 6.5+ for every hook; on 6.1 only sched and syscalls attach",
 	"amd64": "x86-64 needs 6.5+ for every hook, 5.18+ without block I/O",
 }
 
