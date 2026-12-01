@@ -18,6 +18,8 @@ $ sudo bin/sandbox-trace analyze /tmp/sandbox-trace-version.json.gz | head -3
 sandbox-trace: true  (exit 0, kernel 7.0.0-38-generic/arm64)
 recorded by sandbox-trace v0.0.0-20261201001039-64e6b249f331   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
 wall 2.08 ms   explained 100.0%   specific 74.1%   events 129   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+# The next command read results/runtimes/crun-0.json.gz as it was at 7e0bc9d: a capture without the build fields.
+# 127889e replaced it. git show 7e0bc9d:results/runtimes/crun-0.json.gz gives the old capture.
 $ bin/sandbox-trace analyze results/runtimes/crun-0.json.gz | head -3
 sandbox-trace: crun run sandbox-trace-t0  (exit 0, kernel 7.0.0-38-generic/arm64)
 recorded by sandbox-trace unknown   bpf sha256 unknown   analyzed by sandbox-trace v0.0.0-20261201001039-64e6b249f331
