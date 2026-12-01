@@ -20,32 +20,33 @@ PID namespace, and a CPU and memory timeline per cgroup.
 ```
 $ sudo sandbox-trace run -- runc run sandbox-trace-t10
 sandbox-trace: runc run sandbox-trace-t10  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 22.10 ms   explained 100.0%   specific 92.6%   first exec in new pidns +20.04 ms   events 9725   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+recorded by sandbox-trace v0.0.0-20261201001109-7e0bc9d5121c   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 17.01 ms   explained 100.0%   specific 61.0%   first exec in new pidns +16.24 ms   events 9513   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  cpu: syscall                                        7.30 ms   33.0%  #######
-  cpu: user                                           6.30 ms   28.5%  ######
-  run-queue wait                                      4.63 ms   20.9%  ####
-  page fault                                          2.07 ms    9.4%  ##
-  blocked                                             1.69 ms    7.6%  ##
-  sandbox-trace                                       0.11 ms    0.5%
+  blocked                                             6.63 ms   39.0%  ########
+  cpu: user                                           4.04 ms   23.8%  #####
+  cpu: syscall                                        3.90 ms   22.9%  #####
+  run-queue wait                                      1.22 ms    7.2%  #
+  page fault                                          1.07 ms    6.3%  #
+  sandbox-trace                                       0.15 ms    0.9%
 
 critical path by process (tgid, last name, last exec)
-  15258 runc (/usr/sbin/runc)                        11.59 ms   52.5%  ##########
-  15277 true (/bin/true)                              7.78 ms   35.2%  #######
+  50902 runc (/usr/sbin/runc)                        11.66 ms   68.5%  ##############
+  50924 true (/bin/true)                              4.51 ms   26.5%  #####
   ...
-per cgroup (all threads, not only the critical path; bucket 0.55 ms)
-  [sandbox] /sandbox-trace-t10  pidns [4026531836 4026532419]  procs 3 threads 9  active +7.94 ms..+20.64 ms
-    critical 9.24 ms  on-cpu 10.68 ms  run-queue 8.83 ms (132 waits, max 2.13 ms)
-    page faults 975 (major 0) 2.18 ms  syscalls 1824 61.01 ms (on-cpu 4.93 ms)  block I/O 0 req ...
-    memory.current 14.9 MiB -> peak 15.1 MiB -> 15.1 MiB (2 samples)
-    cpu |              =@@@@@@:=%@@@+. =**%+@#-  |  (@ = 1 CPU busy)
+per cgroup (all threads, not only the critical path; bucket 0.43 ms)
+  [sandbox] /sandbox-trace-t10  pidns [4026531836 4026532365]  procs 3 threads 8  active +9.97 ms..+16.45 ms
+    critical 5.11 ms  on-cpu 5.56 ms  run-queue 2.37 ms (122 waits, max 0.64 ms)
+    page faults 872 (major 0) 0.76 ms  syscalls 1794 28.35 ms (on-cpu 2.60 ms)  block I/O 0 req ...
+    memory.current 256.0 KiB -> peak 12.9 MiB -> 12.9 MiB (3 samples)
+    cpu |                       +@@@%@@@@-.:+@#* |  (@ = 1 CPU busy)
 ```
 
-Full report: [results/runtimes/runc-10.txt](results/runtimes/runc-10.txt),
-printed by `sandbox-trace analyze results/runtimes/runc-10.json.gz` from the
-run's capture. Every number in this README comes from a file under
-[results/](results/), together with the command that produced it.
+Full report: [results/runtimes/runc-10.txt](results/runtimes/runc-10.txt).
+`sandbox-trace analyze results/runtimes/runc-10.json.gz` prints it again
+from the run's capture. Every number in this README comes from a file
+under [results/](results/), together with the command that produced it.
 
 ## Results
 
@@ -55,20 +56,26 @@ runtime, Lima VM (Apple M5 Pro, `vmType: vz`, 4 vCPU, Ubuntu 26.04, kernel
 
 | runtime | untraced (median) | traced (median) | explained (min of 15) | first exec in new pidns |
 |---|---|---|---|---|
-| runc 1.4.0 | 17.4 ms | 22.1 ms | 100.0% | +20.0 ms |
-| crun 1.21 | 5.9 ms | 8.7 ms | 100.0% | +7.4 ms |
-| gVisor runsc (systrap) | 36.3 ms | 41.5 ms | 100.0% | +6.6 ms |
+| runc 1.4.0 | 16.2 ms | 17.0 ms | 100.0% | +16.2 ms |
+| crun 1.21 | 3.8 ms | 3.8 ms | 100.0% | +3.3 ms |
+| gVisor runsc (systrap) | 18.2 ms | 22.7 ms | 100.0% | +3.2 ms |
 | gVisor runsc (KVM platform, nested virt) | 80.2 ms | 109.9 ms | 100.0% | +11.0 ms |
 
 The last row ran in a separate pass with nested virtualization on (KVM
-needs it), which makes the guest's clock reads slow (see below). Source:
+needs it), which makes the guest's clock reads slow (see below). That pass
+is older: its script still gave the traced command a file on the
+host-shared mount as stdout and stderr. Source:
 [results/runtimes-nested/SUMMARY.txt](results/runtimes-nested/SUMMARY.txt).
 
 Findings from these traces:
 
-- **runc** spends 52% of its critical path in the parent `runc` process and
-  35% in the container process (`runc:[2:INIT]`, which execs `/bin/true`).
-  Its blocked waits include expedited RCU grace periods from
+- **runc** spends 68% of its critical path in the parent `runc` process and
+  27% in the container process (`runc:[2:INIT]`, which execs `/bin/true`)
+  ([runc-10](results/runtimes/runc-10.txt)). In every start, runc blocks in
+  `write` until `rcu_preempt`, the RCU grace-period thread, wakes it: 2.1
+  to 7.8 ms per start, median 5.5 ms
+  ([results/rcu/runc-write-waits.txt](results/rcu/runc-write-waits.txt)).
+  Its other blocked waits include expedited RCU grace periods from
   mount-namespace teardown. A bpftrace stack probe found them
   in `synchronize_rcu_expedited` called from `namespace_unlock`, reached
   from `umount` and from `close()` of detached mount trees
@@ -76,17 +83,18 @@ Findings from these traces:
   0.47 ms). Remounting cgroup2 with `favordynmods` did not change them much
   (median 0.33 ms), so they are not the cgroup migration lock. Sources:
   [results/rcu/](results/rcu/), [results/favordynmods/SUMMARY.txt](results/favordynmods/SUMMARY.txt).
-- **crun** is 3x faster than runc. Half its wall time is CPU inside
-  syscalls. Its biggest single wait is an `fchown` that a kworker completes
-  (1.57 ms, 18% of the median run, [crun-7](results/runtimes/crun-7.txt)).
-- **gVisor**: 58% of the critical path is in the `gvisor_sentry` process
-  ([runsc-systrap-7](results/runtimes/runsc-systrap-7.txt)) and 29% (median)
+- **crun** is 4x faster than runc (3.8 against 16.2 ms untraced). 60% of
+  its traced wall time is CPU inside syscalls, and 2.2% is blocked
+  (medians).
+- **gVisor**: 61% of the critical path is in one `gvisor_sentry` process
+  ([runsc-systrap-7](results/runtimes/runsc-systrap-7.txt)) and 27% (median)
   is run-queue wait: the Sentry's Go threads wait for a CPU. With the KVM
-  platform, 27% of the time is on CPU inside `ioctl` (`KVM_RUN`, i.e. guest
-  code), and `membarrier` waits on RCU for 2 ms
-  ([runsc-kvm-4](results/runtimes-nested/runsc-kvm-4.txt)).
+  platform (in the older nested pass), 27% of the time is on CPU inside
+  `ioctl` (`KVM_RUN`, i.e. guest code), and `membarrier` waits on RCU for
+  2 ms ([runsc-kvm-4](results/runtimes-nested/runsc-kvm-4.txt)).
 - **Run-queue wait on an overloaded host.** This Mac ran other jobs during
-  the tests (host load average 33 to 80 on 18 cores in spot checks,
+  the tests (host load average 33 to 80 on 18 cores in spot checks of the
+  first runs, 23 to 43 around the second runtimes pass,
   [results/vm/host-load.txt](results/vm/host-load.txt)). When a task wakes on
   an idle vCPU, that vCPU's host thread has to be scheduled first. The guest
   sees this delay as run-queue wait, so it grows with host load.
@@ -375,7 +383,7 @@ The bpftrace prototypes are in [proto/](proto/).
   [results/perfetto/runc-10.json](results/perfetto/runc-10.json).
 - **Inspektor Gadget** (container-aware eBPF gadgets: exec, DNS, top,
   profile). It is per-container observability for Kubernetes, with no
-  start-up critical path and no "where did these 22 ms go".
+  start-up critical path and no "where did these 17 ms go".
 - **Tracee / Tetragon / Falco**: security event tracing, not latency
   attribution.
 - **Parca / Pixie**: continuous on-CPU profiling. It does not cover

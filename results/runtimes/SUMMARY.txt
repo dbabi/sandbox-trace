@@ -1,48 +1,48 @@
 cold start of an Alpine /bin/true container; 15 runs per runtime, interleaved
-kernel 7.0.0-38-generic; VM load at end 1.03 0.84 0.70; 2026-11-30T23:58:53Z
+kernel 7.0.0-38-generic; VM load at end 0.28 0.22 0.36; 2026-12-01T00:12:20Z
 runc 1.4.0-0ubuntu1, crun 1.21, runsc release-20261123.2
 
 runtime          untraced     traced  overhead  expl_min  expl_med  spec_min  spec_med      ready
-runc              17411us    22099us     1.27x    100.0%    100.0%     84.2%     96.2%    20035us
-crun               5852us     8694us     1.49x    100.0%    100.0%     60.9%     82.1%     7385us
-runsc-systrap     36347us    41506us     1.14x    100.0%    100.0%     80.8%     89.7%     6562us
+runc              16246us    17008us     1.05x    100.0%    100.0%     53.6%     67.8%    16167us
+crun               3828us     3827us     1.00x    100.0%    100.0%     96.8%     97.8%     3345us
+runsc-systrap     18157us    22733us     1.25x    100.0%    100.0%     91.2%     93.0%     3212us
 
 median share of traced wall time by category
 runc:
-    32.5%  cpu: syscall
-    28.0%  cpu: user
-    20.7%  run-queue wait
-     9.3%  page fault
-     3.8%  blocked
-     1.0%  sandbox-trace
+    32.2%  blocked
+    24.9%  cpu: syscall
+    22.8%  cpu: user
+    12.1%  run-queue wait
+     6.9%  page fault
+     0.9%  sandbox-trace
 crun:
-    49.5%  cpu: syscall
-    17.9%  blocked
-    13.2%  cpu: user
-    10.4%  run-queue wait
-     5.9%  page fault
-     2.5%  sandbox-trace
+    60.5%  cpu: syscall
+    19.2%  cpu: user
+     7.7%  page fault
+     5.4%  run-queue wait
+     3.2%  sandbox-trace
+     2.2%  blocked
 runsc-systrap:
-    28.5%  run-queue wait
-    26.9%  cpu: user
-    25.3%  cpu: syscall
-    10.3%  blocked
-     7.3%  page fault
+    32.7%  cpu: user
+    26.5%  run-queue wait
+    24.9%  cpu: syscall
+     9.0%  page fault
+     7.0%  blocked
      0.6%  sandbox-trace
 
 median share of the time to the first exec in new pidns by category
 (not runsc: its first exec in new pidns is runsc itself, not the container's program)
 runc:
-    32.2%  cpu: syscall
-    26.7%  cpu: user
-    20.7%  run-queue wait
-    11.4%  page fault
-     3.4%  blocked
+    33.8%  blocked
+    25.9%  cpu: syscall
+    21.6%  cpu: user
+     9.6%  run-queue wait
+     8.5%  page fault
      0.6%  sandbox-trace
 crun:
-    50.9%  cpu: syscall
-    16.5%  blocked
-    12.6%  cpu: user
-     9.7%  run-queue wait
-     6.3%  page fault
-     2.0%  sandbox-trace
+    63.2%  cpu: syscall
+    18.8%  cpu: user
+     7.8%  page fault
+     4.7%  run-queue wait
+     2.7%  sandbox-trace
+     2.1%  blocked

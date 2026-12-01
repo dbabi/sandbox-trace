@@ -153,7 +153,7 @@ to files under `results/`.
     shorter than 1 µs, and Perfetto's JSON importer rounds fractional µs to
     the nearest ns. Every slice is clipped to the run window, because a
     root that was asleep when tracing started is Blocked from timestamp 0
-    (597.9 s before the run in `results/runtimes/runc-10.json.gz`). Records
-    carry no CPU number, so there are thread tracks but no CPU tracks. The
-    critical path is a made-up process with pid 4194304 (2^22, above any
-    Linux pid), sorted first.
+    (74,774.6 s before the run in `results/runtimes/runc-10.json.gz`).
+    Records carry no CPU number, so there are thread tracks but no CPU
+    tracks. The critical path is a made-up process with pid 4194304 (2^22,
+    above any Linux pid), sorted first.

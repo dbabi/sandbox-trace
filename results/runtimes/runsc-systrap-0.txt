@@ -1,93 +1,93 @@
 sandbox-trace: runsc --network=none --platform=systrap run sandbox-trace-t0  (exit 0, kernel 7.0.0-38-generic/arm64)
-recorded by sandbox-trace unknown   bpf sha256 unknown   analyzed by sandbox-trace v0.0.0-20261130235825-82d00d84c50b
-wall 58.38 ms   explained 100.0%   specific 86.1%   first exec in new pidns +7.91 ms   events 35471   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+recorded by sandbox-trace v0.0.0-20261201001109-7e0bc9d5121c   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 22.99 ms   explained 100.0%   specific 97.7%   first exec in new pidns +3.53 ms   events 20735   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  run-queue wait                                     22.51 ms   38.6%  ########
-  cpu: user                                          11.44 ms   19.6%  ####
-  cpu: syscall                                       10.54 ms   18.1%  ####
-  blocked                                             8.14 ms   13.9%  ###
-  page fault                                          4.13 ms    7.1%  #
-  sandbox-trace                                       1.62 ms    2.8%  #
+  cpu: user                                           7.50 ms   32.6%  #######
+  cpu: syscall                                        7.00 ms   30.4%  ######
+  run-queue wait                                      5.23 ms   22.7%  #####
+  page fault                                          2.64 ms   11.5%  ##
+  blocked                                             0.53 ms    2.3%  
+  sandbox-trace                                       0.10 ms    0.5%  
 
-where the time to the first exec in new pidns went (critical path; sums to +7.91 ms)
-  cpu: syscall                                        2.61 ms   33.1%  #######
-  cpu: user                                           1.81 ms   22.9%  #####
-  sandbox-trace                                       1.55 ms   19.6%  ####
-  page fault                                          0.73 ms    9.3%  ##
-  blocked                                             0.65 ms    8.2%  ##
-  run-queue wait                                      0.55 ms    6.9%  #
+where the time to the first exec in new pidns went (critical path; sums to +3.53 ms)
+  cpu: syscall                                        1.50 ms   42.5%  #########
+  cpu: user                                           1.18 ms   33.3%  #######
+  page fault                                          0.61 ms   17.3%  ###
+  run-queue wait                                      0.14 ms    3.9%  #
+  sandbox-trace                                       0.07 ms    1.9%  
+  blocked                                             0.04 ms    1.1%  
 
 top items on the critical path
-  run-queue wait                                     22.51 ms   38.6%  ########
-  cpu: user                                          11.44 ms   19.6%  ####
-  blocked: nanosleep (woken by irq)                   5.81 ms   10.0%  ##
-  page fault: on-cpu                                  4.13 ms    7.1%  #
-  sandbox-trace: shim                                 1.54 ms    2.6%  #
-  cpu: syscall: execve                                1.16 ms    2.0%  
-  cpu: syscall: clone3                                1.14 ms    2.0%  
-  cpu: syscall: futex                                 0.91 ms    1.6%  
-  cpu: syscall: clone                                 0.76 ms    1.3%  
-  cpu: syscall: openat                                0.71 ms    1.2%  
-  ...                                                 8.27 ms   14.2%  (93 more)
+  cpu: user                                           7.50 ms   32.6%  #######
+  run-queue wait                                      5.23 ms   22.7%  #####
+  page fault: on-cpu                                  2.64 ms   11.5%  ##
+  cpu: syscall: clone3                                2.03 ms    8.8%  ##
+  cpu: syscall: seccomp                               0.85 ms    3.7%  #
+  blocked: nanosleep (woken by irq)                   0.44 ms    1.9%  
+  cpu: syscall: execve                                0.44 ms    1.9%  
+  cpu: syscall: futex                                 0.43 ms    1.9%  
+  cpu: syscall: clone                                 0.37 ms    1.6%  
+  cpu: syscall: openat                                0.33 ms    1.4%  
+  ...                                                 2.75 ms   12.0%  (94 more)
 
 critical path by process (tgid, last name, last exec)
-  13548 gvisor_sentry (/dev/fd/3)                    38.11 ms   65.3%  #############
-  13530 runsc (/usr/bin/runsc)                       13.50 ms   23.1%  #####
-  13542 exe (/proc/self/exe)                          2.09 ms    3.6%  #
-  13566 gvisor_sentry                                 0.94 ms    1.6%  
-  13567 gvisor_sentry                                 0.67 ms    1.1%  
-  13549 runsc-fd-parkin (/usr/bin/gvisor-bin/ru...    0.53 ms    0.9%  
-  13541 runsc                                         0.32 ms    0.5%  
-  13557 gvisor_sentry                                 0.28 ms    0.5%  
-  13558 4 (/proc/self/fd/4)                           0.19 ms    0.3%  
-  13560 gvisor_sentry                                 0.13 ms    0.2%  
+  48941 gvisor_sentry (/dev/fd/3)                    12.85 ms   55.9%  ###########
+  48921 runsc (/usr/bin/runsc)                        7.63 ms   33.2%  #######
+  48935 exe (/proc/self/exe)                          0.99 ms    4.3%  #
+  48954 gvisor_sentry                                 0.67 ms    2.9%  #
+  48961 gvisor_sentry                                 0.29 ms    1.2%  
+  48959 gvisor_sentry                                 0.17 ms    0.7%  
+  48952 4 (/proc/self/fd/4)                           0.14 ms    0.6%  
+  48942 runsc-fd-parkin (/usr/bin/gvisor-bin/ru...    0.11 ms    0.5%  
+  48951 gvisor_sentry                                 0.02 ms    0.1%  
+  48934 runsc                                         0.02 ms    0.1%  
 
-per cgroup (all threads, not only the critical path; bucket 1.46 ms)
-  [launch] /sandbox-trace-13523  pidns [4026531836 4026532420 4026532485]  procs 5 threads 10  active +0.05 ms..+58.32 ms
-    critical 15.90 ms  on-cpu 12.59 ms  run-queue 8.97 ms (262 waits, max 0.67 ms)
-    page faults 1066 (major 0) 1.41 ms  syscalls 1204 360.69 ms (on-cpu 6.51 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 4.7 MiB -> peak 5.0 MiB -> 5.0 MiB (11 samples)
-    top syscalls: futex 186.08 ms (on-cpu 0.32 ms) x45, ppoll 81.53 ms (on-cpu 0.04 ms) x4, wait4 48.60 ms (on-cpu 0.09 ms) x4, nanosleep 32.24 ms (on-cpu 1.17 ms) x176, execve 2.19 ms (on-cpu 0.60 ms) x2
-    cpu |:+@%%+.#:%:.....            .......=..:+|  (@ = 1 CPU busy)
-    mem |   %      @   %   % %        % %   %  % |  (@ = 5.0 MiB)
-  [sandbox] /sandbox-trace-t0  pidns [4026532420 4026532485]  procs 7 threads 24  active +7.25 ms..+56.65 ms
-    critical 42.42 ms  on-cpu 51.80 ms  run-queue 72.08 ms (1705 waits, max 5.68 ms)
-    page faults 2971 (major 0) 6.45 ms  syscalls 12333 521.81 ms (on-cpu 22.25 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 6.8 MiB -> peak 8.0 MiB -> 1.2 MiB (5 samples)
-    top syscalls: futex 339.89 ms (on-cpu 4.64 ms) x1026, nanosleep 58.76 ms (on-cpu 1.37 ms) x367, ppoll 54.84 ms (on-cpu 0.09 ms) x11, epoll_pwait 24.41 ms (on-cpu 0.17 ms) x93, read 12.26 ms (on-cpu 0.49 ms) x57
-    cpu |    .#@%@@@@@#*%@@@@##%@#*%+@**@*#@%#@= |  (@ = 1 CPU busy)
-    mem |                             # %   @  : |  (@ = 8.0 MiB)
+per cgroup (all threads, not only the critical path; bucket 0.57 ms)
+  [launch] /sandbox-trace-48912  pidns [4026531836 4026532366 4026532488]  procs 5 threads 10  active +0.02 ms..+22.96 ms
+    critical 7.82 ms  on-cpu 8.17 ms  run-queue 8.30 ms (192 waits, max 1.94 ms)
+    page faults 1112 (major 0) 1.41 ms  syscalls 1158 143.00 ms (on-cpu 4.21 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.7 MiB -> peak 5.9 MiB -> 5.9 MiB (5 samples)
+    top syscalls: futex 70.09 ms (on-cpu 0.12 ms) x40, ppoll 30.36 ms (on-cpu 0.02 ms) x4, nanosleep 19.16 ms (on-cpu 0.29 ms) x132, wait4 18.72 ms (on-cpu 0.04 ms) x3, clone3 2.04 ms (on-cpu 2.04 ms) x3
+    cpu |#@@@@%#@@%*# ........... . .. .    %=..#|  (@ = 1 CPU busy)
+    mem |#        %       @         %        %   |  (@ = 5.9 MiB)
+  [sandbox] /sandbox-trace-t0  pidns [4026532366 4026532488]  procs 7 threads 25  active +3.31 ms..+22.56 ms
+    critical 15.13 ms  on-cpu 23.94 ms  run-queue 20.49 ms (1608 waits, max 0.81 ms)
+    page faults 3001 (major 0) 3.42 ms  syscalls 5353 218.31 ms (on-cpu 8.94 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 256.0 KiB -> peak 8.2 MiB -> 8.2 MiB (5 samples)
+    top syscalls: futex 135.65 ms (on-cpu 1.90 ms) x939, nanosleep 29.63 ms (on-cpu 0.53 ms) x296, ppoll 26.29 ms (on-cpu 0.03 ms) x11, epoll_pwait 11.71 ms (on-cpu 0.09 ms) x88, read 4.48 ms (on-cpu 0.20 ms) x57
+    cpu |     :%@#=@@@@@@@@#*%@@@@%%#%@@*@@@=*@#:|  (@ = 1 CPU busy)
+    mem |      .  :        *        #        @   |  (@ = 8.2 MiB)
 
 per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
   pidns 4026531836  procs 3 threads 8
-    critical 15.90 ms  on-cpu 12.59 ms  run-queue 8.87 ms (260 waits, max 0.67 ms)
-    page faults 1058 (major 0) 1.39 ms  syscalls 1204 360.69 ms (on-cpu 6.51 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-  pidns 4026532420  procs 1 threads 6
-    critical 2.09 ms  on-cpu 20.32 ms  run-queue 34.16 ms (681 waits, max 5.68 ms)
-    page faults 694 (major 0) 1.24 ms  syscalls 7185 237.67 ms (on-cpu 10.41 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-  pidns 4026532485  procs 6 threads 18
-    critical 40.33 ms  on-cpu 31.48 ms  run-queue 38.02 ms (1026 waits, max 4.17 ms)
-    page faults 2285 (major 0) 5.23 ms  syscalls 5148 284.14 ms (on-cpu 11.84 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    critical 7.82 ms  on-cpu 8.17 ms  run-queue 8.28 ms (190 waits, max 1.94 ms)
+    page faults 1104 (major 0) 1.39 ms  syscalls 1158 143.00 ms (on-cpu 4.21 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+  pidns 4026532366  procs 1 threads 6
+    critical 0.99 ms  on-cpu 7.03 ms  run-queue 8.30 ms (638 waits, max 0.79 ms)
+    page faults 680 (major 0) 0.89 ms  syscalls 1781 92.41 ms (on-cpu 3.01 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+  pidns 4026532488  procs 6 threads 19
+    critical 14.14 ms  on-cpu 16.91 ms  run-queue 12.21 ms (972 waits, max 0.81 ms)
+    page faults 2329 (major 0) 2.55 ms  syscalls 3572 125.90 ms (on-cpu 5.93 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
 
 timeline
-  +    2.106 ms  exec                       runsc            tid 13530   pidns 4026531836  /usr/bin/runsc
-  +    6.955 ms  exit                       runsc            tid 13541   pidns 4026531836  
-  +    7.206 ms  fork into new pidns        runsc            tid 13542   pidns 4026532420  
-  +    7.271 ms  cgroup change              runsc            tid 13542   pidns 4026532420  /sandbox-trace-t0
-  +    7.909 ms  exec (first in new pidns)  exe              tid 13542   pidns 4026532420  /proc/self/exe
-  +   11.821 ms  fork into new pidns        runsc            tid 13548   pidns 4026532485  
-  +   11.900 ms  cgroup change              runsc            tid 13548   pidns 4026532485  /sandbox-trace-t0
-  +   12.986 ms  exec                       gvisor-sentry-p  tid 13548   pidns 4026532485  /usr/bin/gvisor-bin/gvisor-sentry-prewarmer
-  +   13.187 ms  exec                       gvisor_sentry    tid 13548   pidns 4026532485  /dev/fd/3
-  +   13.898 ms  exec                       runsc-fd-parkin  tid 13549   pidns 4026531836  /usr/bin/gvisor-bin/runsc-fd-parking
-  +   31.362 ms  exit                       gvisor_sentry    tid 13557   pidns 4026532485  
-  +   31.719 ms  exec                       4                tid 13558   pidns 4026532485  /proc/self/fd/4
-  +   44.147 ms  exit                       4                tid 13558   pidns 4026532485  
-  +   55.830 ms  exit                       exe              tid 13542   pidns 4026532420  
-  +   55.894 ms  exit                       gvisor_sentry    tid 13560   pidns 4026532485  
-  +   56.021 ms  exit                       gvisor_sentry    tid 13567   pidns 4026532485  
-  +   56.630 ms  exit                       gvisor_sentry    tid 13566   pidns 4026532485  
-  +   56.649 ms  exit                       gvisor_sentry    tid 13548   pidns 4026532485  
-  +   56.956 ms  exit                       runsc-fd-parkin  tid 13549   pidns 4026531836  
-  +   57.162 ms  exit                       runsc            tid 13530   pidns 4026531836  
+  +    0.268 ms  exec                       runsc            tid 48921   pidns 4026531836  /usr/bin/runsc
+  +    2.814 ms  exit                       runsc            tid 48934   pidns 4026531836  
+  +    3.302 ms  fork into new pidns        runsc            tid 48935   pidns 4026532366  
+  +    3.327 ms  cgroup change              runsc            tid 48935   pidns 4026532366  /sandbox-trace-t0
+  +    3.526 ms  exec (first in new pidns)  exe              tid 48935   pidns 4026532366  /proc/self/exe
+  +    5.621 ms  fork into new pidns        runsc            tid 48941   pidns 4026532488  
+  +    5.650 ms  cgroup change              runsc            tid 48941   pidns 4026532488  /sandbox-trace-t0
+  +    5.907 ms  exec                       gvisor-sentry-p  tid 48941   pidns 4026532488  /usr/bin/gvisor-bin/gvisor-sentry-prewarmer
+  +    5.951 ms  exec                       gvisor_sentry    tid 48941   pidns 4026532488  /dev/fd/3
+  +    6.188 ms  exec                       runsc-fd-parkin  tid 48942   pidns 4026531836  /usr/bin/gvisor-bin/runsc-fd-parking
+  +   11.855 ms  exit                       gvisor_sentry    tid 48951   pidns 4026532488  
+  +   11.968 ms  exec                       4                tid 48952   pidns 4026532488  /proc/self/fd/4
+  +   16.267 ms  exit                       4                tid 48952   pidns 4026532488  
+  +   21.797 ms  exit                       gvisor_sentry    tid 48941   pidns 4026532488  
+  +   21.814 ms  exit                       gvisor_sentry    tid 48959   pidns 4026532488  
+  +   21.815 ms  exit                       gvisor_sentry    tid 48954   pidns 4026532488  
+  +   21.862 ms  exit                       gvisor_sentry    tid 48961   pidns 4026532488  
+  +   22.370 ms  exit                       exe              tid 48935   pidns 4026532366  
+  +   22.770 ms  exit                       runsc            tid 48921   pidns 4026531836  
+  +   22.773 ms  exit                       runsc-fd-parkin  tid 48942   pidns 4026531836  
