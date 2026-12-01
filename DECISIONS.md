@@ -129,16 +129,14 @@ to files under `results/`.
     trees, local backup branch `backup/pre-email-rewrite-main`). No file or
     capture contains another identity (scanned, including inside the
     `.gz` captures).
-24. **The GitHub setup mirrors dbabi/agentbox, with one change.** Same
-    pieces: `area/`, `type/` and `priority/` labels, numbered milestones with
-    gate text, issue forms, a PR template, Dependabot, CI with pinned
-    actions and a `test` aggregate check, CodeQL, private vulnerability
-    reporting and a project board. The change: changes land as fast-forward
-    pushes of locally made commits, not through GitHub's merge, squash or
-    rebase button. Those buttons make new commits under the account's
-    GitHub identity, which rule 23 forbids. So the `main` ruleset blocks
-    deletion and force-pushes but does not require a pull-request merge
-    (see AGENTS.md).
+24. **The GitHub setup mirrors dbabi/agentbox.** Same pieces: `area/`,
+    `type/` and `priority/` labels, numbered milestones with gate text,
+    issue forms, a PR template, Dependabot, CI with pinned actions and a
+    `test` aggregate check, CodeQL, private vulnerability reporting, a
+    project board, and a `main` ruleset that requires a pull request
+    (squash only) and the `test` and `lint` checks. Every change is an
+    issue branch and a pull request; the owner merges (AGENTS.md).
+
 25. **The mascot is Whit, a scops owl with a gold stopwatch, drawn like
     Snib.** Whit uses the same grid format, renderer and craft rules as
     agentbox's Snib, and shares Snib's Ink, gold and blush. Its body is

@@ -12,24 +12,17 @@ this. Do not change it, and do not commit with any other identity.
 ## Changes
 
 1. Every change starts with a GitHub issue.
-2. Branch from `main` as `issue-<n>-<slug>`.
-3. Run `make all`. Run `make integration` (root) for any change under
-   `internal/probe`, `internal/collect` or `cmd/`.
+2. Branch from `main` as `issue-<n>-<slug>`. Never push to `main`.
+3. Run `make all`. Run `make integration` (root, in the VM) for any change
+   under `internal/probe`, `internal/collect` or `cmd/`.
 4. Push the branch and open a pull request with `Closes #<n>` in the body.
-   CI runs the `test` and `lint` jobs on it.
-5. When both are green, land the change as a fast-forward push of the
-   branch to `main` from a local checkout:
-   `git push origin issue-<n>-<slug>:main`.
-   Do not use GitHub's merge, squash or rebase button. Those make new
-   commits under the account's GitHub identity, not the one above.
-   GitHub marks the pull request as merged when `main` contains its
-   commits.
+5. The owner merges it, with a squash merge, when the `test` and `lint` jobs
+   are green. Agents do not merge.
 6. Never force-push, and never rewrite pushed history yourself. If history
    must change, ask the owner.
-7. Do not merge Dependabot pull requests on GitHub: their commits carry
-   Dependabot's identity. Make the same bump locally (`go get`,
-   `go mod tidy`, `make all`, `make integration`), and land it as above.
-   Dependabot closes its pull request once `main` has the update.
+7. Dependabot pull requests carry Dependabot's commit identity. Redo the bump
+   on an issue branch (`go get`, `go mod tidy`, `make all`,
+   `make integration`) and open a pull request for it instead.
 
 ## Measurements
 
