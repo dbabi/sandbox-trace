@@ -340,7 +340,8 @@ I/O. On arm64 6.1, only the sched and syscalls hooks attach.
 ## Build and run
 
 On the Mac, the Lima VM is described in [vm/sandbox-trace.yaml](vm/sandbox-trace.yaml)
-(SSH on 127.0.0.1:18140, no port forwards):
+(SSH on 127.0.0.1:18140, no port forwards:
+[results/vm/port-forwards.txt](results/vm/port-forwards.txt)):
 
 ```
 limactl create --name=sandbox-trace vm/sandbox-trace.yaml && limactl start sandbox-trace
