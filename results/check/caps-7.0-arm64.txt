@@ -1,0 +1,148 @@
+# In the Lima VM (kernel 7.0.0-38-generic, aarch64, nestedVirtualization false), as the normal user, from the repo root.
+# caps C ARGS runs ARGS as this user with only the capabilities in C (inheritable and ambient).
+$ bin/sandbox-trace version
+sandbox-trace v0.0.0-20261201023149-90564a4ea347
+exit=0
+$ caps() { c=$1; shift; sudo setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups --inh-caps="$c" --ambient-caps="$c" "$@"; }
+exit=0
+$ caps +bpf,+perfmon,+sys_admin,+dac_override grep Cap /proc/self/status
+CapInh:	000000c000200002
+CapPrm:	000000c000200002
+CapEff:	000000c000200002
+CapBnd:	000001ffffffffff
+CapAmb:	000000c000200002
+exit=0
+$ caps +bpf,+perfmon,+sys_admin,+dac_override bin/sandbox-trace check
+privileges               OK
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             OK
+hooks: syscalls          OK
+hooks: faults            OK
+hooks: block             OK
+hooks: dns               OK
+kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook, 6.0+ without block I/O)
+irq-context wakeups      detected
+exit=0
+$ caps +bpf,+perfmon,+sys_admin,+dac_override bin/sandbox-trace run -- /bin/true >/dev/null
+exit=0
+$ caps +bpf,+perfmon,+dac_override grep Cap /proc/self/status
+CapInh:	000000c000000002
+CapPrm:	000000c000000002
+CapEff:	000000c000000002
+CapBnd:	000001ffffffffff
+CapAmb:	000000c000000002
+exit=0
+$ caps +bpf,+perfmon,+dac_override bin/sandbox-trace check
+privileges               OK
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             OK
+hooks: syscalls          OK
+hooks: faults            OK
+hooks: block             OK
+hooks: dns               OK
+kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook, 6.0+ without block I/O)
+irq-context wakeups      detected
+exit=0
+$ caps +bpf,+perfmon,+dac_override bin/sandbox-trace run -- /bin/true >/dev/null
+exit=0
+$ caps +sys_admin,+dac_override grep Cap /proc/self/status
+CapInh:	0000000000200002
+CapPrm:	0000000000200002
+CapEff:	0000000000200002
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000200002
+exit=0
+$ caps +sys_admin,+dac_override bin/sandbox-trace check
+privileges               OK
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             OK
+hooks: syscalls          OK
+hooks: faults            OK
+hooks: block             OK
+hooks: dns               OK
+kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook, 6.0+ without block I/O)
+irq-context wakeups      detected
+exit=0
+$ caps +sys_admin,+dac_override bin/sandbox-trace run -- /bin/true >/dev/null
+exit=0
+$ caps +bpf,+dac_override grep Cap /proc/self/status
+CapInh:	0000008000000002
+CapPrm:	0000008000000002
+CapEff:	0000008000000002
+CapBnd:	000001ffffffffff
+CapAmb:	0000008000000002
+exit=0
+$ caps +bpf,+dac_override bin/sandbox-trace check
+privileges               OK
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             program on_exec: load program: operation not permitted (MEMLOCK may be too low, consider rlimit.RemoveMemlock)
+hooks: syscalls          not checked
+hooks: faults            not checked
+hooks: block             not checked
+hooks: dns               not checked
+kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook, 6.0+ without block I/O)
+irq-context wakeups      not checked
+sandbox-trace: check: not every requirement is met
+exit=1
+$ caps +bpf,+dac_override bin/sandbox-trace run -- /bin/true >/dev/null
+sandbox-trace: run: needs root (see sandbox-trace check)
+exit=125
+$ caps +perfmon,+dac_override grep Cap /proc/self/status
+CapInh:	0000004000000002
+CapPrm:	0000004000000002
+CapEff:	0000004000000002
+CapBnd:	000001ffffffffff
+CapAmb:	0000004000000002
+exit=0
+$ caps +perfmon,+dac_override bin/sandbox-trace check
+privileges               memlock: failed to set memlock rlimit: operation not permitted
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             not checked
+hooks: syscalls          not checked
+hooks: faults            not checked
+hooks: block             not checked
+hooks: dns               not checked
+kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook, 6.0+ without block I/O)
+irq-context wakeups      not checked
+sandbox-trace: check: not every requirement is met
+exit=1
+$ caps +perfmon,+dac_override bin/sandbox-trace run -- /bin/true >/dev/null
+sandbox-trace: run: needs root (see sandbox-trace check)
+exit=125
+$ caps +dac_override grep Cap /proc/self/status
+CapInh:	0000000000000002
+CapPrm:	0000000000000002
+CapEff:	0000000000000002
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000002
+exit=0
+$ caps +dac_override bin/sandbox-trace check
+privileges               memlock: failed to set memlock rlimit: operation not permitted
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             not checked
+hooks: syscalls          not checked
+hooks: faults            not checked
+hooks: block             not checked
+hooks: dns               not checked
+kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook, 6.0+ without block I/O)
+irq-context wakeups      not checked
+sandbox-trace: check: not every requirement is met
+exit=1
+$ caps +dac_override bin/sandbox-trace run -- /bin/true >/dev/null
+sandbox-trace: run: needs root (see sandbox-trace check)
+exit=125
+$ ls -d /sys/fs/cgroup/sandbox-trace-*
+ls: cannot access '/sys/fs/cgroup/sandbox-trace-*': No such file or directory
+exit=2
