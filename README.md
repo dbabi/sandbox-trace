@@ -278,8 +278,10 @@ then prints one line per requirement with OK or the reason.
   - `udp_sendmsg`/`udp_recvmsg` must be traceable (fentry)
 - cgroup v2 mounted at `/sys/fs/cgroup`, with the memory controller for
   `memory.current`. `CLONE_INTO_CGROUP` needs 5.7+.
-- Root, or `CAP_BPF` + `CAP_PERFMON` + `CAP_SYS_ADMIN` (to load programs and
-  create the launch cgroup).
+- Root, or `CAP_BPF` + `CAP_PERFMON` + `CAP_SYS_ADMIN` + `CAP_DAC_OVERRIDE`.
+  The first three load the programs. Without `CAP_DAC_OVERRIDE`, `run`
+  cannot create the launch cgroup in the root-owned `/sys/fs/cgroup`
+  ([results/check/kernel-7.0-arm64.txt](results/check/kernel-7.0-arm64.txt)).
 - On x86-64, the check for wakeups from irq context reads kernel addresses
   from `/proc/kallsyms`. That needs `CAP_SYSLOG` (root has it),
   `kernel.kptr_restrict` 0 or 1, and `CONFIG_KALLSYMS_ALL=y`. Without them

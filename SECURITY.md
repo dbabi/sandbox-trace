@@ -13,9 +13,9 @@ Report security problems privately. Do not put any details in a public issue.
 
 ## What to know
 
-- `sandbox-trace run` needs root, or `CAP_BPF`, `CAP_PERFMON` and
-  `CAP_SYS_ADMIN`. It loads tracing programs into the kernel and creates a
-  cgroup under `/sys/fs/cgroup`.
+- `sandbox-trace run` needs root, or `CAP_BPF`, `CAP_PERFMON`,
+  `CAP_SYS_ADMIN` and `CAP_DAC_OVERRIDE`. It loads tracing programs into
+  the kernel and creates a cgroup under `/sys/fs/cgroup`, which root owns.
 - A capture (`-record`) and a JSON report (`-json`) hold the traced command
   line, process names, file names passed to `exec`, and cgroup paths. The
   first line of the text report holds the command line too. If a secret is
