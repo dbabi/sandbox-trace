@@ -1,39 +1,44 @@
 $ sandbox-trace run -- /bin/sh -c i=0; while [ $i -lt 300000 ]; do i=$((i+1)); done
 sandbox-trace: /bin/sh -c i=0; while [ $i -lt 300000 ]; do i=$((i+1)); done  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 212.67 ms   explained 100.0%   events 193   lost 0
+recorded by sandbox-trace v0.0.0-20261201000010-7da595c89089   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 257.60 ms   explained 100.0%   specific 99.9%   events 182   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  cpu: user                                         211.10 ms   99.3%  ####################
-  cpu: syscall                                        0.68 ms    0.3%  
-  blocked                                             0.35 ms    0.2%  
-  sandbox-trace                                       0.25 ms    0.1%  
-  run-queue wait                                      0.20 ms    0.1%  
+  cpu: user                                         256.30 ms   99.5%  ####################
+  cpu: syscall                                        0.69 ms    0.3%  
+  sandbox-trace                                       0.30 ms    0.1%  
+  blocked                                             0.17 ms    0.1%  
   page fault                                          0.10 ms    0.0%  
+  run-queue wait                                      0.05 ms    0.0%  
 
 top items on the critical path
-  cpu: user                                         211.10 ms   99.3%  ####################
-  cpu: syscall: execve                                0.34 ms    0.2%  
-  sandbox-trace: reap                                 0.25 ms    0.1%  
-  blocked: exit_group (woken by kworker/0:1)          0.22 ms    0.1%  
-  cpu: syscall: exit_group                            0.22 ms    0.1%  
-  run-queue wait                                      0.20 ms    0.1%  
+  cpu: user                                         256.30 ms   99.5%  ####################
+  cpu: syscall: execve                                0.45 ms    0.2%  
+  sandbox-trace: shim                                 0.18 ms    0.1%  
+  blocked (woken by kworker/0:3)                      0.17 ms    0.1%  
+  cpu: syscall: exit_group                            0.14 ms    0.1%  
+  sandbox-trace: reap                                 0.11 ms    0.0%  
   page fault: on-cpu                                  0.10 ms    0.0%  
-  blocked (woken by kworker/0:1)                      0.08 ms    0.0%  
-  ...                                                 0.17 ms    0.1%  (24 more)
+  run-queue wait                                      0.05 ms    0.0%  
+  ...                                                 0.11 ms    0.0%  (23 more)
 
-critical path by process
-  sh                                                211.95 ms   99.7%  ####################
-  exe                                                 0.47 ms    0.2%  
+critical path by process (tgid, last name, last exec)
+  46400 sh (/bin/sh)                                257.30 ms   99.9%  ####################
 
-per cgroup (all threads, not only the critical path; bucket 5.32 ms)
-  [launch] /sandbox-trace-7214  pidns [4026531836]  procs 1 threads 1  active +0.03 ms..+212.43 ms
-    critical 212.43 ms  on-cpu 211.88 ms  run-queue 0.20 ms (8 waits, max 0.08 ms)
-    page faults 66 (major 0) 0.10 ms  syscalls 52 1.09 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 3.4 MiB -> peak 3.4 MiB -> 3.4 MiB (42 samples)
-    top syscalls: exit_group 0.55 ms x1, execve 0.42 ms x1, mprotect 0.04 ms x5, mmap 0.03 ms x8, close 0.01 ms x3
-    cpu |%@@%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%@@%|  (@ = 1 CPU busy)
-    mem | @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@|  (@ = 3.4 MiB)
+per cgroup (all threads, not only the critical path; bucket 6.44 ms)
+  [launch] /sandbox-trace-46391  pidns [4026531836]  procs 1 threads 1  active +0.02 ms..+257.49 ms
+    critical 257.49 ms  on-cpu 257.16 ms  run-queue 0.06 ms (4 waits, max 0.03 ms)
+    page faults 65 (major 0) 0.10 ms  syscalls 52 0.83 ms (on-cpu 0.73 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.2 MiB -> peak 4.2 MiB -> 3.2 MiB (52 samples)
+    top syscalls: execve 0.56 ms (on-cpu 0.46 ms) x1, exit_group 0.14 ms (on-cpu 0.14 ms) x1, mmap 0.03 ms (on-cpu 0.03 ms) x8, mprotect 0.03 ms (on-cpu 0.03 ms) x5, close 0.02 ms (on-cpu 0.02 ms) x3
+    cpu |%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%|  (@ = 1 CPU busy)
+    mem |@########## ############################|  (@ = 4.2 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 1 threads 1
+    critical 257.49 ms  on-cpu 257.16 ms  run-queue 0.06 ms (4 waits, max 0.03 ms)
+    page faults 65 (major 0) 0.10 ms  syscalls 52 0.83 ms (on-cpu 0.73 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
 
 timeline
-  +    0.483 ms  exec                       sh               tid 7221    pidns 4026531836  /bin/sh
-  +  212.428 ms  exit                       sh               tid 7221    pidns 4026531836  
+  +    0.663 ms  exec                       sh               tid 46400   pidns 4026531836  /bin/sh
+  +  257.488 ms  exit                       sh               tid 46400   pidns 4026531836  

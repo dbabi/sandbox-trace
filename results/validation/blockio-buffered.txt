@@ -1,43 +1,48 @@
-$ sandbox-trace run -- /bin/dd if=/var/tmp/sandbox-trace-validate/blob of=/dev/null bs=1M
+$ sandbox-trace run -- /bin/dd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob of=/dev/null bs=1M
 64+0 records in
 64+0 records out
-67108864 bytes (67 MB, 64 MiB) copied, 0.0236612 s, 2.9 GB/s
-sandbox-trace: /bin/dd if=/var/tmp/sandbox-trace-validate/blob of=/dev/null bs=1M  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 48.77 ms   explained 100.0%   events 1408   lost 0
+67108864 bytes (67 MB, 64 MiB) copied, 0.0144212 s, 4.8 GB/s
+sandbox-trace: /bin/dd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob of=/dev/null bs=1M  (exit 0, kernel 7.0.0-38-generic/arm64)
+recorded by sandbox-trace v0.0.0-20261201000010-7da595c89089   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 19.76 ms   explained 100.0%   specific 99.7%   events 1477   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  cpu: syscall                                       22.23 ms   45.6%  #########
-  page fault                                         14.50 ms   29.7%  ######
-  block I/O wait                                      7.31 ms   15.0%  ###
-  run-queue wait                                      1.84 ms    3.8%  #
-  cpu: user                                           1.81 ms    3.7%  #
-  blocked                                             0.99 ms    2.0%  
-  sandbox-trace                                       0.09 ms    0.2%  
+  cpu: syscall                                       10.28 ms   52.0%  ##########
+  block I/O wait                                      4.05 ms   20.5%  ####
+  cpu: user                                           2.09 ms   10.6%  ##
+  page fault                                          1.90 ms    9.6%  ##
+  run-queue wait                                      1.12 ms    5.7%  #
+  sandbox-trace                                       0.25 ms    1.2%  
+  blocked                                             0.07 ms    0.3%  
 
 top items on the critical path
-  cpu: syscall: read                                 19.72 ms   40.4%  ########
-  page fault: on-cpu                                 10.81 ms   22.2%  ####
-  page fault: blocked on I/O (woken by irq)           3.68 ms    7.6%  ##
-  block I/O wait: read (woken by irq)                 3.55 ms    7.3%  #
-  run-queue wait                                      1.84 ms    3.8%  #
-  cpu: user                                           1.81 ms    3.7%  #
-  block I/O wait: statx (woken by irq)                1.38 ms    2.8%  #
-  block I/O wait: openat (woken by irq)               1.08 ms    2.2%  
-  ...                                                 4.89 ms   10.0%  (42 more)
+  cpu: syscall: read                                  8.81 ms   44.6%  #########
+  block I/O wait: read (woken by irq)                 4.05 ms   20.5%  ####
+  cpu: user                                           2.09 ms   10.6%  ##
+  page fault: on-cpu                                  1.90 ms    9.6%  ##
+  run-queue wait                                      1.12 ms    5.7%  #
+  cpu: syscall: execve                                0.72 ms    3.6%  #
+  sandbox-trace: shim                                 0.14 ms    0.7%  
+  cpu: syscall: write                                 0.12 ms    0.6%  
+  ...                                                 0.81 ms    4.1%  (35 more)
 
-critical path by process
-  dd                                                 44.29 ms   90.8%  ##################
-  exe                                                 4.39 ms    9.0%  ##
+critical path by process (tgid, last name, last exec)
+  46549 dd (/bin/dd)                                 19.51 ms   98.8%  ####################
 
-per cgroup (all threads, not only the critical path; bucket 1.22 ms)
-  [launch] /sandbox-trace-7267  pidns [4026531836]  procs 1 threads 3  active +0.11 ms..+48.68 ms
-    critical 48.68 ms  on-cpu 35.08 ms  run-queue 1.99 ms (62 waits, max 0.10 ms)
-    page faults 422 (major 10) 15.00 ms  syscalls 353 85.52 ms  block I/O 90 req 73.6 MiB 60.89 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 7.8 MiB -> peak 86.4 MiB -> 86.4 MiB (9 samples)
-    top syscalls: futex 24.91 ms x3, clock_nanosleep 24.90 ms x1, read 23.42 ms x82, execve 5.74 ms x1, statx 2.25 ms x12
-    cpu |-#@%:-=:*@@@@.##::=@+@@@@@@@.+@@@@@@%.=+|  (@ = 1 CPU busy)
-    mem |    .   .   :    :   -   +   *  #    @  |  (@ = 86.4 MiB)
+per cgroup (all threads, not only the critical path; bucket 0.49 ms)
+  [launch] /sandbox-trace-46540  pidns [4026531836]  procs 1 threads 3  active +0.02 ms..+19.66 ms
+    critical 19.66 ms  on-cpu 15.69 ms  run-queue 1.27 ms (17 waits, max 0.44 ms)
+    page faults 697 (major 0) 2.96 ms  syscalls 352 44.84 ms (on-cpu 10.51 ms)  block I/O 21 req 64.0 MiB 27.60 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.2 MiB -> peak 73.6 MiB -> 73.6 MiB (4 samples)
+    top syscalls: futex 15.49 ms (on-cpu 0.06 ms) x3, clock_nanosleep 14.53 ms (on-cpu 0.01 ms) x1, read 13.00 ms (on-cpu 8.81 ms) x82, execve 0.94 ms (on-cpu 0.75 ms) x1, mmap 0.14 ms (on-cpu 0.14 ms) x38
+    cpu |*%#@@@@@@@@@@- %@##%@@.%*%+*  %* :@@:=+#|  (@ = 1 CPU busy)
+    mem |.          :          +          @      |  (@ = 73.6 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 1 threads 3
+    critical 19.66 ms  on-cpu 15.69 ms  run-queue 1.27 ms (17 waits, max 0.44 ms)
+    page faults 697 (major 0) 2.96 ms  syscalls 352 44.84 ms (on-cpu 10.51 ms)  block I/O 21 req 64.0 MiB 27.60 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
 
 timeline
-  +    5.946 ms  exec                       dd               tid 7274    pidns 4026531836  /bin/dd
-  +   48.197 ms  exit                       dd               tid 7274    pidns 4026531836  
+  +    1.011 ms  exec                       dd               tid 46549   pidns 4026531836  /bin/dd
+  +   19.059 ms  exit                       dd               tid 46549   pidns 4026531836  

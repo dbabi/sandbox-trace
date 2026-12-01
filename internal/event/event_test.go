@@ -2,6 +2,7 @@ package event
 
 import (
 	"encoding/binary"
+	"errors"
 	"testing"
 )
 
@@ -44,14 +45,14 @@ func TestDecodeRoundTrip(t *testing.T) {
 }
 
 func TestDecodeErrors(t *testing.T) {
-	if _, err := Decode(make([]byte, 10)); err == nil {
-		t.Error("short record: want error")
+	if _, err := Decode(make([]byte, 10)); !errors.Is(err, ErrBadRecord) {
+		t.Errorf("short record: got %v, want ErrBadRecord", err)
 	}
-	if _, err := Decode(encode(Event{Type: 99})); err == nil {
-		t.Error("unknown type: want error")
+	if _, err := Decode(encode(Event{Type: 99})); !errors.Is(err, ErrBadRecord) {
+		t.Errorf("unknown type: got %v, want ErrBadRecord", err)
 	}
 	b := encode(Event{Type: Exec})
-	if _, err := Decode(b[:HeaderSize]); err == nil {
-		t.Error("short exec record: want error")
+	if _, err := Decode(b[:HeaderSize]); !errors.Is(err, ErrBadRecord) {
+		t.Errorf("short exec record: got %v, want ErrBadRecord", err)
 	}
 }

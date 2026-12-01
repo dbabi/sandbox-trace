@@ -1,0 +1,34 @@
+# On the Mac, from the repo root: for each start of this pass, every row of the full JSON report
+# (by_detail) whose waker is an RCU kthread, in us.
+$ d=$(mktemp -d); go build -o "$d/sandbox-trace" ./cmd/sandbox-trace
+$ for m in off on; do for i in $(seq 0 14); do "$d/sandbox-trace" analyze -json "$d/r.json" results/favordynmods/$m-$i.json.gz >/dev/null; echo "$m-$i: $(jq -r "[.by_detail[] | select(.name | test(\"woken by rcu\")) | \"\(.name) \(.ns/1000|floor)\"] | join(\", \")" "$d/r.json")"; done; done
+off-0: blocked: close (woken by rcu_exp_gp_kthr) 174, blocked (woken by rcu_exp_gp_kthr) 140, blocked: umount2 (woken by rcu_exp_gp_kthr) 89, blocked: exit_group (woken by rcu_exp_gp_kthr) 66
+off-1: blocked (woken by rcu_exp_gp_kthr) 383, blocked: close (woken by rcu_exp_gp_kthr) 263, blocked: umount2 (woken by rcu_exp_gp_kthr) 54, blocked: exit_group (woken by rcu_exp_gp_kthr) 1
+off-2: blocked: close (woken by rcu_exp_gp_kthr) 319, blocked: exit_group (woken by rcu_exp_gp_kthr) 105, blocked (woken by rcu_exp_gp_kthr) 90, blocked: umount2 (woken by rcu_exp_gp_kthr) 65
+off-3: blocked: close (woken by rcu_exp_gp_kthr) 816, blocked (woken by rcu_exp_gp_kthr) 149, blocked: exit_group (woken by rcu_exp_gp_kthr) 23, blocked: umount2 (woken by rcu_exp_gp_kthr) 23
+off-4: blocked (woken by rcu_exp_gp_kthr) 425, blocked: close (woken by rcu_exp_gp_kthr) 296, blocked: umount2 (woken by rcu_exp_gp_kthr) 174, blocked: exit_group (woken by rcu_exp_gp_kthr) 44
+off-5: blocked: umount2 (woken by rcu_exp_gp_kthr) 347, blocked: close (woken by rcu_exp_gp_kthr) 129, blocked (woken by rcu_exp_gp_kthr) 91, blocked: exit_group (woken by rcu_exp_gp_kthr) 33
+off-6: blocked (woken by rcu_exp_gp_kthr) 612, blocked: umount2 (woken by rcu_exp_gp_kthr) 256, blocked: close (woken by rcu_exp_gp_kthr) 250, blocked: exit_group (woken by rcu_exp_gp_kthr) 75
+off-7: blocked: close (woken by rcu_exp_gp_kthr) 114, blocked (woken by rcu_exp_gp_kthr) 66, blocked: umount2 (woken by rcu_exp_gp_kthr) 30, blocked: exit_group (woken by rcu_exp_gp_kthr) 16
+off-8: blocked: close (woken by rcu_exp_gp_kthr) 198, blocked (woken by rcu_exp_gp_kthr) 164, blocked: umount2 (woken by rcu_exp_gp_kthr) 58, blocked: exit_group (woken by rcu_exp_gp_kthr) 7
+off-9: blocked: close (woken by rcu_exp_gp_kthr) 522, blocked: umount2 (woken by rcu_exp_gp_kthr) 65, blocked (woken by rcu_exp_gp_kthr) 40, blocked: exit_group (woken by rcu_exp_gp_kthr) 18
+off-10: blocked: close (woken by rcu_exp_gp_kthr) 171, blocked: umount2 (woken by rcu_exp_gp_kthr) 70, blocked: exit_group (woken by rcu_exp_gp_kthr) 45, blocked (woken by rcu_exp_gp_kthr) 39
+off-11: blocked: close (woken by rcu_exp_gp_kthr) 868, blocked (woken by rcu_exp_gp_kthr) 214, blocked: umount2 (woken by rcu_exp_gp_kthr) 44, blocked: exit_group (woken by rcu_exp_gp_kthr) 41
+off-12: blocked: close (woken by rcu_exp_gp_kthr) 650, blocked: umount2 (woken by rcu_exp_gp_kthr) 331, blocked (woken by rcu_exp_gp_kthr) 51, blocked: exit_group (woken by rcu_exp_gp_kthr) 42
+off-13: blocked: umount2 (woken by rcu_exp_gp_kthr) 1308, blocked: close (woken by rcu_exp_gp_kthr) 619, blocked (woken by rcu_exp_gp_kthr) 89, blocked: exit_group (woken by rcu_exp_gp_kthr) 19
+off-14: blocked (woken by rcu_exp_gp_kthr) 78, blocked: umount2 (woken by rcu_exp_gp_kthr) 71, blocked: close (woken by rcu_exp_gp_kthr) 58, blocked: exit_group (woken by rcu_exp_gp_kthr) 15
+on-0: blocked: close (woken by rcu_exp_gp_kthr) 1799, blocked (woken by rcu_exp_gp_kthr) 187, blocked: exit_group (woken by rcu_exp_gp_kthr) 20, blocked: umount2 (woken by rcu_exp_gp_kthr) 20
+on-1: blocked: close (woken by rcu_exp_gp_kthr) 678, blocked: exit_group (woken by rcu_exp_gp_kthr) 185, blocked: umount2 (woken by rcu_exp_gp_kthr) 78, blocked (woken by rcu_exp_gp_kthr) 56
+on-2: blocked: close (woken by rcu_exp_gp_kthr) 911, blocked (woken by rcu_exp_gp_kthr) 173, blocked: umount2 (woken by rcu_exp_gp_kthr) 47, blocked: exit_group (woken by rcu_exp_gp_kthr) 34
+on-3: blocked (woken by rcu_exp_gp_kthr) 162, blocked: close (woken by rcu_exp_gp_kthr) 151, blocked: exit_group (woken by rcu_exp_gp_kthr) 72, blocked: umount2 (woken by rcu_exp_gp_kthr) 68
+on-4: blocked: close (woken by rcu_exp_gp_kthr) 728, blocked (woken by rcu_exp_gp_kthr) 161, blocked: exit_group (woken by rcu_exp_gp_kthr) 124, blocked: umount2 (woken by rcu_exp_gp_kthr) 76
+on-5: blocked: exit_group (woken by rcu_exp_gp_kthr) 805, blocked (woken by rcu_exp_gp_kthr) 418, blocked: close (woken by rcu_exp_gp_kthr) 316, blocked: umount2 (woken by rcu_exp_gp_kthr) 37
+on-6: blocked: close (woken by rcu_exp_gp_kthr) 203, blocked: umount2 (woken by rcu_exp_gp_kthr) 60, blocked (woken by rcu_exp_gp_kthr) 59, blocked: exit_group (woken by rcu_exp_gp_kthr) 15
+on-7: blocked: close (woken by rcu_exp_gp_kthr) 138, blocked: umount2 (woken by rcu_exp_gp_kthr) 129, blocked (woken by rcu_exp_gp_kthr) 64, blocked: exit_group (woken by rcu_exp_gp_kthr) 15
+on-8: blocked: close (woken by rcu_exp_gp_kthr) 122, blocked: umount2 (woken by rcu_exp_gp_kthr) 44, blocked (woken by rcu_exp_gp_kthr) 31, blocked: exit_group (woken by rcu_exp_gp_kthr) 7
+on-9: blocked (woken by rcu_exp_gp_kthr) 302, blocked: close (woken by rcu_exp_gp_kthr) 217, blocked: umount2 (woken by rcu_exp_gp_kthr) 210, blocked: exit_group (woken by rcu_exp_gp_kthr) 107
+on-10: blocked: exit_group (woken by rcu_exp_gp_kthr) 154, blocked (woken by rcu_exp_gp_kthr) 140, blocked: close (woken by rcu_exp_gp_kthr) 81, blocked: umount2 (woken by rcu_exp_gp_kthr) 57
+on-11: blocked: close (woken by rcu_exp_gp_kthr) 138, blocked (woken by rcu_exp_gp_kthr) 96, blocked: umount2 (woken by rcu_exp_gp_kthr) 69, blocked: exit_group (woken by rcu_exp_gp_kthr) 15
+on-12: blocked (woken by rcu_exp_gp_kthr) 211, blocked: close (woken by rcu_exp_gp_kthr) 186, blocked: exit_group (woken by rcu_exp_gp_kthr) 45, blocked: umount2 (woken by rcu_exp_gp_kthr) 15
+on-13: blocked: close (woken by rcu_exp_gp_kthr) 216, blocked (woken by rcu_exp_gp_kthr) 38, blocked: umount2 (woken by rcu_exp_gp_kthr) 31, blocked: exit_group (woken by rcu_exp_gp_kthr) 28
+on-14: blocked: umount2 (woken by rcu_exp_gp_kthr) 320, blocked (woken by rcu_exp_gp_kthr) 58, blocked: close (woken by rcu_exp_gp_kthr) 54, blocked: exit_group (woken by rcu_exp_gp_kthr) 27

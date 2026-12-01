@@ -8,2789 +8,2600 @@
  "arch": "arm64",
  "exit_code": 0,
  "lost_events": 0,
- "events": 193,
- "wall_ns": 212674551,
- "explained_ns": 212674551,
+ "skipped_records": 0,
+ "tracked_full": 0,
+ "bio_inflight_full": 0,
+ "cgroups_seen_full": 0,
+ "events": 182,
+ "attached_hooks": [
+  "sched",
+  "syscalls",
+  "faults",
+  "block",
+  "dns"
+ ],
+ "build": "v0.0.0-20261201000010-7da595c89089",
+ "bpf_sha256": "abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754",
+ "wall_ns": 257602130,
+ "explained_ns": 257602130,
  "explained_pct": 100,
+ "specific_ns": 257432757,
+ "specific_pct": 99.9342501554626,
  "ready_ns": 0,
  "by_kind": [
   {
    "name": "cpu: user",
-   "ns": 211095763,
-   "pct": 99.25765071910273
+   "ns": 256298446,
+   "pct": 99.49391567530905
   },
   {
    "name": "cpu: syscall",
-   "ns": 676458,
-   "pct": 0.3180719069673738
-  },
-  {
-   "name": "blocked",
-   "ns": 349332,
-   "pct": 0.16425660632992237
+   "ns": 692953,
+   "pct": 0.26900126951590037
   },
   {
    "name": "sandbox-trace",
-   "ns": 251833,
-   "pct": 0.11841238117860185
+   "ns": 300852,
+   "pct": 0.11678940698199972
   },
   {
-   "name": "run-queue wait",
-   "ns": 196707,
-   "pct": 0.09249202552683419
+   "name": "blocked",
+   "ns": 169373,
+   "pct": 0.06574984453738794
   },
   {
    "name": "page fault",
-   "ns": 104458,
-   "pct": 0.04911636089453881
+   "ns": 95132,
+   "pct": 0.03692981886446358
+  },
+  {
+   "name": "run-queue wait",
+   "ns": 45374,
+   "pct": 0.017613984791197183
   }
  ],
  "by_detail": [
   {
    "name": "cpu: user",
-   "ns": 211095763,
-   "pct": 99.25765071910273
+   "ns": 256298446,
+   "pct": 99.49391567530905
   },
   {
    "name": "cpu: syscall: execve",
-   "ns": 340500,
-   "pct": 0.16010378223391664
+   "ns": 445324,
+   "pct": 0.17287279418070028
   },
   {
-   "name": "sandbox-trace: reap",
-   "ns": 246291,
-   "pct": 0.11580652167451855
+   "name": "sandbox-trace: shim",
+   "ns": 177771,
+   "pct": 0.06900991074879699
   },
   {
-   "name": "blocked: exit_group (woken by kworker/0:1)",
-   "ns": 221833,
-   "pct": 0.10430632106988673
+   "name": "blocked (woken by kworker/0:3)",
+   "ns": 169373,
+   "pct": 0.06574984453738794
   },
   {
    "name": "cpu: syscall: exit_group",
-   "ns": 216374,
-   "pct": 0.10173948833210421
+   "ns": 144598,
+   "pct": 0.056132299837738146
   },
   {
-   "name": "run-queue wait",
-   "ns": 196707,
-   "pct": 0.09249202552683419
+   "name": "sandbox-trace: reap",
+   "ns": 113974,
+   "pct": 0.04424419937832036
   },
   {
    "name": "page fault: on-cpu",
-   "ns": 104458,
-   "pct": 0.04911636089453881
+   "ns": 95132,
+   "pct": 0.03692981886446358
   },
   {
-   "name": "blocked (woken by kworker/0:1)",
-   "ns": 81791,
-   "pct": 0.03845829207839729
-  },
-  {
-   "name": "blocked: execve (woken by exe)",
-   "ns": 45708,
-   "pct": 0.02149199318163836
-  },
-  {
-   "name": "cpu: syscall: mprotect",
-   "ns": 40499,
-   "pct": 0.019042710944761794
+   "name": "run-queue wait",
+   "ns": 45374,
+   "pct": 0.017613984791197183
   },
   {
    "name": "cpu: syscall: mmap",
-   "ns": 28749,
-   "pct": 0.013517837402181702
+   "ns": 34930,
+   "pct": 0.013559670488749452
   },
   {
-   "name": "cpu: syscall: close",
-   "ns": 9000,
-   "pct": 0.004231818032614537
-  },
-  {
-   "name": "cpu: syscall: munmap",
-   "ns": 8876,
-   "pct": 0.0041735129841651815
-  },
-  {
-   "name": "cpu: syscall: newfstatat",
-   "ns": 8626,
-   "pct": 0.0040559624832592215
+   "name": "cpu: syscall: mprotect",
+   "ns": 29622,
+   "pct": 0.011499128520404703
   },
   {
    "name": "sandbox-trace: release",
-   "ns": 5542,
-   "pct": 0.002605859504083307
-  },
-  {
-   "name": "cpu: syscall: brk",
-   "ns": 3708,
-   "pct": 0.0017435090294371893
+   "ns": 9107,
+   "pct": 0.003535296854882372
   },
   {
    "name": "cpu: syscall: openat",
-   "ns": 3291,
-   "pct": 0.001547434793926049
+   "ns": 7646,
+   "pct": 0.0029681431593752737
   },
   {
-   "name": "cpu: syscall: rt_sigaction",
-   "ns": 2585,
-   "pct": 0.0012154721793676197
+   "name": "cpu: syscall: newfstatat",
+   "ns": 5305,
+   "pct": 0.0020593773817009975
   },
   {
-   "name": "cpu: syscall: fstat",
-   "ns": 2208,
-   "pct": 0.001038206024001433
+   "name": "cpu: syscall: munmap",
+   "ns": 5264,
+   "pct": 0.0020434613642363905
   },
   {
    "name": "cpu: syscall: faccessat",
-   "ns": 2167,
-   "pct": 0.0010189277418528558
+   "ns": 3969,
+   "pct": 0.0015407481296835551
   },
   {
-   "name": "cpu: syscall: prlimit64",
-   "ns": 1834,
-   "pct": 0.0008623504746461179
+   "name": "cpu: syscall: brk",
+   "ns": 3133,
+   "pct": 0.0012162166516247362
   },
   {
    "name": "cpu: syscall: read",
-   "ns": 1708,
-   "pct": 0.0008031050221895144
+   "ns": 3091,
+   "pct": 0.0011999124386122117
   },
   {
-   "name": "cpu: syscall: geteuid",
-   "ns": 1208,
-   "pct": 0.0005680040203775957
+   "name": "cpu: syscall: fstat",
+   "ns": 2507,
+   "pct": 0.0009732062386285392
   },
   {
-   "name": "cpu: syscall: getrandom",
-   "ns": 1083,
-   "pct": 0.000509228769924616
+   "name": "cpu: syscall: rt_sigaction",
+   "ns": 1714,
+   "pct": 0.0006653671691301621
+  },
+  {
+   "name": "cpu: syscall: close",
+   "ns": 878,
+   "pct": 0.0003408356910713432
+  },
+  {
+   "name": "cpu: syscall: prlimit64",
+   "ns": 793,
+   "pct": 0.00030783906949837723
   },
   {
    "name": "cpu: syscall: getppid",
-   "ns": 958,
-   "pct": 0.00045045351947163624
+   "ns": 710,
+   "pct": 0.00027561883902124564
   },
   {
-   "name": "cpu: syscall: getpid",
-   "ns": 750,
-   "pct": 0.00035265150271787806
-  },
-  {
-   "name": "cpu: syscall: getuid",
-   "ns": 709,
-   "pct": 0.00033337322056930076
+   "name": "cpu: syscall: getrandom",
+   "ns": 669,
+   "pct": 0.00025970282155663853
   },
   {
    "name": "cpu: syscall: rseq",
-   "ns": 500,
-   "pct": 0.0002351010018119187
+   "ns": 669,
+   "pct": 0.00025970282155663853
   },
   {
    "name": "cpu: syscall: set_tid_address",
-   "ns": 375,
-   "pct": 0.00017632575135893903
+   "ns": 460,
+   "pct": 0.00017856995204193382
   },
   {
-   "name": "cpu: syscall: getgid",
-   "ns": 333,
-   "pct": 0.00015657726720673786
+   "name": "cpu: syscall: getuid",
+   "ns": 417,
+   "pct": 0.00016187754348149217
+  },
+  {
+   "name": "cpu: syscall: getpid",
+   "ns": 376,
+   "pct": 0.00014596152601688503
   },
   {
    "name": "cpu: syscall: set_robust_list",
-   "ns": 250,
-   "pct": 0.00011755050090595935
+   "ns": 293,
+   "pct": 0.0001137412955397535
+  },
+  {
+   "name": "cpu: syscall: geteuid",
+   "ns": 292,
+   "pct": 0.00011335309999183625
+  },
+  {
+   "name": "cpu: syscall: getgid",
+   "ns": 168,
+   "pct": 0.00006521685205009757
   },
   {
    "name": "cpu: syscall: getegid",
-   "ns": 167,
-   "pct": 0.00007852373460518085
+   "ns": 125,
+   "pct": 0.00004852444348965593
   }
  ],
  "by_process": [
   {
+   "tgid": 46400,
    "name": "sh",
-   "ns": 211947970,
-   "pct": 99.65836015800498
-  },
-  {
-   "name": "exe",
-   "ns": 474748,
-   "pct": 0.22322746081640957
+   "exec": "/bin/sh",
+   "ns": 257301278,
+   "pct": 99.883210593018
   }
  ],
- "bucket_ns": 5316864,
+ "bucket_ns": 6440054,
  "sandboxes": [
   {
-   "cgroup_id": 30795,
-   "path": "/sandbox-trace-7214",
+   "cgroup_id": 79271,
+   "path": "/sandbox-trace-46391",
    "launch": true,
    "pidns": [
     4026531836
    ],
    "threads": 1,
    "procs": 1,
-   "critical_ns": 212428260,
-   "oncpu_ns": 211876679,
-   "runq_ns": 196707,
-   "runq_max_ns": 80958,
-   "runq_waits": 8,
-   "faults": 66,
+   "critical_ns": 257488156,
+   "oncpu_ns": 257162026,
+   "runq_ns": 61125,
+   "runq_max_ns": 26196,
+   "runq_waits": 4,
+   "faults": 65,
    "major_faults": 0,
-   "fault_ns": 104458,
+   "fault_ns": 103948,
    "syscalls": 52,
-   "syscall_ns": 1092789,
+   "syscall_ns": 834963,
+   "syscall_oncpu_ns": 732561,
    "bios": 0,
    "bio_bytes": 0,
    "bio_ns": 0,
    "dns_queries": 0,
    "dns_ns": 0,
    "dns_max_ns": 0,
-   "mem_first_bytes": 3551232,
-   "mem_peak_bytes": 3551232,
-   "mem_last_bytes": 3551232,
-   "mem_samples": 42,
-   "first_ns": 33833,
-   "last_ns": 212428260,
+   "mem_first_bytes": 4435968,
+   "mem_peak_bytes": 4435968,
+   "mem_last_bytes": 3383296,
+   "mem_samples": 52,
+   "first_ns": 24858,
+   "last_ns": 257488156,
    "top_syscalls": [
-    {
-     "name": "exit_group",
-     "count": 1,
-     "ns": 552040
-    },
     {
      "name": "execve",
      "count": 1,
-     "ns": 421165
+     "ns": 564272,
+     "oncpu_ns": 461870
     },
     {
-     "name": "mprotect",
-     "count": 5,
-     "ns": 40499
+     "name": "exit_group",
+     "count": 1,
+     "ns": 144598,
+     "oncpu_ns": 144598
     },
     {
      "name": "mmap",
      "count": 8,
-     "ns": 28749
+     "ns": 34930,
+     "oncpu_ns": 34930
+    },
+    {
+     "name": "mprotect",
+     "count": 5,
+     "ns": 29622,
+     "oncpu_ns": 29622
     },
     {
      "name": "close",
      "count": 3,
-     "ns": 9000
-    },
-    {
-     "name": "munmap",
-     "count": 3,
-     "ns": 8876
-    },
-    {
-     "name": "newfstatat",
-     "count": 2,
-     "ns": 8626
-    },
-    {
-     "name": "brk",
-     "count": 3,
-     "ns": 3708
+     "ns": 22018,
+     "oncpu_ns": 22018
     },
     {
      "name": "openat",
      "count": 2,
-     "ns": 3291
+     "ns": 7646,
+     "oncpu_ns": 7646
     },
     {
-     "name": "rt_sigaction",
-     "count": 7,
-     "ns": 2585
+     "name": "newfstatat",
+     "count": 2,
+     "ns": 5305,
+     "oncpu_ns": 5305
+    },
+    {
+     "name": "munmap",
+     "count": 3,
+     "ns": 5264,
+     "oncpu_ns": 5264
+    },
+    {
+     "name": "faccessat",
+     "count": 1,
+     "ns": 3969,
+     "oncpu_ns": 3969
+    },
+    {
+     "name": "brk",
+     "count": 3,
+     "ns": 3133,
+     "oncpu_ns": 3133
     }
    ],
    "buckets": [
     {
-     "oncpu_ns": 5115615,
-     "runq_ns": 68208,
-     "fault_ns": 104458,
+     "oncpu_ns": 6113924,
+     "runq_ns": 61125,
+     "fault_ns": 103948,
+     "io_ns": 0,
+     "mem_peak_bytes": 4435968
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 3383296
+    },
+    {
+     "oncpu_ns": 6440054,
+     "runq_ns": 0,
+     "fault_ns": 0,
      "io_ns": 0
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5310531,
-     "runq_ns": 6333,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6440054,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     },
     {
-     "oncpu_ns": 5316864,
+     "oncpu_ns": 6326050,
      "runq_ns": 0,
      "fault_ns": 0,
      "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
-     "runq_ns": 0,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
-     "runq_ns": 0,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
-     "runq_ns": 0,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
-     "runq_ns": 0,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
-     "runq_ns": 0,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
-     "runq_ns": 0,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5308531,
-     "runq_ns": 8333,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
-     "runq_ns": 0,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 5316864,
-     "runq_ns": 0,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
-    },
-    {
-     "oncpu_ns": 4734898,
-     "runq_ns": 113833,
-     "fault_ns": 0,
-     "io_ns": 0,
-     "mem_peak_bytes": 3551232
+     "mem_peak_bytes": 3383296
     }
    ]
   }
  ],
+ "pid_namespaces": [
+  {
+   "pidns": 4026531836,
+   "threads": 1,
+   "procs": 1,
+   "critical_ns": 257488156,
+   "oncpu_ns": 257162026,
+   "runq_ns": 61125,
+   "runq_max_ns": 26196,
+   "runq_waits": 4,
+   "faults": 65,
+   "major_faults": 0,
+   "fault_ns": 103948,
+   "syscalls": 52,
+   "syscall_ns": 834963,
+   "syscall_oncpu_ns": 732561,
+   "bios": 0,
+   "bio_bytes": 0,
+   "bio_ns": 0,
+   "dns_queries": 0,
+   "dns_ns": 0,
+   "dns_max_ns": 0
+  }
+ ],
  "timeline": [
   {
-   "ns": 482874,
-   "tid": 7221,
+   "ns": 662829,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "pidns": 4026531836,
    "what": "exec",
    "detail": "/bin/sh"
   },
   {
-   "ns": 212428260,
-   "tid": 7221,
+   "ns": 257488156,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "pidns": 4026531836,
    "what": "exit"
   }
  ],
  "critical_path": [
   {
-   "start": 264220449522,
-   "end": 264220455064,
-   "tid": 7221,
+   "start": 74114399750686,
+   "end": 74114399759793,
+   "tid": 46400,
    "comm": "exe",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "sandbox-trace",
    "detail": "release"
   },
   {
-   "start": 264220455064,
-   "end": 264220483355,
-   "tid": 7221,
+   "start": 74114399759793,
+   "end": 74114399851039,
+   "tid": 46400,
    "comm": "exe",
-   "cgroup": 30795,
+   "cgroup": 79271,
+   "kind": "sandbox-trace",
+   "detail": "shim"
+  },
+  {
+   "start": 74114399851039,
+   "end": 74114399876525,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74114399876525,
+   "end": 74114399885257,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74114399885257,
+   "end": 74114400089808,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74114400089808,
+   "end": 74114400176333,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "sandbox-trace",
+   "detail": "shim"
+  },
+  {
+   "start": 74114400176333,
+   "end": 74114400192210,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
    "kind": "run-queue wait"
   },
   {
-   "start": 264220483355,
-   "end": 264220486480,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264220486480,
-   "end": 264220494855,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: syscall",
-   "detail": "close"
-  },
-  {
-   "start": 264220494855,
-   "end": 264220500439,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264220500439,
-   "end": 264220503355,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264220503355,
-   "end": 264220503814,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264220503814,
-   "end": 264220504230,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264220504230,
-   "end": 264220505689,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264220505689,
-   "end": 264220506397,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264220506397,
-   "end": 264220508647,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264220508647,
-   "end": 264220509230,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264220509230,
-   "end": 264220509730,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264220509730,
-   "end": 264220510439,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264220510439,
-   "end": 264220511147,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264220511147,
-   "end": 264220512189,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: syscall",
-   "detail": "prlimit64"
-  },
-  {
-   "start": 264220512189,
-   "end": 264220512397,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264220512397,
-   "end": 264220528647,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
+   "start": 74114400192210,
+   "end": 74114400392625,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "execve"
   },
   {
-   "start": 264220528647,
-   "end": 264220532647,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
+   "start": 74114400392625,
+   "end": 74114400397639,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264220532647,
-   "end": 264220668855,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
+   "start": 74114400397639,
+   "end": 74114400404866,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "execve"
   },
   {
-   "start": 264220668855,
-   "end": 264220714563,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
+   "start": 74114400404866,
+   "end": 74114400407666,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74114400407666,
+   "end": 74114400415311,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74114400415311,
+   "end": 74114400416481,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74114400416481,
+   "end": 74114400419782,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74114400419782,
+   "end": 74114400440755,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74114400440755,
+   "end": 74114400610128,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
    "kind": "blocked",
-   "detail": "execve",
-   "waker": "exe"
+   "waker": "kworker/0:3"
   },
   {
-   "start": 264220714563,
-   "end": 264220732146,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
+   "start": 74114400610128,
+   "end": 74114400636324,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
    "kind": "run-queue wait"
   },
   {
-   "start": 264220732146,
-   "end": 264220907729,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: syscall",
-   "detail": "execve"
-  },
-  {
-   "start": 264220907729,
-   "end": 264220917562,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264220917562,
-   "end": 264220924062,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: syscall",
-   "detail": "execve"
-  },
-  {
-   "start": 264220924062,
-   "end": 264220927062,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264220927062,
-   "end": 264220929271,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "cpu: syscall",
-   "detail": "execve"
-  },
-  {
-   "start": 264220929271,
-   "end": 264220929812,
-   "tid": 7221,
-   "comm": "exe",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264220929812,
-   "end": 264220933562,
-   "tid": 7221,
+   "start": 74114400636324,
+   "end": 74114400641463,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: syscall",
-   "detail": "execve"
-  },
-  {
-   "start": 264220933562,
-   "end": 264220969937,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264220969937,
-   "end": 264221051728,
-   "tid": 7221,
+   "start": 74114400641463,
+   "end": 74114400643886,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
-   "kind": "blocked",
-   "waker": "kworker/0:1"
-  },
-  {
-   "start": 264221051728,
-   "end": 264221068437,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "run-queue wait"
-  },
-  {
-   "start": 264221068437,
-   "end": 264221072062,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264221072062,
-   "end": 264221073728,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221073728,
-   "end": 264221074603,
-   "tid": 7221,
+   "start": 74114400643886,
+   "end": 74114400644471,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221074603,
-   "end": 264221074812,
-   "tid": 7221,
+   "start": 74114400644471,
+   "end": 74114400646309,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221074812,
-   "end": 264221075103,
-   "tid": 7221,
+   "start": 74114400646309,
+   "end": 74114400647187,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221075103,
-   "end": 264221076937,
-   "tid": 7221,
+   "start": 74114400647187,
+   "end": 74114400647563,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221076937,
-   "end": 264221077228,
-   "tid": 7221,
+   "start": 74114400647563,
+   "end": 74114400648022,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221077228,
-   "end": 264221078353,
-   "tid": 7221,
+   "start": 74114400648022,
+   "end": 74114400650529,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221078353,
-   "end": 264221078812,
-   "tid": 7221,
+   "start": 74114400650529,
+   "end": 74114400650989,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221078812,
-   "end": 264221080145,
-   "tid": 7221,
+   "start": 74114400650989,
+   "end": 74114400652075,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221080145,
-   "end": 264221080478,
-   "tid": 7221,
+   "start": 74114400652075,
+   "end": 74114400652827,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221080478,
-   "end": 264221081228,
-   "tid": 7221,
+   "start": 74114400652827,
+   "end": 74114400655250,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221081228,
-   "end": 264221081728,
-   "tid": 7221,
+   "start": 74114400655250,
+   "end": 74114400655751,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221081728,
-   "end": 264221082728,
-   "tid": 7221,
+   "start": 74114400655751,
+   "end": 74114400657047,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221082728,
-   "end": 264221083562,
-   "tid": 7221,
+   "start": 74114400657047,
+   "end": 74114400657966,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221083562,
-   "end": 264221083937,
-   "tid": 7221,
+   "start": 74114400657966,
+   "end": 74114400660013,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221083937,
-   "end": 264221085312,
-   "tid": 7221,
+   "start": 74114400660013,
+   "end": 74114400660723,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221085312,
-   "end": 264221086062,
-   "tid": 7221,
+   "start": 74114400660723,
+   "end": 74114400661600,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74114400661600,
+   "end": 74114400663397,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74114400663397,
+   "end": 74114400664400,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "brk"
   },
   {
-   "start": 264221086062,
-   "end": 264221088770,
-   "tid": 7221,
+   "start": 74114400664400,
+   "end": 74114400667951,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221088770,
-   "end": 264221089062,
-   "tid": 7221,
+   "start": 74114400667951,
+   "end": 74114400670040,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221089062,
-   "end": 264221089478,
-   "tid": 7221,
+   "start": 74114400670040,
+   "end": 74114400670792,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221089478,
-   "end": 264221090770,
-   "tid": 7221,
+   "start": 74114400670792,
+   "end": 74114400672045,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221090770,
-   "end": 264221091395,
-   "tid": 7221,
+   "start": 74114400672045,
+   "end": 74114400672797,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221091395,
-   "end": 264221092103,
-   "tid": 7221,
+   "start": 74114400672797,
+   "end": 74114400677226,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264221092103,
-   "end": 264221092478,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264221092478,
-   "end": 264221096020,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mprotect"
   },
   {
-   "start": 264221096020,
-   "end": 264221096478,
-   "tid": 7221,
+   "start": 74114400677226,
+   "end": 74114400677686,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221096478,
-   "end": 264221096770,
-   "tid": 7221,
+   "start": 74114400677686,
+   "end": 74114400678396,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221096770,
-   "end": 264221097270,
-   "tid": 7221,
+   "start": 74114400678396,
+   "end": 74114400683702,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221097270,
-   "end": 264221098603,
-   "tid": 7221,
+   "start": 74114400683702,
+   "end": 74114400686585,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221098603,
-   "end": 264221099020,
-   "tid": 7221,
+   "start": 74114400686585,
+   "end": 74114400687295,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221099020,
-   "end": 264221099228,
-   "tid": 7221,
+   "start": 74114400687295,
+   "end": 74114400687587,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221099228,
-   "end": 264221099395,
-   "tid": 7221,
+   "start": 74114400687587,
+   "end": 74114400687921,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221099395,
-   "end": 264221099937,
-   "tid": 7221,
+   "start": 74114400687921,
+   "end": 74114400688632,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221099937,
-   "end": 264221100770,
-   "tid": 7221,
+   "start": 74114400688632,
+   "end": 74114400689384,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221100770,
-   "end": 264221100937,
-   "tid": 7221,
+   "start": 74114400689384,
+   "end": 74114400689551,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221100937,
-   "end": 264221101020,
-   "tid": 7221,
+   "start": 74114400689551,
+   "end": 74114400689676,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221101020,
-   "end": 264221101228,
-   "tid": 7221,
+   "start": 74114400689676,
+   "end": 74114400689969,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221101228,
-   "end": 264221102770,
-   "tid": 7221,
+   "start": 74114400689969,
+   "end": 74114400691890,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221102770,
-   "end": 264221105228,
-   "tid": 7221,
+   "start": 74114400691890,
+   "end": 74114400695651,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mmap"
   },
   {
-   "start": 264221105228,
-   "end": 264221105520,
-   "tid": 7221,
+   "start": 74114400695651,
+   "end": 74114400695985,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221105520,
-   "end": 264221106312,
-   "tid": 7221,
+   "start": 74114400695985,
+   "end": 74114400697238,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221106312,
-   "end": 264221106853,
-   "tid": 7221,
+   "start": 74114400697238,
+   "end": 74114400698157,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221106853,
-   "end": 264221109020,
-   "tid": 7221,
+   "start": 74114400698157,
+   "end": 74114400702126,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "faccessat"
   },
   {
-   "start": 264221109020,
-   "end": 264221110395,
-   "tid": 7221,
+   "start": 74114400702126,
+   "end": 74114400704132,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221110395,
-   "end": 264221110770,
-   "tid": 7221,
+   "start": 74114400704132,
+   "end": 74114400708644,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
-   "kind": "page fault",
-   "detail": "on-cpu"
-  },
-  {
-   "start": 264221110770,
-   "end": 264221111187,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264221111187,
-   "end": 264221113062,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "openat"
   },
   {
-   "start": 264221113062,
-   "end": 264221113228,
-   "tid": 7221,
+   "start": 74114400708644,
+   "end": 74114400708853,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221113228,
-   "end": 264221114978,
-   "tid": 7221,
+   "start": 74114400708853,
+   "end": 74114400710733,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "fstat"
   },
   {
-   "start": 264221114978,
-   "end": 264221115187,
-   "tid": 7221,
+   "start": 74114400710733,
+   "end": 74114400710942,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221115187,
-   "end": 264221118728,
-   "tid": 7221,
+   "start": 74114400710942,
+   "end": 74114400721763,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mmap"
   },
   {
-   "start": 264221118728,
-   "end": 264221118895,
-   "tid": 7221,
+   "start": 74114400721763,
+   "end": 74114400722431,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221118895,
-   "end": 264221119270,
-   "tid": 7221,
+   "start": 74114400722431,
+   "end": 74114400723016,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "close"
   },
   {
-   "start": 264221119270,
-   "end": 264221119603,
-   "tid": 7221,
+   "start": 74114400723016,
+   "end": 74114400723643,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221119603,
-   "end": 264221120770,
-   "tid": 7221,
+   "start": 74114400723643,
+   "end": 74114400725941,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221120770,
-   "end": 264221122187,
-   "tid": 7221,
+   "start": 74114400725941,
+   "end": 74114400728071,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221122187,
-   "end": 264221123603,
-   "tid": 7221,
+   "start": 74114400728071,
+   "end": 74114400731205,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "openat"
   },
   {
-   "start": 264221123603,
-   "end": 264221123770,
-   "tid": 7221,
+   "start": 74114400731205,
+   "end": 74114400731456,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221123770,
-   "end": 264221125478,
-   "tid": 7221,
+   "start": 74114400731456,
+   "end": 74114400734547,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "read"
   },
   {
-   "start": 264221125478,
-   "end": 264221125687,
-   "tid": 7221,
+   "start": 74114400734547,
+   "end": 74114400735174,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221125687,
-   "end": 264221126145,
-   "tid": 7221,
+   "start": 74114400735174,
+   "end": 74114400735801,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "fstat"
   },
   {
-   "start": 264221126145,
-   "end": 264221126895,
-   "tid": 7221,
+   "start": 74114400735801,
+   "end": 74114400736511,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221126895,
-   "end": 264221127645,
-   "tid": 7221,
+   "start": 74114400736511,
+   "end": 74114400737681,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74114400737681,
+   "end": 74114400738140,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74114400738140,
+   "end": 74114400739895,
+   "tid": 46400,
+   "comm": "sh",
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mmap"
   },
   {
-   "start": 264221127645,
-   "end": 264221127812,
-   "tid": 7221,
+   "start": 74114400739895,
+   "end": 74114400740104,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221127812,
-   "end": 264221131312,
-   "tid": 7221,
+   "start": 74114400740104,
+   "end": 74114400745619,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mmap"
   },
   {
-   "start": 264221131312,
-   "end": 264221131645,
-   "tid": 7221,
+   "start": 74114400745619,
+   "end": 74114400745911,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221131645,
-   "end": 264221132437,
-   "tid": 7221,
+   "start": 74114400745911,
+   "end": 74114400747457,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "munmap"
   },
   {
-   "start": 264221132437,
-   "end": 264221132603,
-   "tid": 7221,
+   "start": 74114400747457,
+   "end": 74114400747666,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221132603,
-   "end": 264221133103,
-   "tid": 7221,
+   "start": 74114400747666,
+   "end": 74114400748334,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "munmap"
   },
   {
-   "start": 264221133103,
-   "end": 264221133270,
-   "tid": 7221,
+   "start": 74114400748334,
+   "end": 74114400748543,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221133270,
-   "end": 264221136187,
-   "tid": 7221,
+   "start": 74114400748543,
+   "end": 74114400758361,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mprotect"
   },
   {
-   "start": 264221136187,
-   "end": 264221136395,
-   "tid": 7221,
+   "start": 74114400758361,
+   "end": 74114400759113,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221136395,
-   "end": 264221138312,
-   "tid": 7221,
+   "start": 74114400759113,
+   "end": 74114400762665,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mmap"
   },
   {
-   "start": 264221138312,
-   "end": 264221138645,
-   "tid": 7221,
+   "start": 74114400762665,
+   "end": 74114400763291,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221138645,
-   "end": 264221140437,
-   "tid": 7221,
+   "start": 74114400763291,
+   "end": 74114400766467,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221140437,
-   "end": 264221140812,
-   "tid": 7221,
+   "start": 74114400766467,
+   "end": 74114400766884,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221140812,
-   "end": 264221142020,
-   "tid": 7221,
+   "start": 74114400766884,
+   "end": 74114400768305,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mmap"
   },
   {
-   "start": 264221142020,
-   "end": 264221142270,
-   "tid": 7221,
+   "start": 74114400768305,
+   "end": 74114400768723,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221142270,
-   "end": 264221142686,
-   "tid": 7221,
+   "start": 74114400768723,
+   "end": 74114400769934,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221142686,
-   "end": 264221143228,
-   "tid": 7221,
+   "start": 74114400769934,
+   "end": 74114400770686,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221143228,
-   "end": 264221144811,
-   "tid": 7221,
+   "start": 74114400770686,
+   "end": 74114400773277,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221144811,
-   "end": 264221145145,
-   "tid": 7221,
+   "start": 74114400773277,
+   "end": 74114400773778,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221145145,
-   "end": 264221146603,
-   "tid": 7221,
+   "start": 74114400773778,
+   "end": 74114400774697,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221146603,
-   "end": 264221146895,
-   "tid": 7221,
+   "start": 74114400774697,
+   "end": 74114400775073,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221146895,
-   "end": 264221147311,
-   "tid": 7221,
+   "start": 74114400775073,
+   "end": 74114400775700,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221147311,
-   "end": 264221147645,
-   "tid": 7221,
+   "start": 74114400775700,
+   "end": 74114400776243,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221147645,
-   "end": 264221150936,
-   "tid": 7221,
+   "start": 74114400776243,
+   "end": 74114400780922,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mmap"
   },
   {
-   "start": 264221150936,
-   "end": 264221151186,
-   "tid": 7221,
+   "start": 74114400780922,
+   "end": 74114400781298,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221151186,
-   "end": 264221151811,
-   "tid": 7221,
+   "start": 74114400781298,
+   "end": 74114400782092,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221151811,
-   "end": 264221152103,
-   "tid": 7221,
+   "start": 74114400782092,
+   "end": 74114400782468,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221152103,
-   "end": 264221152353,
-   "tid": 7221,
+   "start": 74114400782468,
+   "end": 74114400782761,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "close"
   },
   {
-   "start": 264221152353,
-   "end": 264221152603,
-   "tid": 7221,
+   "start": 74114400782761,
+   "end": 74114400783137,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221152603,
-   "end": 264221153603,
-   "tid": 7221,
+   "start": 74114400783137,
+   "end": 74114400783972,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221153603,
-   "end": 264221155603,
-   "tid": 7221,
+   "start": 74114400783972,
+   "end": 74114400786395,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221155603,
-   "end": 264221156186,
-   "tid": 7221,
+   "start": 74114400786395,
+   "end": 74114400787189,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221156186,
-   "end": 264221158061,
-   "tid": 7221,
+   "start": 74114400787189,
+   "end": 74114400789905,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221158061,
-   "end": 264221158561,
-   "tid": 7221,
+   "start": 74114400789905,
+   "end": 74114400790699,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221158561,
-   "end": 264221158936,
-   "tid": 7221,
+   "start": 74114400790699,
+   "end": 74114400791158,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221158936,
-   "end": 264221159311,
-   "tid": 7221,
+   "start": 74114400791158,
+   "end": 74114400791618,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "set_tid_address"
   },
   {
-   "start": 264221159311,
-   "end": 264221159520,
-   "tid": 7221,
+   "start": 74114400791618,
+   "end": 74114400791910,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221159520,
-   "end": 264221159770,
-   "tid": 7221,
+   "start": 74114400791910,
+   "end": 74114400792203,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "set_robust_list"
   },
   {
-   "start": 264221159770,
-   "end": 264221159936,
-   "tid": 7221,
+   "start": 74114400792203,
+   "end": 74114400792453,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221159936,
-   "end": 264221160436,
-   "tid": 7221,
+   "start": 74114400792453,
+   "end": 74114400793122,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "rseq"
   },
   {
-   "start": 264221160436,
-   "end": 264221161561,
-   "tid": 7221,
+   "start": 74114400793122,
+   "end": 74114400794501,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221161561,
-   "end": 264221162728,
-   "tid": 7221,
+   "start": 74114400794501,
+   "end": 74114400796464,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221162728,
-   "end": 264221163645,
-   "tid": 7221,
+   "start": 74114400796464,
+   "end": 74114400797634,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221163645,
-   "end": 264221164520,
-   "tid": 7221,
+   "start": 74114400797634,
+   "end": 74114400799556,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221164520,
-   "end": 264221165686,
-   "tid": 7221,
+   "start": 74114400799556,
+   "end": 74114400801102,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221165686,
-   "end": 264221166645,
-   "tid": 7221,
+   "start": 74114400801102,
+   "end": 74114400802898,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221166645,
-   "end": 264221181978,
-   "tid": 7221,
+   "start": 74114400802898,
+   "end": 74114400820278,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221181978,
-   "end": 264221182978,
-   "tid": 7221,
+   "start": 74114400820278,
+   "end": 74114400821406,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221182978,
-   "end": 264221183770,
-   "tid": 7221,
+   "start": 74114400821406,
+   "end": 74114400822200,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221183770,
-   "end": 264221202728,
-   "tid": 7221,
+   "start": 74114400822200,
+   "end": 74114400826295,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mprotect"
   },
   {
-   "start": 264221202728,
-   "end": 264221208811,
-   "tid": 7221,
+   "start": 74114400826295,
+   "end": 74114400826963,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221208811,
-   "end": 264221215770,
-   "tid": 7221,
+   "start": 74114400826963,
+   "end": 74114400833146,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221215770,
-   "end": 264221248853,
-   "tid": 7221,
+   "start": 74114400833146,
+   "end": 74114400850527,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221248853,
-   "end": 264221258019,
-   "tid": 7221,
+   "start": 74114400850527,
+   "end": 74114400857963,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mprotect"
   },
   {
-   "start": 264221258019,
-   "end": 264221259769,
-   "tid": 7221,
+   "start": 74114400857963,
+   "end": 74114400859885,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221259769,
-   "end": 264221271853,
-   "tid": 7221,
+   "start": 74114400859885,
+   "end": 74114400863311,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mmap"
   },
   {
-   "start": 264221271853,
-   "end": 264221272519,
-   "tid": 7221,
+   "start": 74114400863311,
+   "end": 74114400863896,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221272519,
-   "end": 264221275478,
-   "tid": 7221,
+   "start": 74114400863896,
+   "end": 74114400865567,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221275478,
-   "end": 264221277853,
-   "tid": 7221,
+   "start": 74114400865567,
+   "end": 74114400867823,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221277853,
-   "end": 264221283769,
-   "tid": 7221,
+   "start": 74114400867823,
+   "end": 74114400871667,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "mprotect"
   },
   {
-   "start": 264221283769,
-   "end": 264221284644,
-   "tid": 7221,
+   "start": 74114400871667,
+   "end": 74114400872210,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221284644,
-   "end": 264221288811,
-   "tid": 7221,
+   "start": 74114400872210,
+   "end": 74114400873422,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221288811,
-   "end": 264221289394,
-   "tid": 7221,
+   "start": 74114400873422,
+   "end": 74114400873965,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221289394,
-   "end": 264221291144,
-   "tid": 7221,
+   "start": 74114400873965,
+   "end": 74114400874592,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221291144,
-   "end": 264221292394,
-   "tid": 7221,
+   "start": 74114400874592,
+   "end": 74114400875176,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221292394,
-   "end": 264221294228,
-   "tid": 7221,
+   "start": 74114400875176,
+   "end": 74114400876263,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221294228,
-   "end": 264221294644,
-   "tid": 7221,
+   "start": 74114400876263,
+   "end": 74114400876597,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221294644,
-   "end": 264221303394,
-   "tid": 7221,
+   "start": 74114400876597,
+   "end": 74114400877265,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221303394,
-   "end": 264221303811,
-   "tid": 7221,
+   "start": 74114400877265,
+   "end": 74114400877600,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221303811,
-   "end": 264221306311,
-   "tid": 7221,
+   "start": 74114400877600,
+   "end": 74114400878769,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221306311,
-   "end": 264221306686,
-   "tid": 7221,
+   "start": 74114400878769,
+   "end": 74114400879313,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221306686,
-   "end": 264221307478,
-   "tid": 7221,
+   "start": 74114400879313,
+   "end": 74114400880106,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "prlimit64"
   },
   {
-   "start": 264221307478,
-   "end": 264221307853,
-   "tid": 7221,
+   "start": 74114400880106,
+   "end": 74114400880399,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221307853,
-   "end": 264221308436,
-   "tid": 7221,
+   "start": 74114400880399,
+   "end": 74114400880858,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221308436,
-   "end": 264221308769,
-   "tid": 7221,
+   "start": 74114400880858,
+   "end": 74114400881234,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221308769,
-   "end": 264221311478,
-   "tid": 7221,
+   "start": 74114400881234,
+   "end": 74114400882070,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221311478,
-   "end": 264221312478,
-   "tid": 7221,
+   "start": 74114400882070,
+   "end": 74114400883073,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221312478,
-   "end": 264221313186,
-   "tid": 7221,
+   "start": 74114400883073,
+   "end": 74114400883908,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221313186,
-   "end": 264221313603,
-   "tid": 7221,
+   "start": 74114400883908,
+   "end": 74114400884368,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221313603,
-   "end": 264221314478,
-   "tid": 7221,
+   "start": 74114400884368,
+   "end": 74114400885203,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221314478,
-   "end": 264221314978,
-   "tid": 7221,
+   "start": 74114400885203,
+   "end": 74114400885663,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221314978,
-   "end": 264221316061,
-   "tid": 7221,
+   "start": 74114400885663,
+   "end": 74114400886332,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "getrandom"
   },
   {
-   "start": 264221316061,
-   "end": 264221316894,
-   "tid": 7221,
+   "start": 74114400886332,
+   "end": 74114400886875,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221316894,
-   "end": 264221324478,
-   "tid": 7221,
+   "start": 74114400886875,
+   "end": 74114400889925,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "munmap"
   },
   {
-   "start": 264221324478,
-   "end": 264221330186,
-   "tid": 7221,
+   "start": 74114400889925,
+   "end": 74114400892348,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221330186,
-   "end": 264221331269,
-   "tid": 7221,
+   "start": 74114400892348,
+   "end": 74114400893142,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221331269,
-   "end": 264221333894,
-   "tid": 7221,
+   "start": 74114400893142,
+   "end": 74114400895690,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221333894,
-   "end": 264221335061,
-   "tid": 7221,
+   "start": 74114400895690,
+   "end": 74114400896526,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221335061,
-   "end": 264221335477,
-   "tid": 7221,
+   "start": 74114400896526,
+   "end": 74114400897111,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221335477,
-   "end": 264221336186,
-   "tid": 7221,
+   "start": 74114400897111,
+   "end": 74114400897528,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "getuid"
   },
   {
-   "start": 264221336186,
-   "end": 264221336561,
-   "tid": 7221,
+   "start": 74114400897528,
+   "end": 74114400897904,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221336561,
-   "end": 264221336894,
-   "tid": 7221,
+   "start": 74114400897904,
+   "end": 74114400898072,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "getgid"
   },
   {
-   "start": 264221336894,
-   "end": 264221337311,
-   "tid": 7221,
+   "start": 74114400898072,
+   "end": 74114400898448,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221337311,
-   "end": 264221338061,
-   "tid": 7221,
+   "start": 74114400898448,
+   "end": 74114400898824,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "getpid"
   },
   {
-   "start": 264221338061,
-   "end": 264221364727,
-   "tid": 7221,
+   "start": 74114400898824,
+   "end": 74114400899158,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221364727,
-   "end": 264221366227,
-   "tid": 7221,
+   "start": 74114400899158,
+   "end": 74114400899408,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221366227,
-   "end": 264221367227,
-   "tid": 7221,
+   "start": 74114400899408,
+   "end": 74114400900119,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221367227,
-   "end": 264221368394,
-   "tid": 7221,
+   "start": 74114400900119,
+   "end": 74114400900829,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "rt_sigaction"
   },
   {
-   "start": 264221368394,
-   "end": 264221375186,
-   "tid": 7221,
+   "start": 74114400900829,
+   "end": 74114400901456,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221375186,
-   "end": 264221375519,
-   "tid": 7221,
+   "start": 74114400901456,
+   "end": 74114400901623,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "geteuid"
   },
   {
-   "start": 264221375519,
-   "end": 264221381477,
-   "tid": 7221,
+   "start": 74114400901623,
+   "end": 74114400902208,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221381477,
-   "end": 264221383561,
-   "tid": 7221,
+   "start": 74114400902208,
+   "end": 74114400903085,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221383561,
-   "end": 264221388436,
-   "tid": 7221,
+   "start": 74114400903085,
+   "end": 74114400910480,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221388436,
-   "end": 264221389394,
-   "tid": 7221,
+   "start": 74114400910480,
+   "end": 74114400911942,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221389394,
-   "end": 264221391311,
-   "tid": 7221,
+   "start": 74114400911942,
+   "end": 74114400913781,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221391311,
-   "end": 264221391727,
-   "tid": 7221,
+   "start": 74114400913781,
+   "end": 74114400914240,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "brk"
   },
   {
-   "start": 264221391727,
-   "end": 264221391977,
-   "tid": 7221,
+   "start": 74114400914240,
+   "end": 74114400914491,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221391977,
-   "end": 264221394519,
-   "tid": 7221,
+   "start": 74114400914491,
+   "end": 74114400916162,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "brk"
   },
   {
-   "start": 264221394519,
-   "end": 264221394936,
-   "tid": 7221,
+   "start": 74114400916162,
+   "end": 74114400916663,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221394936,
-   "end": 264221397936,
-   "tid": 7221,
+   "start": 74114400916663,
+   "end": 74114400918711,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221397936,
-   "end": 264221409186,
-   "tid": 7221,
+   "start": 74114400918711,
+   "end": 74114400921384,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221409186,
-   "end": 264221410519,
-   "tid": 7221,
+   "start": 74114400921384,
+   "end": 74114400922304,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221410519,
-   "end": 264221411311,
-   "tid": 7221,
+   "start": 74114400922304,
+   "end": 74114400923014,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221411311,
-   "end": 264221412269,
-   "tid": 7221,
+   "start": 74114400923014,
+   "end": 74114400923724,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "getppid"
   },
   {
-   "start": 264221412269,
-   "end": 264221412602,
-   "tid": 7221,
+   "start": 74114400923724,
+   "end": 74114400924142,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221412602,
-   "end": 264221414144,
-   "tid": 7221,
+   "start": 74114400924142,
+   "end": 74114400924936,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221414144,
-   "end": 264221414519,
-   "tid": 7221,
+   "start": 74114400924936,
+   "end": 74114400925395,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221414519,
-   "end": 264221415644,
-   "tid": 7221,
+   "start": 74114400925395,
+   "end": 74114400926356,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221415644,
-   "end": 264221416061,
-   "tid": 7221,
+   "start": 74114400926356,
+   "end": 74114400926816,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221416061,
-   "end": 264221416852,
-   "tid": 7221,
+   "start": 74114400926816,
+   "end": 74114400927526,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221416852,
-   "end": 264221418394,
-   "tid": 7221,
+   "start": 74114400927526,
+   "end": 74114400928988,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221418394,
-   "end": 264221419144,
-   "tid": 7221,
+   "start": 74114400928988,
+   "end": 74114400929573,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221419144,
-   "end": 264221419977,
-   "tid": 7221,
+   "start": 74114400929573,
+   "end": 74114400930576,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221419977,
-   "end": 264221427311,
-   "tid": 7221,
+   "start": 74114400930576,
+   "end": 74114400935046,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "newfstatat"
   },
   {
-   "start": 264221427311,
-   "end": 264221427519,
-   "tid": 7221,
+   "start": 74114400935046,
+   "end": 74114400935297,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221427519,
-   "end": 264221428811,
-   "tid": 7221,
+   "start": 74114400935297,
+   "end": 74114400936132,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "newfstatat"
   },
   {
-   "start": 264221428811,
-   "end": 264221453102,
-   "tid": 7221,
+   "start": 74114400936132,
+   "end": 74114400937720,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221453102,
-   "end": 264221453977,
-   "tid": 7221,
+   "start": 74114400937720,
+   "end": 74114400937845,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "geteuid"
   },
   {
-   "start": 264221453977,
-   "end": 264221454435,
-   "tid": 7221,
+   "start": 74114400937845,
+   "end": 74114400938096,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221454435,
-   "end": 264221454602,
-   "tid": 7221,
+   "start": 74114400938096,
+   "end": 74114400938221,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "getegid"
   },
   {
-   "start": 264221454602,
-   "end": 264221455102,
-   "tid": 7221,
+   "start": 74114400938221,
+   "end": 74114400938514,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221455102,
-   "end": 264221455852,
-   "tid": 7221,
+   "start": 74114400938514,
+   "end": 74114400938723,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "rt_sigaction"
   },
   {
-   "start": 264221455852,
-   "end": 264221456185,
-   "tid": 7221,
+   "start": 74114400938723,
+   "end": 74114400938973,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221456185,
-   "end": 264221456352,
-   "tid": 7221,
+   "start": 74114400938973,
+   "end": 74114400939141,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "rt_sigaction"
   },
   {
-   "start": 264221456352,
-   "end": 264221456560,
-   "tid": 7221,
+   "start": 74114400939141,
+   "end": 74114400939391,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221456560,
-   "end": 264221456685,
-   "tid": 7221,
+   "start": 74114400939391,
+   "end": 74114400939517,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "rt_sigaction"
   },
   {
-   "start": 264221456685,
-   "end": 264221456852,
-   "tid": 7221,
+   "start": 74114400939517,
+   "end": 74114400939767,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221456852,
-   "end": 264221457019,
-   "tid": 7221,
+   "start": 74114400939767,
+   "end": 74114400939934,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "rt_sigaction"
   },
   {
-   "start": 264221457019,
-   "end": 264221457185,
-   "tid": 7221,
+   "start": 74114400939934,
+   "end": 74114400940143,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221457185,
-   "end": 264221457269,
-   "tid": 7221,
+   "start": 74114400940143,
+   "end": 74114400940310,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "rt_sigaction"
   },
   {
-   "start": 264221457269,
-   "end": 264221457435,
-   "tid": 7221,
+   "start": 74114400940310,
+   "end": 74114400940519,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221457435,
-   "end": 264221457560,
-   "tid": 7221,
+   "start": 74114400940519,
+   "end": 74114400940686,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "rt_sigaction"
   },
   {
-   "start": 264221457560,
-   "end": 264221482644,
-   "tid": 7221,
+   "start": 74114400940686,
+   "end": 74114400947455,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221482644,
-   "end": 264221484810,
-   "tid": 7221,
+   "start": 74114400947455,
+   "end": 74114400951424,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221484810,
-   "end": 264221487060,
-   "tid": 7221,
+   "start": 74114400951424,
+   "end": 74114400954432,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264221487060,
-   "end": 264221489477,
-   "tid": 7221,
+   "start": 74114400954432,
+   "end": 74114400956688,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "page fault",
    "detail": "on-cpu"
   },
   {
-   "start": 264221489477,
-   "end": 264225020340,
-   "tid": 7221,
+   "start": 74114400956688,
+   "end": 74114657094244,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: user"
   },
   {
-   "start": 264225020340,
-   "end": 264225025965,
-   "tid": 7221,
+   "start": 74114657094244,
+   "end": 74114657238842,
+   "tid": 46400,
    "comm": "sh",
-   "cgroup": 30795,
-   "kind": "run-queue wait"
-  },
-  {
-   "start": 264225025965,
-   "end": 264238016253,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264238016253,
-   "end": 264238022586,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "run-queue wait"
-  },
-  {
-   "start": 264238022586,
-   "end": 264415026678,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264415026678,
-   "end": 264415035011,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "run-queue wait"
-  },
-  {
-   "start": 264415035011,
-   "end": 264432325742,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: user"
-  },
-  {
-   "start": 264432325742,
-   "end": 264432432325,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
+   "cgroup": 79271,
    "kind": "cpu: syscall",
    "detail": "exit_group"
   },
   {
-   "start": 264432432325,
-   "end": 264432510492,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "blocked",
-   "detail": "exit_group",
-   "waker": "kworker/0:1"
-  },
-  {
-   "start": 264432510492,
-   "end": 264432543367,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "run-queue wait"
-  },
-  {
-   "start": 264432543367,
-   "end": 264432560742,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: syscall",
-   "detail": "exit_group"
-  },
-  {
-   "start": 264432560742,
-   "end": 264432704408,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "blocked",
-   "detail": "exit_group",
-   "waker": "kworker/0:1"
-  },
-  {
-   "start": 264432704408,
-   "end": 264432785366,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "run-queue wait"
-  },
-  {
-   "start": 264432785366,
-   "end": 264432877782,
-   "tid": 7221,
-   "comm": "sh",
-   "cgroup": 30795,
-   "kind": "cpu: syscall",
-   "detail": "exit_group"
-  },
-  {
-   "start": 264432877782,
-   "end": 264433124073,
+   "start": 74114657238842,
+   "end": 74114657352816,
    "tid": 0,
    "comm": "",
    "cgroup": 0,

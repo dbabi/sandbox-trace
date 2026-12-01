@@ -1,60 +1,75 @@
 sandbox-trace: runc run sandbox-trace-t10  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 22.10 ms   explained 100.0%   first exec in new pidns +20.04 ms   events 9725   lost 0
+recorded by sandbox-trace v0.0.0-20261201001109-7e0bc9d5121c   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 17.01 ms   explained 100.0%   specific 61.0%   first exec in new pidns +16.24 ms   events 9513   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  cpu: syscall                                        7.30 ms   33.0%  #######
-  cpu: user                                           6.30 ms   28.5%  ######
-  run-queue wait                                      4.63 ms   20.9%  ####
-  page fault                                          2.07 ms    9.4%  ##
-  blocked                                             1.69 ms    7.6%  ##
-  sandbox-trace                                       0.11 ms    0.5%  
+  blocked                                             6.63 ms   39.0%  ########
+  cpu: user                                           4.04 ms   23.8%  #####
+  cpu: syscall                                        3.90 ms   22.9%  #####
+  run-queue wait                                      1.22 ms    7.2%  #
+  page fault                                          1.07 ms    6.3%  #
+  sandbox-trace                                       0.15 ms    0.9%  
+
+where the time to the first exec in new pidns went (critical path; sums to +16.24 ms)
+  blocked                                             6.59 ms   40.6%  ########
+  cpu: syscall                                        3.68 ms   22.7%  #####
+  cpu: user                                           3.66 ms   22.5%  #####
+  page fault                                          1.22 ms    7.5%  #
+  run-queue wait                                      0.98 ms    6.0%  #
+  sandbox-trace                                       0.12 ms    0.7%  
 
 top items on the critical path
-  cpu: user                                           6.30 ms   28.5%  ######
-  run-queue wait                                      4.63 ms   20.9%  ####
-  page fault: on-cpu                                  2.07 ms    9.4%  ##
-  cpu: syscall: execve                                1.09 ms    4.9%  #
-  cpu: syscall: exit_group                            0.82 ms    3.7%  #
-  blocked: futex (woken by irq)                       0.57 ms    2.6%  #
-  cpu: syscall: unshare                               0.38 ms    1.7%  
-  blocked: exit_group (woken by kworker/0:0)          0.37 ms    1.7%  
-  cpu: syscall: bpf                                   0.33 ms    1.5%  
-  cpu: syscall: close                                 0.31 ms    1.4%  
-  ...                                                 5.22 ms   23.6%  (99 more)
+  blocked: write (woken by rcu_preempt)               6.44 ms   37.9%  ########
+  cpu: user                                           4.04 ms   23.8%  #####
+  run-queue wait                                      1.22 ms    7.2%  #
+  page fault: on-cpu                                  1.07 ms    6.3%  #
+  cpu: syscall: execve                                0.50 ms    3.0%  #
+  cpu: syscall: bpf                                   0.38 ms    2.2%  
+  cpu: syscall: unshare                               0.31 ms    1.8%  
+  cpu: syscall: openat2                               0.18 ms    1.1%  
+  cpu: syscall: close                                 0.17 ms    1.0%  
+  cpu: syscall: exit_group                            0.16 ms    0.9%  
+  ...                                                 2.54 ms   14.9%  (97 more)
 
-critical path by process
-  runc                                               12.18 ms   55.1%  ###########
-  runc:[2:INIT]                                       7.18 ms   32.5%  #######
-  runc:[0:PARENT]                                     0.72 ms    3.3%  #
-  runc:[1:CHILD]                                      0.70 ms    3.2%  #
-  true                                                0.60 ms    2.7%  #
-  exe                                                 0.55 ms    2.5%  
-  6                                                   0.05 ms    0.2%  
+critical path by process (tgid, last name, last exec)
+  50902 runc (/usr/sbin/runc)                        11.66 ms   68.5%  ##############
+  50924 true (/bin/true)                              4.51 ms   26.5%  #####
+  50923 runc:[1:CHILD]                                0.43 ms    2.6%  #
+  50919 runc:[0:PARENT] (/proc/self/fd/6)             0.24 ms    1.4%  
+  50917 runc                                          0.02 ms    0.1%  
 
-per cgroup (all threads, not only the critical path; bucket 0.55 ms)
-  [launch] /sandbox-trace-15251  pidns [4026531836]  procs 3 threads 14  active +0.05 ms..+22.00 ms
-    critical 12.76 ms  on-cpu 15.80 ms  run-queue 17.95 ms (388 waits, max 0.87 ms)
-    page faults 986 (major 0) 3.17 ms  syscalls 1467 195.64 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 17.2 MiB -> peak 28.1 MiB -> 28.0 MiB (4 samples)
-    top syscalls: futex 113.26 ms x286, read 32.61 ms x38, nanosleep 21.31 ms x111, epoll_pwait 14.46 ms x11, recvfrom 6.51 ms x3
-    cpu |#*@@@@@%@@@@@@#-==@.:..:..:--:=.=:*  #@+|  (@ = 1 CPU busy)
-    mem |         +              @     %      %  |  (@ = 28.1 MiB)
-  [sandbox] /sandbox-trace-t10  pidns [4026531836 4026532419]  procs 3 threads 9  active +7.94 ms..+20.64 ms
-    critical 9.24 ms  on-cpu 10.68 ms  run-queue 8.83 ms (132 waits, max 2.13 ms)
-    page faults 975 (major 0) 2.18 ms  syscalls 1824 61.01 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 14.9 MiB -> peak 15.1 MiB -> 15.1 MiB (2 samples)
-    top syscalls: futex 44.73 ms x55, nanosleep 7.69 ms x38, recvfrom 1.91 ms x4, read 1.57 ms x25, exit_group 0.76 ms x3
-    cpu |              =@@@@@@:=%@@@+. =**%+@#-  |  (@ = 1 CPU busy)
-    mem |                        %     @         |  (@ = 15.1 MiB)
+per cgroup (all threads, not only the critical path; bucket 0.43 ms)
+  [launch] /sandbox-trace-50893  pidns [4026531836]  procs 3 threads 14  active +0.02 ms..+16.98 ms
+    critical 11.87 ms  on-cpu 7.73 ms  run-queue 5.00 ms (306 waits, max 0.51 ms)
+    page faults 950 (major 0) 1.32 ms  syscalls 1461 177.80 ms (on-cpu 3.26 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.5 MiB -> peak 28.5 MiB -> 28.5 MiB (4 samples)
+    top syscalls: futex 100.55 ms (on-cpu 0.86 ms) x321, read 35.04 ms (on-cpu 0.09 ms) x37, nanosleep 15.83 ms (on-cpu 0.12 ms) x83, epoll_pwait 13.41 ms (on-cpu 0.02 ms) x6, write 6.54 ms (on-cpu 0.08 ms) x9
+    cpu |*%@@@@@@@#=........... :.#.     *# -.=-%|  (@ = 1 CPU busy)
+    mem |:           %          %           @    |  (@ = 28.5 MiB)
+  [sandbox] /sandbox-trace-t10  pidns [4026531836 4026532365]  procs 3 threads 8  active +9.97 ms..+16.45 ms
+    critical 5.11 ms  on-cpu 5.56 ms  run-queue 2.37 ms (122 waits, max 0.64 ms)
+    page faults 872 (major 0) 0.76 ms  syscalls 1794 28.35 ms (on-cpu 2.60 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 256.0 KiB -> peak 12.9 MiB -> 12.9 MiB (3 samples)
+    top syscalls: futex 19.61 ms (on-cpu 0.10 ms) x49, nanosleep 4.81 ms (on-cpu 0.09 ms) x42, recvfrom 0.85 ms (on-cpu 0.01 ms) x4, read 0.57 ms (on-cpu 0.06 ms) x25, execve 0.38 ms (on-cpu 0.29 ms) x1
+    cpu |                       +@@@%@@@@-.:+@#* |  (@ = 1 CPU busy)
+    mem |                       .            @   |  (@ = 12.9 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 4 threads 15
+    critical 12.47 ms  on-cpu 8.47 ms  run-queue 5.08 ms (311 waits, max 0.51 ms)
+    page faults 1030 (major 0) 1.41 ms  syscalls 1487 178.86 ms (on-cpu 3.84 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+  pidns 4026532365  procs 1 threads 6
+    critical 4.51 ms  on-cpu 4.83 ms  run-queue 2.30 ms (117 waits, max 0.64 ms)
+    page faults 792 (major 0) 0.67 ms  syscalls 1768 27.29 ms (on-cpu 2.03 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
 
 timeline
-  +    0.563 ms  exec                       runc             tid 15258   pidns 4026531836  /usr/sbin/runc
-  +    5.717 ms  exit                       runc             tid 15269   pidns 4026531836  
-  +    7.082 ms  exec                       6                tid 15275   pidns 4026531836  /proc/self/fd/6
-  +    7.945 ms  cgroup change              6                tid 15275   pidns 4026531836  /sandbox-trace-t10
-  +    8.753 ms  fork into new pidns        runc:[1:CHILD]   tid 15277   pidns 4026532419  
-  +    9.106 ms  exit                       runc:[1:CHILD]   tid 15276   pidns 4026531836  
-  +    9.727 ms  exit                       runc:[0:PARENT]  tid 15275   pidns 4026531836  
-  +   20.036 ms  exec (first in new pidns)  true             tid 15277   pidns 4026532419  /bin/true
-  +   20.636 ms  exit                       true             tid 15277   pidns 4026532419  
-  +   21.405 ms  exit                       runc             tid 15258   pidns 4026531836  
+  +    0.333 ms  exec                       runc             tid 50902   pidns 4026531836  /usr/sbin/runc
+  +    2.825 ms  exit                       runc             tid 50917   pidns 4026531836  
+  +    2.961 ms  exec                       6                tid 50919   pidns 4026531836  /proc/self/fd/6
+  +    9.977 ms  cgroup change              6                tid 50919   pidns 4026531836  /sandbox-trace-t10
+  +   10.481 ms  fork into new pidns        runc:[1:CHILD]   tid 50924   pidns 4026532365  
+  +   10.603 ms  exit                       runc:[1:CHILD]   tid 50923   pidns 4026531836  
+  +   10.687 ms  exit                       runc:[0:PARENT]  tid 50919   pidns 4026531836  
+  +   16.244 ms  exec (first in new pidns)  true             tid 50924   pidns 4026532365  /bin/true
+  +   16.447 ms  exit                       true             tid 50924   pidns 4026532365  
+  +   16.644 ms  exit                       runc             tid 50902   pidns 4026531836  

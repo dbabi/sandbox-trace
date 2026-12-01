@@ -1,0 +1,76 @@
+# On the Mac (limactl version 2.3.0): the port forwards of the sandbox-trace VM. Its hostagent writes
+# ~/.lima/sandbox-trace/ha.stderr.log anew at each start. Times are local (UTC-7), 2026-11-30.
+# Before: the VM as started at 20:28, with the rule vm/sandbox-trace.yaml had before this change. Saved, then stopped:
+$ t=/tmp/sandbox-trace-pf; mkdir -p $t; cp ~/.lima/sandbox-trace/ha.stderr.log $t/ha.stderr.before.log; limactl list sandbox-trace --format '{{json .Config.PortForwards}}' > $t/rules.before.json; limactl stop sandbox-trace 2>&1 | tail -3
+time="2026-11-30T21:09:51-07:00" level=info msg="[hostagent] gvproxy API request" component=services-api endpoint=/services/forwarder/unexpose error="proxy not found" local="127.0.0.1:18140" method=POST outcome=error protocol=tcp source=
+time="2026-11-30T21:09:51-07:00" level=info msg="Waiting for the instance to shut down"
+time="2026-11-30T21:09:52-07:00" level=info msg="The instance sandbox-trace has shut down"
+$ cat $t/rules.before.json
+[{"guestIPMustBeZero":false,"guestIP":"127.0.0.1","guestPortRange":[1,65535],"hostIP":"127.0.0.1","hostPortRange":[1,65535],"proto":"any","ignore":true}]
+$ grep -o '"msg":"[^"]*orward[^"]*"' $t/ha.stderr.before.log
+"msg":"TCP (except for SSH) and UDP port forwarding is disabled"
+"msg":"Started vsock forwarder: 127.0.0.1:18140 -\u003e vsock:22 on VM"
+"msg":"Found non-static port forward: guest=0 host=0"
+"msg":"Static port forwards: 0, Non-static port forwards: 1"
+"msg":"Forwarding unix sockets"
+"msg":"Forwarding UDP from 0.0.0.0:5353 to 127.0.0.1:5353"
+"msg":"Forwarding UDP from [::]:5353 to 127.0.0.1:5353"
+"msg":"Not forwarding UDP 127.0.0.1:5353"
+"msg":"Not forwarding UDP 127.0.0.1:5353"
+"msg":"Not forwarding UDP 127.0.0.1:5353"
+"msg":"Not forwarding UDP 127.0.0.1:5353"
+$ grep -o '"error":"[^"]*"' $t/ha.stderr.before.log | sort | uniq -c
+   4 "error":"listen udp 127.0.0.1:5353: bind: address already in use"
+# The guest's UDP port 5353 on 0.0.0.0 and [::] was forwarded to the host's 127.0.0.1:5353. The bind failed
+# only because another VM's hostagent on the Mac holds that port (at the end). The rule's default guestIP
+# 127.0.0.1 does not match a guest socket on 0.0.0.0 or [::].
+# The change, on the stopped VM, the same as in vm/sandbox-trace.yaml:
+$ limactl edit sandbox-trace --tty=false --start=false --set '.portForwards[0].guestIP = "0.0.0.0" | .portForwards[0].guestIPMustBeZero = false' 2>&1 | tail -3
+time="2026-11-30T21:09:57-07:00" level=info msg="Instance `sandbox-trace` configuration edited"
+$ limactl list sandbox-trace --format '{{json .Config.PortForwards}}'
+[{"guestIPMustBeZero":false,"guestIP":"0.0.0.0","guestPortRange":[1,65535],"hostIP":"127.0.0.1","hostPortRange":[1,65535],"proto":"any","ignore":true}]
+$ limactl start sandbox-trace > $t/start.log 2>&1; echo "start exit=$?"
+start exit=0
+# After: the log of that start (21:10), read after make all and make integration ran in the VM
+# (results/checks.txt, results/integration.txt).
+$ grep -o '"msg":"[^"]*orward[^"]*"' ~/.lima/sandbox-trace/ha.stderr.log
+"msg":"TCP (except for SSH) and UDP port forwarding is disabled"
+"msg":"Started vsock forwarder: 127.0.0.1:18140 -\u003e vsock:22 on VM"
+"msg":"Found non-static port forward: guest=0 host=0"
+"msg":"Static port forwards: 0, Non-static port forwards: 1"
+"msg":"Forwarding unix sockets"
+$ grep -c '"msg":"Forwarding \(UDP\|TCP\)' ~/.lima/sandbox-trace/ha.stderr.log
+0
+# The guest sockets the guest agent reported. None is forwarded. 127.0.0.1:18142 is the stub of
+# TestDNSQueryAndResponse in make integration.
+$ grep -o 'added_local_ports:{protocol:\\"[a-z]*\\" ip:\\"[^"]*\\" port:[0-9]*}' ~/.lima/sandbox-trace/ha.stderr.log | sort -u
+added_local_ports:{protocol:\"tcp\" ip:\"::\" port:22}
+added_local_ports:{protocol:\"tcp\" ip:\"0.0.0.0\" port:22}
+added_local_ports:{protocol:\"tcp\" ip:\"127.0.0.53\" port:53}
+added_local_ports:{protocol:\"tcp\" ip:\"127.0.0.54\" port:53}
+added_local_ports:{protocol:\"udp\" ip:\"::\" port:5353}
+added_local_ports:{protocol:\"udp\" ip:\"::1\" port:323}
+added_local_ports:{protocol:\"udp\" ip:\"0.0.0.0\" port:5353}
+added_local_ports:{protocol:\"udp\" ip:\"127.0.0.1\" port:18142}
+added_local_ports:{protocol:\"udp\" ip:\"127.0.0.1\" port:323}
+added_local_ports:{protocol:\"udp\" ip:\"127.0.0.53\" port:53}
+added_local_ports:{protocol:\"udp\" ip:\"127.0.0.54\" port:53}
+added_local_ports:{protocol:\"udp\" ip:\"192.168.5.15\" port:68}
+# The hostagent's sockets on the Mac: SSH on 127.0.0.1:18140, and Lima's host DNS resolver on two loopback
+# ports that the OS picks (the log names them). grep -v drops its outbound UDP sockets, all to port 123.
+$ grep -o '"msg":"Start [a-z]* DNS listening on: [^"]*"' ~/.lima/sandbox-trace/ha.stderr.log
+"msg":"Start udp DNS listening on: 127.0.0.1:54096"
+"msg":"Start tcp DNS listening on: 127.0.0.1:56808"
+$ lsof -nP -a -p "$(cat ~/.lima/sandbox-trace/ha.pid)" -iTCP -sTCP:LISTEN | awk "{print \$1, \$8, \$9, \$10}"
+COMMAND NODE NAME 
+limactl TCP 127.0.0.1:56808 (LISTEN)
+limactl TCP 127.0.0.1:18140 (LISTEN)
+$ lsof -nP -a -p "$(cat ~/.lima/sandbox-trace/ha.pid)" -iUDP | grep -v -- "->" | awk "{print \$1, \$8, \$9}"
+COMMAND NODE NAME
+limactl UDP 127.0.0.1:54096
+# Who holds the host's UDP port 5353: a limactl that is not this VM's hostagent (its pid is in ha.pid).
+$ lsof -nP -iUDP:5353 | awk '{print $1, $2, $9}'
+COMMAND PID NAME
+limactl 92392 127.0.0.1:5353
+$ cat ~/.lima/sandbox-trace/ha.pid
+23723

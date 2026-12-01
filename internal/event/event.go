@@ -5,6 +5,7 @@ package event
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"fmt"
 )
 
@@ -57,10 +58,14 @@ const (
 	ExecSize   = HeaderSize + 128
 )
 
+// ErrBadRecord is wrapped by every Decode error. The record does not have
+// the layout this file knows, so trace.bpf.c and this file are out of sync.
+var ErrBadRecord = errors.New("bad record")
+
 // Decode parses one ring-buffer record (little endian, as for bpfel).
 func Decode(b []byte) (Event, error) {
 	if len(b) < HeaderSize {
-		return Event{}, fmt.Errorf("record too short: %d bytes", len(b))
+		return Event{}, fmt.Errorf("%w: too short: %d bytes", ErrBadRecord, len(b))
 	}
 	le := binary.LittleEndian
 	e := Event{
@@ -75,11 +80,11 @@ func Decode(b []byte) (Event, error) {
 		Comm: cstr(b[48:64]),
 	}
 	if e.Type < Fork || e.Type > DNS {
-		return Event{}, fmt.Errorf("unknown record type %d", e.Type)
+		return Event{}, fmt.Errorf("%w: unknown type %d", ErrBadRecord, e.Type)
 	}
 	if e.Type == Exec {
 		if len(b) < ExecSize {
-			return Event{}, fmt.Errorf("exec record too short: %d bytes", len(b))
+			return Event{}, fmt.Errorf("%w: exec record too short: %d bytes", ErrBadRecord, len(b))
 		}
 		e.Filename = cstr(b[HeaderSize:ExecSize])
 	}

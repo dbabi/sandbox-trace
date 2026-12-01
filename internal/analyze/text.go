@@ -3,6 +3,8 @@ package analyze
 import (
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -10,6 +12,9 @@ import (
 type TextOptions struct {
 	Top      int // rows per table
 	Timeline int // timeline marks to print
+	// Build is the sandbox-trace version writing the report. The header
+	// shows it when it is not the one that recorded the run.
+	Build string
 }
 
 func ms(ns uint64) string { return fmt.Sprintf("%.2f ms", float64(ns)/1e6) }
@@ -57,8 +62,21 @@ func table(w io.Writer, rs []Row, top int) {
 			fmt.Fprintf(w, "  %-48s %10s %6.1f%%  (%d more)\n", "...", ms(rest), 0.0+pctOf(rs[top:]), len(rs)-top)
 			break
 		}
-		fmt.Fprintf(w, "  %-48s %10s %6.1f%%  %s\n", trunc(r.Name, 48), ms(r.NS), r.Pct, bar(r.Pct))
+		fmt.Fprintf(w, "  %-48s %10s %6.1f%%  %s\n", trunc(r.label(), 48), ms(r.NS), r.Pct, bar(r.Pct))
 	}
+}
+
+// label is a row's text. A by-process row starts with the tgid and ends
+// with the last file the process exec'd.
+func (r Row) label() string {
+	if r.Tgid == 0 {
+		return r.Name
+	}
+	s := fmt.Sprintf("%d %s", r.Tgid, r.Name)
+	if r.Exec != "" {
+		s += " (" + r.Exec + ")"
+	}
+	return s
 }
 
 func pctOf(rs []Row) float64 {
@@ -76,6 +94,14 @@ func trunc(s string, n int) string {
 	return s[:n-3] + "..."
 }
 
+// writeStats prints the sums that a cgroup row and a PID namespace row share.
+func writeStats(w io.Writer, st *Stats) {
+	fmt.Fprintf(w, "    critical %s  on-cpu %s  run-queue %s (%d waits, max %s)\n",
+		ms(st.CritNS), ms(st.OnCPU), ms(st.RunqNS), st.RunqWaits, ms(st.RunqMax))
+	fmt.Fprintf(w, "    page faults %d (major %d) %s  syscalls %d %s (on-cpu %s)  block I/O %d req %s %s  DNS %d queries %s (max %s)\n",
+		st.Faults, st.Major, ms(st.FaultNS), st.Syscalls, ms(st.SyscallNS), ms(st.SyscallCPU), st.BIOs, bytesStr(st.BIOBytes), ms(st.BIONS), st.DNSQueries, ms(st.DNSNS), ms(st.DNSMax))
+}
+
 // WriteText prints the human-readable report.
 func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	if o.Top <= 0 {
@@ -84,28 +110,70 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 	if o.Timeline <= 0 {
 		o.Timeline = 40
 	}
-	fmt.Fprintf(w, "sandbox-trace: %s  (exit %d, kernel %s/%s)\n", strings.Join(r.Command, " "), r.ExitCode, r.Kernel, r.Arch)
+	status := "still running"
+	if r.ExitCode != nil {
+		status = fmt.Sprintf("exit %d", *r.ExitCode)
+	}
+	fmt.Fprintf(w, "sandbox-trace: %s  (%s, kernel %s/%s)\n", strings.Join(r.Command, " "), status, r.Kernel, r.Arch)
+	fmt.Fprintf(w, "recorded by sandbox-trace %s   bpf sha256 %s", r.Build, r.BPFSHA256)
+	if o.Build != "" && o.Build != r.Build {
+		fmt.Fprintf(w, "   analyzed by sandbox-trace %s", o.Build)
+	}
+	fmt.Fprintln(w)
 	if r.Events == 0 && len(r.Attached) == 0 {
 		fmt.Fprintf(w, "wall %s   (not traced)\n", ms(r.WallNS))
 		return
 	}
-	fmt.Fprintf(w, "wall %s   explained %.1f%%", ms(r.WallNS), r.Explained)
+	fmt.Fprintf(w, "wall %s   explained %.1f%%   specific %.1f%%", ms(r.WallNS), r.Explained, r.Specific)
 	if r.ReadyNS > 0 {
 		fmt.Fprintf(w, "   first exec in new pidns +%s", ms(r.ReadyNS))
 	}
-	fmt.Fprintf(w, "   events %d   lost %d\n", r.Events, r.Lost)
-	for k, v := range r.Missing {
-		fmt.Fprintf(w, "warning: %s hooks not attached (%s); that time shows up elsewhere\n", k, v)
+	fmt.Fprintf(w, "   events %d   lost %d   skipped %d   map full: tracked %d, bio_inflight %d, cgroups_seen %d\n", r.Events, r.Lost, r.Skipped, r.TrackedFull, r.BIOFull, r.CgroupsFull)
+	for _, k := range slices.Sorted(maps.Keys(r.Missing)) {
+		fmt.Fprintf(w, "warning: %s hooks not attached (%s); that time shows up elsewhere\n", k, r.Missing[k])
 	}
-	if r.Lost > 0 {
-		fmt.Fprintf(w, "warning: %d events lost; affected time shows as unknown\n", r.Lost)
+	if r.IRQCheckOff != "" {
+		fmt.Fprintf(w, "warning: irq-context check off (%s); a wakeup from an interrupt names the interrupted task as the waker\n", r.IRQCheckOff)
+	}
+	switch {
+	case r.Lost > 0 && r.LostThreads > 0:
+		fmt.Fprintf(w, "warning: %d events lost (%d threads); the time they would explain shows as unknown\n", r.Lost, r.LostThreads)
+	case r.Lost > 0:
+		fmt.Fprintf(w, "warning: %d events lost; the capture does not say on which threads: lost context switches show as unknown, other lost records can leave a wrong cause\n", r.Lost)
+	}
+	if r.TrackedFull > 0 {
+		fmt.Fprintf(w, "warning: tracked map full %d times; those tasks and all they forked were not traced, even if explained is 100%%\n", r.TrackedFull)
+	}
+	if r.BIOFull > 0 {
+		fmt.Fprintf(w, "warning: bio_inflight map full %d times; those block requests were not recorded, so their waits show as blocked\n", r.BIOFull)
+	}
+	if r.CgroupsFull > 0 {
+		fmt.Fprintf(w, "warning: cgroups_seen map full %d times; those cgroups were not sampled, and have a name only if they still existed at the end\n", r.CgroupsFull)
+	}
+	if r.Skipped > 0 {
+		fmt.Fprintf(w, "warning: %d records could not be decoded and were skipped; the BPF program and the decoder are out of sync\n", r.Skipped)
+	}
+	if len(r.Alive) > 0 {
+		var ps []string
+		for _, p := range r.Alive {
+			ps = append(ps, fmt.Sprintf("%d %s", p.PID, p.Comm))
+		}
+		who := fmt.Sprintf("%d processes besides the command were", len(r.Alive))
+		if len(r.Alive) == 1 {
+			who = "1 process besides the command was"
+		}
+		fmt.Fprintf(w, "warning: %s still running at the end: %s\n", who, strings.Join(ps, ", "))
 	}
 
 	fmt.Fprintf(w, "\nwhere the wall time went (critical path; sums to wall)\n")
 	table(w, r.ByKind, o.Top)
+	if r.ReadyNS > 0 {
+		fmt.Fprintf(w, "\nwhere the time to the first exec in new pidns went (critical path; sums to +%s)\n", ms(r.ReadyNS))
+		table(w, r.ReadyByKind, o.Top)
+	}
 	fmt.Fprintf(w, "\ntop items on the critical path\n")
 	table(w, r.ByDetail, o.Top)
-	fmt.Fprintf(w, "\ncritical path by process\n")
+	fmt.Fprintf(w, "\ncritical path by process (tgid, last name, last exec)\n")
 	table(w, r.ByProcess, o.Top)
 
 	fmt.Fprintf(w, "\nper cgroup (all threads, not only the critical path; bucket %s)\n", ms(r.BucketNS))
@@ -116,10 +184,7 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		}
 		fmt.Fprintf(w, "  [%s] %s  pidns %v  procs %d threads %d  active +%s..+%s\n",
 			tag, sb.Path, sb.PidNS, sb.Procs, sb.Threads, ms(sb.FirstNS), ms(sb.LastNS))
-		fmt.Fprintf(w, "    critical %s  on-cpu %s  run-queue %s (%d waits, max %s)\n",
-			ms(sb.CritNS), ms(sb.OnCPU), ms(sb.RunqNS), sb.RunqWaits, ms(sb.RunqMax))
-		fmt.Fprintf(w, "    page faults %d (major %d) %s  syscalls %d %s  block I/O %d req %s %s  DNS %d queries %s (max %s)\n",
-			sb.Faults, sb.Major, ms(sb.FaultNS), sb.Syscalls, ms(sb.SyscallNS), sb.BIOs, bytesStr(sb.BIOBytes), ms(sb.BIONS), sb.DNSQueries, ms(sb.DNSNS), ms(sb.DNSMax))
+		writeStats(w, &sb.Stats)
 		if sb.MemSamples > 0 {
 			fmt.Fprintf(w, "    memory.current %s -> peak %s -> %s (%d samples)\n", bytesStr(sb.MemFirst), bytesStr(sb.MemPeak), bytesStr(sb.MemLast), sb.MemSamples)
 		} else {
@@ -131,7 +196,7 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 				if i == 5 {
 					break
 				}
-				parts = append(parts, fmt.Sprintf("%s %s x%d", s.Name, ms(s.NS), s.Count))
+				parts = append(parts, fmt.Sprintf("%s %s (on-cpu %s) x%d", s.Name, ms(s.NS), ms(s.OnCPU), s.Count))
 			}
 			fmt.Fprintf(w, "    top syscalls: %s\n", strings.Join(parts, ", "))
 		}
@@ -144,6 +209,12 @@ func (r *Report) WriteText(w io.Writer, o TextOptions) {
 		if sb.MemPeak > 0 {
 			fmt.Fprintf(w, "    mem |%s|  (@ = %s)\n", spark(mem, sb.MemPeak), bytesStr(sb.MemPeak))
 		}
+	}
+
+	fmt.Fprintf(w, "\nper PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)\n")
+	for _, p := range r.PidNamespaces {
+		fmt.Fprintf(w, "  pidns %d  procs %d threads %d\n", p.Inode, p.Procs, p.Threads)
+		writeStats(w, &p.Stats)
 	}
 
 	fmt.Fprintf(w, "\ntimeline\n")

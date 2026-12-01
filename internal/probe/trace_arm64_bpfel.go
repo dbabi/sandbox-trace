@@ -30,9 +30,12 @@ type traceBioStart struct {
 // Used for safe lookups in a Collection or CollectionSpec.
 const (
 	traceMapBioInflight   = "bio_inflight"
+	traceMapCgroupsSeen   = "cgroups_seen"
 	traceMapEvents        = "events"
 	traceMapFaultStart    = "fault_start"
+	traceMapFull          = "full"
 	traceMapLost          = "lost"
+	traceMapNewCgroups    = "new_cgroups"
 	traceMapTracked       = "tracked"
 	traceProgOnBioDone    = "on_bio_done"
 	traceProgOnBioStart   = "on_bio_start"
@@ -119,9 +122,12 @@ type traceProgramSpecs struct {
 // It can be passed ebpf.CollectionSpec.Assign.
 type traceMapSpecs struct {
 	BioInflight *ebpf.MapSpec `ebpf:"bio_inflight"`
+	CgroupsSeen *ebpf.MapSpec `ebpf:"cgroups_seen"`
 	Events      *ebpf.MapSpec `ebpf:"events"`
 	FaultStart  *ebpf.MapSpec `ebpf:"fault_start"`
+	Full        *ebpf.MapSpec `ebpf:"full"`
 	Lost        *ebpf.MapSpec `ebpf:"lost"`
+	NewCgroups  *ebpf.MapSpec `ebpf:"new_cgroups"`
 	Tracked     *ebpf.MapSpec `ebpf:"tracked"`
 }
 
@@ -154,18 +160,24 @@ func (o *traceObjects) Close() error {
 // It can be passed to loadTraceObjects or ebpf.CollectionSpec.LoadAndAssign.
 type traceMaps struct {
 	BioInflight *ebpf.Map `ebpf:"bio_inflight"`
+	CgroupsSeen *ebpf.Map `ebpf:"cgroups_seen"`
 	Events      *ebpf.Map `ebpf:"events"`
 	FaultStart  *ebpf.Map `ebpf:"fault_start"`
+	Full        *ebpf.Map `ebpf:"full"`
 	Lost        *ebpf.Map `ebpf:"lost"`
+	NewCgroups  *ebpf.Map `ebpf:"new_cgroups"`
 	Tracked     *ebpf.Map `ebpf:"tracked"`
 }
 
 func (m *traceMaps) Close() error {
 	return _TraceClose(
 		m.BioInflight,
+		m.CgroupsSeen,
 		m.Events,
 		m.FaultStart,
+		m.Full,
 		m.Lost,
+		m.NewCgroups,
 		m.Tracked,
 	)
 }

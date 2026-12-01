@@ -1,0 +1,19 @@
+# From the repo root, over the 15 runc reports of the runtimes pass of 2026-12-01 (results/runtimes/).
+$ for i in $(seq 0 14); do echo "runc-$i $(grep -m1 "blocked: write (woken by rcu_preempt)" results/runtimes/runc-$i.txt)"; done
+runc-0   blocked: write (woken by rcu_preempt)               2.33 ms   13.6%  ###
+runc-1   blocked: write (woken by rcu_preempt)               3.56 ms   27.8%  ######
+runc-2   blocked: write (woken by rcu_preempt)               4.18 ms   26.2%  #####
+runc-3   blocked: write (woken by rcu_preempt)               6.91 ms   33.6%  #######
+runc-4   blocked: write (woken by rcu_preempt)               5.46 ms   34.0%  #######
+runc-5   blocked: write (woken by rcu_preempt)               5.73 ms   34.2%  #######
+runc-6   blocked: write (woken by rcu_preempt)               3.73 ms   18.6%  ####
+runc-7   blocked: write (woken by rcu_preempt)               5.03 ms   27.7%  ######
+runc-8   blocked: write (woken by rcu_preempt)               2.12 ms   15.8%  ###
+runc-9   blocked: write (woken by rcu_preempt)               2.08 ms   12.7%  ###
+runc-10   blocked: write (woken by rcu_preempt)               6.44 ms   37.9%  ########
+runc-11   blocked: write (woken by rcu_preempt)               7.81 ms   45.1%  #########
+runc-12   blocked: write (woken by rcu_preempt)               6.13 ms   31.6%  ######
+runc-13   blocked: write (woken by rcu_preempt)               5.51 ms   34.8%  #######
+runc-14   blocked: write (woken by rcu_preempt)               5.67 ms   31.0%  ######
+$ for i in $(seq 0 14); do grep -m1 "blocked: write (woken by rcu_preempt)" results/runtimes/runc-$i.txt; done | awk '{print $(NF-3)}' | sort -n | awk '{a[NR]=$1} END {print "min " a[1] " ms, median " a[int((NR+1)/2)] " ms, max " a[NR] " ms, " NR " runs"}'
+min 2.08 ms, median 5.46 ms, max 7.81 ms, 15 runs

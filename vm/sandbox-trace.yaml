@@ -1,4 +1,4 @@
-# Lima VM for sandbox-trace. One VM, 4 vCPU, 6 GiB (brief limits).
+# Lima VM for sandbox-trace. One VM, 4 vCPU, 6 GiB (the limits in AGENTS.md).
 vmType: vz
 nestedVirtualization: true
 cpus: 4
@@ -13,9 +13,14 @@ ssh:
   # Fixed port in our allowed range so we never collide with agentbox's 2222-2231.
   localPort: 18140
   loadDotSSHPubKeys: false
-# Never forward guest ports to the host.
+# Never forward guest ports to the host. guestIP "0.0.0.0" with
+# guestIPMustBeZero false matches a guest socket on any address. With the
+# default guestIP 127.0.0.1, Lima still forwarded the guest's UDP port 5353
+# on 0.0.0.0 and [::] to the host's 127.0.0.1:5353.
 portForwards:
-- guestPortRange: [1, 65535]
+- guestIP: "0.0.0.0"
+  guestIPMustBeZero: false
+  guestPortRange: [1, 65535]
   ignore: true
 containerd:
   system: false

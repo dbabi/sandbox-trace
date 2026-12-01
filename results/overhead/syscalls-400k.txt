@@ -1,10 +1,10 @@
 workload: gnudd if=/dev/zero of=/dev/null bs=1 count=200000 status=none
 runs: 7 per config, interleaved; cold page cache: 0
-host load at end: 1.28 0.70 0.30 2/179 13277
+load at end: 0.89 0.47 0.35 2/174 59763
 config                                      median_us  samples_us
-untraced                                        82604  x1.00  86160 90969 82604 77419 98438 78043 81168 
-sched                                           83008  x1.00  86545 84044 73254 76305 88425 74914 83008 
-sched,syscalls                                 269451  x3.26  775792 350735 236450 231220 290124 239020 269451 
-sched,syscalls,faults                          431584  x5.22  932238 891739 362678 730777 431584 296548 288381 
-sched,syscalls,faults,block,dns                312167  x3.78  334037 293289 312167 228105 258395 350304 332093 
-sched,syscalls,faults,block,dns+nomem          299754  x3.63  497010 300324 231458 299754 333375 272859 237181 
+untraced                                        87365  x1.00  85978 87365 81271 82446 285813 475663 96447 
+sched                                           84166  x0.96  89257 75511 84166 80224 82136 85456 84188 
+sched,syscalls                                 254525  x2.91  767244 252181 254525 243699 234796 330970 277379 
+sched,syscalls,faults                          272380  x3.12  1825396 219078 272380 251398 269596 378034 343427 
+sched,syscalls,faults,block,dns                300331  x3.44  300331 239374 266653 330278 235337 334984 300738 
+sched,syscalls,faults,block,dns+nomem          485566  x5.56  825791 1437654 241096 255762 511897 485566 274044 

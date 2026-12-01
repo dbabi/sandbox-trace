@@ -1,0 +1,237 @@
+# The commands of #68 on an arm64 6.1 kernel, with the code at 15b8838.
+# Result: both run commands exit 0, and the first prints the block
+# warning. But fentry/fexit programs do not attach on this kernel
+# ("create raw tracepoint: not supported"), so the faults and dns hooks
+# are missing too. TestLoadMissingTarget and TestDNSQueryAndResponse
+# fail. The kernel config (end of this file) has no
+# CONFIG_DYNAMIC_FTRACE_WITH_DIRECT_CALLS; 6.8's has it (6.8-arm64.txt).
+#
+# Built on the Mac (Go 1.26.11, clean tree at 15b8838), for linux/arm64:
+#   export GOOS=linux GOARCH=arm64
+#   go build -o bin/sandbox-trace ./cmd/sandbox-trace
+#   go build -o bin/dnsstub ./tools/dnsstub
+#   go test -c -o bin/probe.test ./internal/probe/
+#   go test -c -o bin/collect.test ./internal/collect/
+#   go test -c -o bin/cli.test ./cmd/sandbox-trace/
+# make integration builds its test binaries with -race. These have no
+# -race: it needs cgo, and the Mac has no C compiler for Linux. The three
+# test runs below are make integration's run lines, and each one runs
+# even when the one before fails.
+#
+# In a temporary Lima VM, sandbox-trace-k61, made from Lima's debian-12
+# template (vz, 4 vCPU, 4 GiB, nestedVirtualization false), as the normal
+# user, from the repo root (mounted read-only). The VM was deleted after
+# the run. Mac load average (1 minute): 49.7 before, 50.5 after.
+$ uname -rm
+6.1.0-54-cloud-arm64 aarch64
+exit=0
+$ ls -l /sys/kernel/btf/vmlinux
+-r--r--r-- 1 root root 4218509 Nov 30 20:18 /sys/kernel/btf/vmlinux
+exit=0
+$ bin/sandbox-trace version
+sandbox-trace v0.0.0-20261201030756-15b8838d7cb5
+exit=0
+$ sudo bin/sandbox-trace check
+privileges               OK
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             OK
+hooks: syscalls          OK
+hooks: faults            attach on_fault_enter: create raw tracepoint: not supported
+hooks: block             program on_bio_start: attach Tracing/TraceRawTp: raw_tp block_io_start not supported
+hooks: dns               attach on_udp_send: create raw tracepoint: not supported
+kernel                   6.1.0-54-cloud-arm64 (README: arm64 needs 6.5+ for every hook, 6.0+ without block I/O)
+irq-context wakeups      detected
+sandbox-trace: check: not every requirement is met
+exit=1
+$ sudo bin/probe.test -test.v -test.count=1 -test.timeout=5m
+=== RUN   TestRingBytes
+--- PASS: TestRingBytes (0.00s)
+=== RUN   TestObjectSHA256
+--- PASS: TestObjectSHA256 (0.00s)
+=== RUN   TestHookPrograms
+--- PASS: TestHookPrograms (0.00s)
+=== RUN   TestIRQAddrs
+--- PASS: TestIRQAddrs (0.00s)
+=== RUN   TestX86Object
+--- PASS: TestX86Object (0.10s)
+=== RUN   TestLoadMissingTarget
+    probe_test.go:171: attached [sched syscalls], want [sched syscalls faults dns]
+    probe_test.go:174: missing map[block:program on_bio_start: attach Tracing/TraceRawTp: raw_tp sandbox_trace_no_such_hook not supported dns:attach on_udp_send: create raw tracepoint: not supported faults:attach on_fault_enter: create raw tracepoint: not supported], want only block, naming the target
+--- FAIL: TestLoadMissingTarget (0.11s)
+=== RUN   TestCgroupsSeenFull
+--- PASS: TestCgroupsSeenFull (0.04s)
+FAIL
+exit=1
+$ sudo bin/collect.test -test.v -test.count=1 -test.timeout=5m
+=== RUN   TestTraceShellPipeline
+--- PASS: TestTraceShellPipeline (0.14s)
+=== RUN   TestNonLeaderExec
+--- PASS: TestNonLeaderExec (0.13s)
+=== RUN   TestReaderSkipsBadRecord
+--- PASS: TestReaderSkipsBadRecord (0.00s)
+=== RUN   TestExitCode
+--- PASS: TestExitCode (0.00s)
+=== RUN   TestCheckCgroup
+--- PASS: TestCheckCgroup (0.00s)
+=== RUN   TestNoTrace
+--- PASS: TestNoTrace (0.02s)
+=== RUN   TestRunInterrupted
+=== RUN   TestRunInterrupted/SIGINT_passed_on
+    collect_test.go:350: Run returned 8.603317ms after the last signal
+=== RUN   TestRunInterrupted/SIGTERM_ignored,_then_kill
+    collect_test.go:350: Run returned 5.029539ms after the last signal
+--- PASS: TestRunInterrupted (0.65s)
+    --- PASS: TestRunInterrupted/SIGINT_passed_on (0.09s)
+    --- PASS: TestRunInterrupted/SIGTERM_ignored,_then_kill (0.57s)
+=== RUN   TestIgnoredSigint
+--- PASS: TestIgnoredSigint (0.03s)
+=== RUN   TestDuration
+sandbox-trace: stopped tracing after 1s; the command (pid 844) is still running in /sys/fs/cgroup/sandbox-trace-778
+sandbox-trace: warning: remove /sys/fs/cgroup/sandbox-trace-778: device or resource busy; pids in its cgroup.procs: [844]
+    collect_test.go:405: Run returned 3.842642ms after the stop
+sandbox-trace: stopped tracing after 500ms; the command (pid 850) is still running in /sys/fs/cgroup/sandbox-trace-778
+sandbox-trace: warning: remove /sys/fs/cgroup/sandbox-trace-778: device or resource busy; pids in its cgroup.procs: [850 856 857 858 859 860 861 862 863 865 864 866 867 868 869 870 871]
+    collect_test.go:430: Run returned 260.03936ms after the stop
+    collect_test.go:431: busy tree: 1160913 events kept, 0 lost
+--- PASS: TestDuration (2.41s)
+=== RUN   TestChildOutlivesCommand
+--- PASS: TestChildOutlivesCommand (0.31s)
+=== RUN   TestHooksSubset
+--- PASS: TestHooksSubset (0.16s)
+=== RUN   TestNoHandles
+--- PASS: TestNoHandles (0.00s)
+=== RUN   TestTrackedMapFull
+    collect_test.go:560: tracked full 2, bio_inflight full 0
+--- PASS: TestTrackedMapFull (0.29s)
+=== RUN   TestDNSQueryAndResponse
+    collect_test.go:578: udp_recvmsg takes 5 arguments in this kernel's BTF
+    collect_test.go:615: DNS records [], want a 36-byte query, then a 36-byte response
+    collect_test.go:625: DNS wait 0 ns, want ~50ms; rows [{0 blocked: epoll_pwait (woken by irq)  50499751 77.12780708801627} {0 run-queue wait  5241059 8.004621398804748} {0 blocked (woken by kworker/0:3)  4078476 6.229019033006802} {0 cpu: user  2749409 4.199147179122838} {0 blocked: execve (woken by kworker/0:3)  778031 1.1882796189727032} {0 cpu: syscall: execve  713259 1.0893539367311218} {0 cpu: syscall: openat  397893 0.6076983339120239} {0 cpu: syscall: read  221289 0.3379726625325347} {0 sandbox-trace: shim  137258 0.20963288601733773} {0 cpu: syscall: clone  118708 0.18130164094876897} {0 blocked: openat (woken by kworker/0:3)  113416 0.17321921782732064} {0 sandbox-trace: reap  96327 0.147119344674934} {0 cpu: syscall: mmap  73235 0.11185114461437388} {0 cpu: syscall: futex  72029 0.11000923186220708} {0 cpu: syscall: exit_group  33261 0.05079922060515723} {0 cpu: syscall: write  23592 0.03603184548019811} {0 cpu: syscall: epoll_pwait  19924 0.03042974268173394} {0 cpu: syscall: epoll_ctl  15672 0.02393570203313262} {0 cpu: syscall: rt_sigaction  11963 0.018270980310258138} {0 cpu: syscall: socket  10212 0.015596694050685957} {0 cpu: syscall: bpf  8170 0.012477966156884476} {0 sandbox-trace: release  8044 0.012285527511135706} {0 cpu: syscall: connect  7545 0.01152340938233701} {0 cpu: syscall: rt_sigprocmask  7462 0.011396644242677107} {0 cpu: syscall: prlimit64  7170 0.01095067531760853} {0 cpu: syscall: fcntl  6377 0.009739533682062705} {0 cpu: syscall: close  4543 0.006938482282830621} {0 cpu: syscall: epoll_create1  4126 0.006301602002852551} {0 cpu: syscall: eventfd2  2418 0.0036929892493692365} {0 cpu: syscall: setsockopt  2376 0.003628843034119647} {0 cpu: syscall: sched_getaffinity  2251 0.003437931679210154} {0 cpu: syscall: madvise  2001 0.0030561089693911673} {0 cpu: syscall: rt_sigreturn  1875 0.002863670323642398} {0 cpu: syscall: pread64  1584 0.002419228689413098} {0 cpu: syscall: prctl  1417 0.002164171119254015} {0 cpu: syscall: gettid  1375 0.0021000249040044254} {0 cpu: syscall: sigaltstack  1125 0.0017182021941854388} {0 cpu: syscall: getsockname  583 0.0008904105592978762} {0 cpu: syscall: getpeername  208 0.0003176764945693967}]
+--- FAIL: TestDNSQueryAndResponse (0.14s)
+=== RUN   TestShortLivedCgroup
+    collect_test.go:659: wakeup-bytes 262144: exit 0, 786 records, /sandbox-trace-short-778 id 3553, 2 memory samples
+    collect_test.go:659: wakeup-bytes 0: exit 0, 781 records, /sandbox-trace-short-778 id 3653, 2 memory samples
+--- PASS: TestShortLivedCgroup (0.17s)
+=== RUN   TestMemSamples
+--- PASS: TestMemSamples (0.15s)
+=== RUN   TestSamplerSlowLookup
+--- PASS: TestSamplerSlowLookup (0.11s)
+=== RUN   TestSamplerSamplesNewCgroupAtOnce
+--- PASS: TestSamplerSamplesNewCgroupAtOnce (0.00s)
+FAIL
+exit=1
+$ sudo bin/cli.test -test.v -test.count=1 -test.timeout=5m -test.run '^TestRunExitStatus$'
+=== RUN   TestRunExitStatus
+--- PASS: TestRunExitStatus (0.35s)
+PASS
+exit=0
+$ sudo bin/sandbox-trace run -- /bin/true
+sandbox-trace: /bin/true  (exit 0, kernel 6.1.0-54-cloud-arm64/arm64)
+recorded by sandbox-trace v0.0.0-20261201030756-15b8838d7cb5   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 1.54 ms   explained 100.0%   specific 83.3%   events 73   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+warning: block hooks not attached (program on_bio_start: attach Tracing/TraceRawTp: raw_tp block_io_start not supported); that time shows up elsewhere
+warning: dns hooks not attached (attach on_udp_send: create raw tracepoint: not supported); that time shows up elsewhere
+warning: faults hooks not attached (attach on_fault_enter: create raw tracepoint: not supported); that time shows up elsewhere
+
+where the wall time went (critical path; sums to wall)
+  sandbox-trace                                       0.49 ms   31.9%  ######
+  cpu: syscall                                        0.48 ms   31.5%  ######
+  blocked                                             0.26 ms   16.7%  ###
+  cpu: user                                           0.19 ms   12.1%  ##
+  run-queue wait                                      0.12 ms    7.9%  ##
+
+top items on the critical path
+  cpu: syscall: execve                                0.37 ms   23.9%  #####
+  sandbox-trace: shim                                 0.26 ms   16.8%  ###
+  blocked (woken by kworker/0:3)                      0.26 ms   16.7%  ###
+  sandbox-trace: reap                                 0.22 ms   14.5%  ###
+  cpu: user                                           0.19 ms   12.1%  ##
+  run-queue wait                                      0.12 ms    7.9%  ##
+  cpu: syscall: exit_group                            0.04 ms    2.9%  #
+  cpu: syscall: mmap                                  0.03 ms    1.8%  
+  cpu: syscall: mprotect                              0.01 ms    0.8%  
+  cpu: syscall: openat                                0.01 ms    0.6%  
+  ...                                                 0.03 ms    2.1%  (11 more)
+
+critical path by process (tgid, last name, last exec)
+  1023 true (/bin/true)                               1.05 ms   68.1%  ##############
+
+per cgroup (all threads, not only the critical path; bucket 0.04 ms)
+  [launch] /sandbox-trace-1014  pidns [4026531836]  procs 1 threads 1  active +0.03 ms..+1.31 ms
+    critical 1.31 ms  on-cpu 0.71 ms  run-queue 0.15 ms (3 waits, max 0.07 ms)
+    page faults 0 (major 0) 0.00 ms  syscalls 31 0.75 ms (on-cpu 0.50 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 3.5 MiB -> peak 3.5 MiB -> 3.5 MiB (1 samples)
+    top syscalls: execve 0.63 ms (on-cpu 0.37 ms) x1, exit_group 0.04 ms (on-cpu 0.04 ms) x1, mmap 0.03 ms (on-cpu 0.03 ms) x7, mprotect 0.01 ms (on-cpu 0.01 ms) x4, close 0.01 ms (on-cpu 0.01 ms) x3
+    cpu |.@@%      =@@@@@@@@*       -@@@@@@:     |  (@ = 1 CPU busy)
+    mem |              @                         |  (@ = 3.5 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 1 threads 1
+    critical 1.31 ms  on-cpu 0.71 ms  run-queue 0.15 ms (3 waits, max 0.07 ms)
+    page faults 0 (major 0) 0.00 ms  syscalls 31 0.75 ms (on-cpu 0.50 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+
+timeline
+  +    0.702 ms  exec                       true             tid 1023    pidns 4026531836  /bin/true
+  +    1.314 ms  exit                       true             tid 1023    pidns 4026531836  
+exit=0
+$ sudo bin/sandbox-trace run -hooks sched,syscalls,faults,dns -- /bin/true
+sandbox-trace: /bin/true  (exit 0, kernel 6.1.0-54-cloud-arm64/arm64)
+recorded by sandbox-trace v0.0.0-20261201030756-15b8838d7cb5   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 3.84 ms   explained 100.0%   specific 74.5%   events 73   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+warning: block hooks not attached (disabled by -hooks); that time shows up elsewhere
+warning: dns hooks not attached (attach on_udp_send: create raw tracepoint: not supported); that time shows up elsewhere
+warning: faults hooks not attached (attach on_fault_enter: create raw tracepoint: not supported); that time shows up elsewhere
+
+where the wall time went (critical path; sums to wall)
+  sandbox-trace                                       1.14 ms   29.7%  ######
+  blocked                                             0.98 ms   25.5%  #####
+  run-queue wait                                      0.71 ms   18.5%  ####
+  cpu: syscall                                        0.69 ms   18.1%  ####
+  cpu: user                                           0.32 ms    8.2%  ##
+
+top items on the critical path
+  blocked (woken by kworker/0:3)                      0.98 ms   25.5%  #####
+  sandbox-trace: shim                                 0.94 ms   24.5%  #####
+  run-queue wait                                      0.71 ms   18.5%  ####
+  cpu: syscall: execve                                0.45 ms   11.8%  ##
+  cpu: user                                           0.32 ms    8.2%  ##
+  sandbox-trace: reap                                 0.19 ms    5.0%  #
+  cpu: syscall: mprotect                              0.10 ms    2.6%  #
+  cpu: syscall: exit_group                            0.06 ms    1.6%  
+  cpu: syscall: mmap                                  0.03 ms    0.8%  
+  cpu: syscall: faccessat                             0.01 ms    0.4%  
+  ...                                                 0.04 ms    1.1%  (11 more)
+
+critical path by process (tgid, last name, last exec)
+  1042 true (/bin/true)                               2.69 ms   70.3%  ##############
+
+per cgroup (all threads, not only the critical path; bucket 0.10 ms)
+  [launch] /sandbox-trace-1033  pidns [4026531836]  procs 1 threads 1  active +0.47 ms..+3.64 ms
+    critical 3.64 ms  on-cpu 1.21 ms  run-queue 1.17 ms (3 waits, max 0.54 ms)
+    page faults 0 (major 0) 0.00 ms  syscalls 31 1.52 ms (on-cpu 0.71 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 7.3 MiB -> peak 7.3 MiB -> 7.3 MiB (1 samples)
+    top syscalls: execve 1.27 ms (on-cpu 0.45 ms) x1, mprotect 0.10 ms (on-cpu 0.10 ms) x4, exit_group 0.06 ms (on-cpu 0.06 ms) x1, mmap 0.03 ms (on-cpu 0.03 ms) x7, close 0.01 ms (on-cpu 0.01 ms) x3
+    cpu |    .@@+        %@@@=           +@@@@@. |  (@ = 1 CPU busy)
+    mem |             @                          |  (@ = 7.3 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 1 threads 1
+    critical 3.64 ms  on-cpu 1.21 ms  run-queue 1.17 ms (3 waits, max 0.54 ms)
+    page faults 0 (major 0) 0.00 ms  syscalls 31 1.52 ms (on-cpu 0.71 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+
+timeline
+  +    1.937 ms  exec                       true             tid 1042    pidns 4026531836  /bin/true
+  +    3.644 ms  exit                       true             tid 1042    pidns 4026531836  
+exit=0
+# Then, in the same VM:
+$ cat /etc/debian_version
+12.15
+exit=0
+$ grep -E 'CONFIG_(HAVE_)?DYNAMIC_FTRACE' /boot/config-6.1.0-54-cloud-arm64
+CONFIG_HAVE_DYNAMIC_FTRACE=y
+CONFIG_HAVE_DYNAMIC_FTRACE_WITH_REGS=y
+CONFIG_DYNAMIC_FTRACE=y
+CONFIG_DYNAMIC_FTRACE_WITH_REGS=y
+exit=0

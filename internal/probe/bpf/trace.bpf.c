@@ -78,6 +78,23 @@ struct {
 	__type(value, u64);
 } lost SEC(".maps");
 
+// Inserts that failed because a map was full, by map. A task left out of
+// tracked is not traced, nor is anything it forks; a request left out of
+// bio_inflight gets no block I/O record; a cgroup left out of cgroups_seen
+// or new_cgroups is not sent to user space, so it is not sampled.
+enum {
+	FULL_TRACKED = 0,
+	FULL_BIO = 1,
+	FULL_CGROUPS = 2,
+};
+
+struct {
+	__uint(type, BPF_MAP_TYPE_PERCPU_ARRAY);
+	__uint(max_entries, 3);
+	__type(key, u32);
+	__type(value, u64);
+} full SEC(".maps");
+
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
 	__uint(max_entries, 65536);
@@ -92,6 +109,22 @@ struct {
 	__type(value, struct bio_start);
 } bio_inflight SEC(".maps");
 
+// Cgroups that tracked tasks ran in. The first time one shows up, its id
+// also goes to new_cgroups, which always wakes its reader: user space must
+// name and sample a short-lived container cgroup while it exists, whatever
+// wakeup_bytes is.
+struct {
+	__uint(type, BPF_MAP_TYPE_HASH);
+	__uint(max_entries, 4096);
+	__type(key, u64);
+	__type(value, u8);
+} cgroups_seen SEC(".maps");
+
+struct {
+	__uint(type, BPF_MAP_TYPE_RINGBUF);
+	__uint(max_entries, 64 << 10);
+} new_cgroups SEC(".maps");
+
 // Wake the reader only once this much data is pending (set by the loader;
 // 0 wakes it for every record). Waking it on every record sends an IPI per
 // event, which on a VM with idle vCPUs costs far more than the record
@@ -105,6 +138,38 @@ static __always_inline void submit(void *e)
 			    BPF_RB_NO_WAKEUP;
 
 	bpf_ringbuf_submit(e, flags);
+}
+
+static __always_inline void count_full(u32 k)
+{
+	u64 *c = bpf_map_lookup_elem(&full, &k);
+
+	if (c)
+		(*c)++;
+}
+
+// Called with the cgroup of a tracked task that is running.
+static __always_inline void note_cgroup(u64 cgid)
+{
+	u8 one = 1;
+	long err;
+	u64 *e;
+
+	if (bpf_map_lookup_elem(&cgroups_seen, &cgid))
+		return;
+	err = bpf_map_update_elem(&cgroups_seen, &cgid, &one, BPF_NOEXIST);
+	if (err) {
+		if (err != -17) // -EEXIST: another CPU added it first
+			count_full(FULL_CGROUPS);
+		return;
+	}
+	e = bpf_ringbuf_reserve(&new_cgroups, sizeof(*e), 0);
+	if (!e) {
+		count_full(FULL_CGROUPS);
+		return;
+	}
+	*e = cgid;
+	bpf_ringbuf_submit(e, BPF_RB_FORCE_WAKEUP);
 }
 
 static __always_inline bool is_tracked(u32 tid)
@@ -160,6 +225,22 @@ static __always_inline u32 pidns_of(struct task_struct *t)
 	return BPF_CORE_READ(up.ns, ns.inum);
 }
 
+#if defined(__TARGET_ARCH_x86)
+// On x86 the preempt count is a per-CPU variable: pcpu_hot.preempt_count on
+// kernels 6.2 to 6.14, __preempt_count before and after. The loader sets
+// these to the addresses of pcpu_hot, __preempt_count and __per_cpu_offset
+// in /proc/kallsyms, or 0 where it shows none; then the check is off. Not
+// __ksym externs: cilium/ebpf fails the whole load when kallsyms hides
+// their addresses (kptr_restrict).
+volatile const u64 pcpu_hot_addr = 0;
+volatile const u64 preempt_count_addr = 0;
+volatile const u64 per_cpu_offset_addr = 0;
+
+struct pcpu_hot___x86 {
+	int preempt_count;
+} __attribute__((preserve_access_index));
+#endif
+
 // True when the current context is a hard or soft interrupt (or NMI). The
 // "current" task there is whatever got interrupted, so it is not the waker.
 static __always_inline bool in_irq_ctx(void)
@@ -167,14 +248,22 @@ static __always_inline bool in_irq_ctx(void)
 #if defined(__TARGET_ARCH_arm64)
 	struct task_struct *t = bpf_get_current_task_btf();
 	u64 pc = t->thread_info.preempt_count;
+#else
+	u64 addr = preempt_count_addr, base = 0;
+	u32 pc = 0;
 
+	// Without the type, the field offset below is poisoned: keep it dead.
+	if (bpf_core_type_exists(struct pcpu_hot___x86) && pcpu_hot_addr)
+		addr = pcpu_hot_addr + bpf_core_field_offset(struct pcpu_hot___x86, preempt_count);
+	// This CPU's copy is at the variable's address plus __per_cpu_offset[cpu].
+	if (!addr || !per_cpu_offset_addr ||
+	    bpf_probe_read_kernel(&base, sizeof(base),
+				  (u64 *)per_cpu_offset_addr + bpf_get_smp_processor_id()))
+		return false;
+	bpf_probe_read_kernel(&pc, sizeof(pc), (void *)(addr + base));
+#endif
 	// NMI_MASK | HARDIRQ_MASK | SOFTIRQ_OFFSET
 	return (pc & (0x00f00000 | 0x000f0000 | 0x00000100)) != 0;
-#else
-	// shortcut: preempt_count lives in a per-CPU variable on x86 whose name
-	// changed across kernels; irq-context wakeups are not detected there yet.
-	return false;
-#endif
 }
 
 SEC("tp_btf/sched_process_fork")
@@ -187,10 +276,12 @@ int BPF_PROG(on_fork, struct task_struct *parent, struct task_struct *child)
 
 	if (!is_tracked(ptid))
 		return 0;
-	bpf_map_update_elem(&tracked, &ctid, &one, BPF_ANY);
+	if (bpf_map_update_elem(&tracked, &ctid, &one, BPF_ANY))
+		count_full(FULL_TRACKED);
 	e = reserve(EV_FORK);
 	if (!e)
 		return 0;
+	note_cgroup(e->cgid);
 	e->arg = ctid;
 	e->a = pidns_of(child);
 	e->b = BPF_CORE_READ(child, tgid);
@@ -207,9 +298,15 @@ int BPF_PROG(on_exec, struct task_struct *p, pid_t old_pid, struct linux_binprm 
 	if (!is_tracked(tid) && !is_tracked(old_pid))
 		return 0;
 	if (tid != (u32)old_pid) {
+		u32 old = old_pid;
 		u8 one = 1;
 
-		bpf_map_update_elem(&tracked, &tid, &one, BPF_ANY);
+		// A thread other than the leader exec'd and took the leader's tid.
+		// Its old tid now belongs to the dying old leader: stop tracking
+		// it, so a task that reuses it later is not picked up.
+		if (bpf_map_update_elem(&tracked, &tid, &one, BPF_ANY))
+			count_full(FULL_TRACKED);
+		bpf_map_delete_elem(&tracked, &old);
 	}
 	e = bpf_ringbuf_reserve(&events, sizeof(*e), 0);
 	if (!e) {
@@ -217,6 +314,7 @@ int BPF_PROG(on_exec, struct task_struct *p, pid_t old_pid, struct linux_binprm 
 		return 0;
 	}
 	fill(&e->h, EV_EXEC);
+	note_cgroup(e->h.cgid);
 	e->h.arg = old_pid;
 	e->h.a = pidns_of(p);
 	bpf_probe_read_kernel_str(e->filename, sizeof(e->filename), BPF_CORE_READ(bprm, filename));
@@ -254,6 +352,8 @@ int BPF_PROG(on_switch, bool preempt, struct task_struct *prev, struct task_stru
 		return 0;
 	e = reserve(EV_SWITCH);
 	if (e) {
+		if (pt)
+			note_cgroup(e->cgid);
 		e->arg = ntid;
 		e->a = prev_state;
 		e->b = preempt ? 1 : 0;
@@ -307,6 +407,7 @@ int BPF_PROG(on_sys_enter, struct pt_regs *regs, long id)
 	e = reserve(EV_SYS_ENTER);
 	if (!e)
 		return 0;
+	note_cgroup(e->cgid);
 	e->a = id;
 	submit(e);
 	return 0;
@@ -340,14 +441,15 @@ int BPF_PROG(on_fault_enter)
 	return 0;
 }
 
+// fexit programs get the return value from bpf_get_func_ret: it comes after
+// all the arguments, and their number changes across kernels.
 SEC("fexit/handle_mm_fault")
-int BPF_PROG(on_fault_exit, struct vm_area_struct *vma, unsigned long address, unsigned int flags,
-	     struct pt_regs *regs, vm_fault_t ret)
+int BPF_PROG(on_fault_exit, struct vm_area_struct *vma, unsigned long address, unsigned int flags)
 {
 	u32 tid = (u32)bpf_get_current_pid_tgid();
 	u64 *start = bpf_map_lookup_elem(&fault_start, &tid);
 	struct event *e;
-	u64 s;
+	u64 s, ret = 0;
 
 	if (!start)
 		return 0;
@@ -356,8 +458,9 @@ int BPF_PROG(on_fault_exit, struct vm_area_struct *vma, unsigned long address, u
 	e = reserve(EV_FAULT);
 	if (!e)
 		return 0;
+	bpf_get_func_ret(ctx, &ret);
 	e->a = s;
-	e->b = ret;
+	e->b = (vm_fault_t)ret;
 	e->arg = flags;
 	submit(e);
 	return 0;
@@ -379,7 +482,8 @@ int BPF_PROG(on_bio_start, struct request *rq)
 	s.pid = pt >> 32;
 	s.op = BPF_CORE_READ(rq, cmd_flags) & 0xff;
 	bpf_get_current_comm(s.comm, sizeof(s.comm));
-	bpf_map_update_elem(&bio_inflight, &key, &s, BPF_ANY);
+	if (bpf_map_update_elem(&bio_inflight, &key, &s, BPF_ANY))
+		count_full(FULL_BIO);
 	return 0;
 }
 
@@ -455,18 +559,25 @@ int BPF_PROG(on_udp6_send, struct sock *sk, struct msghdr *msg, size_t len)
 	return dns_event(sk, msg, 0, len);
 }
 
+// udp_recvmsg takes 4 arguments on 7.0 and more on older kernels.
 SEC("fexit/udp_recvmsg")
-int BPF_PROG(on_udp_recv, struct sock *sk, struct msghdr *msg, size_t len, int flags, int ret)
+int BPF_PROG(on_udp_recv, struct sock *sk, struct msghdr *msg)
 {
-	if (ret <= 0)
+	u64 ret = 0;
+
+	bpf_get_func_ret(ctx, &ret);
+	if ((int)ret <= 0)
 		return 0;
-	return dns_event(sk, msg, 1, ret);
+	return dns_event(sk, msg, 1, (int)ret);
 }
 
 SEC("fexit/udpv6_recvmsg")
-int BPF_PROG(on_udp6_recv, struct sock *sk, struct msghdr *msg, size_t len, int flags, int ret)
+int BPF_PROG(on_udp6_recv, struct sock *sk, struct msghdr *msg)
 {
-	if (ret <= 0)
+	u64 ret = 0;
+
+	bpf_get_func_ret(ctx, &ret);
+	if ((int)ret <= 0)
 		return 0;
-	return dns_event(sk, msg, 1, ret);
+	return dns_event(sk, msg, 1, (int)ret);
 }

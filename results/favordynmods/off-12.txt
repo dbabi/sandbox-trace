@@ -1,59 +1,75 @@
 sandbox-trace: runc run sandbox-trace-g12  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 28.63 ms   explained 100.0%   first exec in new pidns +24.59 ms   events 9554   lost 0
+recorded by sandbox-trace v0.0.0-20261201023149-90564a4ea347   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 25.33 ms   explained 100.0%   specific 95.2%   first exec in new pidns +23.60 ms   events 9349   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  run-queue wait                                      8.92 ms   31.1%  ######
-  cpu: syscall                                        8.71 ms   30.4%  ######
-  cpu: user                                           6.09 ms   21.3%  ####
-  blocked                                             3.15 ms   11.0%  ##
-  page fault                                          1.68 ms    5.9%  #
-  sandbox-trace                                       0.08 ms    0.3%  
+  cpu: syscall                                        9.46 ms   37.4%  #######
+  cpu: user                                           8.89 ms   35.1%  #######
+  page fault                                          3.10 ms   12.2%  ##
+  run-queue wait                                      2.36 ms    9.3%  ##
+  blocked                                             1.22 ms    4.8%  #
+  sandbox-trace                                       0.30 ms    1.2%  
+
+where the time to the first exec in new pidns went (critical path; sums to +23.60 ms)
+  cpu: syscall                                        8.62 ms   36.5%  #######
+  cpu: user                                           8.02 ms   34.0%  #######
+  page fault                                          3.47 ms   14.7%  ###
+  run-queue wait                                      2.09 ms    8.9%  ##
+  blocked                                             1.19 ms    5.0%  #
+  sandbox-trace                                       0.20 ms    0.9%  
 
 top items on the critical path
-  run-queue wait                                      8.92 ms   31.1%  ######
-  cpu: user                                           6.09 ms   21.3%  ####
-  page fault: on-cpu                                  1.68 ms    5.9%  #
-  blocked (woken by rcu_exp_gp_kthr)                  1.23 ms    4.3%  #
-  cpu: syscall: unshare                               0.96 ms    3.3%  #
-  cpu: syscall: execve                                0.88 ms    3.1%  #
-  cpu: syscall: exit_group                            0.59 ms    2.1%  
-  cpu: syscall: bpf                                   0.59 ms    2.0%  
-  cpu: syscall: openat2                               0.57 ms    2.0%  
-  blocked (woken by kworker/0:3)                      0.42 ms    1.5%  
-  ...                                                 6.71 ms   23.4%  (98 more)
+  cpu: user                                           8.89 ms   35.1%  #######
+  page fault: on-cpu                                  3.10 ms   12.2%  ##
+  run-queue wait                                      2.36 ms    9.3%  ##
+  cpu: syscall: execve                                1.29 ms    5.1%  #
+  cpu: syscall: unshare                               1.19 ms    4.7%  #
+  blocked: close (woken by rcu_exp_gp_kthr)           0.65 ms    2.6%  #
+  cpu: syscall: exit_group                            0.50 ms    2.0%  
+  cpu: syscall: futex                                 0.43 ms    1.7%  
+  cpu: syscall: openat2                               0.43 ms    1.7%  
+  cpu: syscall: openat                                0.42 ms    1.7%  
+  ...                                                 6.08 ms   24.0%  (98 more)
 
-critical path by process
-  runc                                               14.61 ms   51.0%  ##########
-  runc:[2:INIT]                                       8.26 ms   28.8%  ######
-  true                                                1.96 ms    6.8%  #
-  runc:[1:CHILD]                                      1.59 ms    5.5%  #
-  runc:[0:PARENT]                                     1.39 ms    4.9%  #
-  exe                                                 0.57 ms    2.0%  
-  6                                                   0.17 ms    0.6%  
+critical path by process (tgid, last name, last exec)
+  65442 runc (/usr/sbin/runc)                        12.29 ms   48.5%  ##########
+  65466 true (/bin/true)                             10.54 ms   41.6%  ########
+  65464 runc:[1:CHILD]                                1.49 ms    5.9%  #
+  65460 runc:[0:PARENT] (/proc/self/fd/6)             0.68 ms    2.7%  #
+  65458 runc                                          0.03 ms    0.1%  
 
-per cgroup (all threads, not only the critical path; bucket 0.72 ms)
-  [launch] /sandbox-trace-6546  pidns [4026531836]  procs 3 threads 16  active +0.03 ms..+28.56 ms
-    critical 15.32 ms  on-cpu 15.88 ms  run-queue 20.26 ms (330 waits, max 1.31 ms)
-    page faults 995 (major 0) 2.83 ms  syscalls 1466 303.06 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 15.4 MiB -> peak 32.1 MiB -> 32.0 MiB (5 samples)
-    top syscalls: futex 172.90 ms x276, read 66.43 ms x37, nanosleep 25.15 ms x93, epoll_pwait 19.75 ms x7, recvfrom 7.79 ms x3
-    cpu |*%@=%@@@%@%@@*%::.#........#=.+.:=  .=@:|  (@ = 1 CPU busy)
-    mem |       =         @    %      %      %   |  (@ = 32.1 MiB)
-  [sandbox] (gone before it could be named)  pidns [4026531836 4026532419]  procs 3 threads 8  active +9.40 ms..+26.54 ms
-    critical 13.24 ms  on-cpu 11.24 ms  run-queue 8.85 ms (111 waits, max 0.80 ms)
-    page faults 868 (major 0) 1.22 ms  syscalls 1814 67.66 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current not sampled (cgroup too short-lived or unnamed)
-    top syscalls: futex 44.92 ms x58, nanosleep 9.62 ms x49, read 4.64 ms x25, recvfrom 2.12 ms x4, unshare 0.96 ms x1
-    cpu |             *@+-@@@@@@@-.%.==.*+*= *.  |  (@ = 1 CPU busy)
+per cgroup (all threads, not only the critical path; bucket 0.63 ms)
+  [launch] /sandbox-trace-65434  pidns [4026531836]  procs 3 threads 14  active +0.04 ms..+25.23 ms
+    critical 12.72 ms  on-cpu 18.07 ms  run-queue 16.39 ms (303 waits, max 1.74 ms)
+    page faults 968 (major 0) 4.12 ms  syscalls 1434 217.82 ms (on-cpu 6.58 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.7 MiB -> peak 28.6 MiB -> 28.6 MiB (5 samples)
+    top syscalls: futex 130.63 ms (on-cpu 1.04 ms) x279, read 36.06 ms (on-cpu 0.18 ms) x37, nanosleep 20.17 ms (on-cpu 0.44 ms) x93, epoll_pwait 16.21 ms (on-cpu 0.03 ms) x7, recvfrom 8.70 ms (on-cpu 0.03 ms) x3
+    cpu |*#@@@@@@@@@@@@@. :**.  ......%...=-=  %*|  (@ = 1 CPU busy)
+    mem |:        +       @       %      %       |  (@ = 28.6 MiB)
+  [sandbox] /sandbox-trace-g12  pidns [4026531836 4026532365]  procs 3 threads 7  active +9.43 ms..+24.18 ms
+    critical 12.52 ms  on-cpu 13.72 ms  run-queue 6.12 ms (171 waits, max 1.27 ms)
+    page faults 816 (major 0) 3.09 ms  syscalls 1796 49.77 ms (on-cpu 6.80 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 512.0 KiB -> peak 10.6 MiB -> 10.6 MiB (4 samples)
+    top syscalls: futex 30.97 ms (on-cpu 0.51 ms) x55, nanosleep 8.23 ms (on-cpu 0.25 ms) x65, read 2.18 ms (on-cpu 0.18 ms) x25, unshare 1.19 ms (on-cpu 1.19 ms) x1, recvfrom 1.04 ms (on-cpu 0.04 ms) x4
+    cpu |              .@@%@%@@@%%@%%%.=-#+%+@#: |  (@ = 1 CPU busy)
+    mem |               . .       %      @       |  (@ = 10.6 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 4 threads 15
+    critical 14.69 ms  on-cpu 20.15 ms  run-queue 16.70 ms (310 waits, max 1.74 ms)
+    page faults 1047 (major 0) 4.27 ms  syscalls 1460 221.47 ms (on-cpu 8.38 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+  pidns 4026532365  procs 1 threads 5
+    critical 10.54 ms  on-cpu 11.64 ms  run-queue 5.81 ms (164 waits, max 1.27 ms)
+    page faults 737 (major 0) 2.95 ms  syscalls 1770 46.12 ms (on-cpu 5.01 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
 
 timeline
-  +    0.589 ms  exec                       runc             tid 6553    pidns 4026531836  /usr/sbin/runc
-  +    7.153 ms  exit                       runc             tid 6566    pidns 4026531836  
-  +    8.468 ms  exec                       6                tid 6569    pidns 4026531836  /proc/self/fd/6
-  +    9.432 ms  cgroup change              6                tid 6569    pidns 4026531836  
-  +   10.971 ms  fork into new pidns        runc:[1:CHILD]   tid 6575    pidns 4026532419  
-  +   11.871 ms  exit                       runc:[1:CHILD]   tid 6572    pidns 4026531836  
-  +   12.881 ms  exit                       runc:[0:PARENT]  tid 6569    pidns 4026531836  
-  +   24.589 ms  exec (first in new pidns)  true             tid 6575    pidns 4026532419  /bin/true
-  +   26.541 ms  exit                       true             tid 6575    pidns 4026532419  
-  +   27.409 ms  exit                       runc             tid 6553    pidns 4026531836  
+  +    0.692 ms  exec                       runc             tid 65442   pidns 4026531836  /usr/sbin/runc
+  +    7.572 ms  exit                       runc             tid 65458   pidns 4026531836  
+  +    7.995 ms  exec                       6                tid 65460   pidns 4026531836  /proc/self/fd/6
+  +    9.439 ms  cgroup change              6                tid 65460   pidns 4026531836  /sandbox-trace-g12
+  +   11.027 ms  fork into new pidns        runc:[1:CHILD]   tid 65466   pidns 4026532365  
+  +   11.322 ms  exit                       runc:[1:CHILD]   tid 65464   pidns 4026531836  
+  +   11.732 ms  exit                       runc:[0:PARENT]  tid 65460   pidns 4026531836  
+  +   23.605 ms  exec (first in new pidns)  true             tid 65466   pidns 4026532365  /bin/true
+  +   24.184 ms  exit                       true             tid 65466   pidns 4026532365  
+  +   24.525 ms  exit                       runc             tid 65442   pidns 4026531836  

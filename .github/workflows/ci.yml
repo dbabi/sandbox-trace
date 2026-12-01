@@ -1,4 +1,5 @@
-# Unit tests on amd64 and arm64, the root-only BPF integration tests, and lint.
+# Unit tests on amd64 and arm64, analyze on macOS, the root-only BPF
+# integration tests, and lint.
 # Action versions are pinned by commit, as in dbabi/agentbox.
 name: ci
 on:
@@ -16,6 +17,7 @@ jobs:
       fail-fast: false
       matrix: {os: [ubuntu-26.04, ubuntu-26.04-arm]}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -25,49 +27,90 @@ jobs:
       # -count=1, so a cached pass is not a run
       - run: go test -race -count=1 ./...
   integration:
-    # Loads the BPF program and traces real commands as root. arm64 only for
-    # now: on x86-64 the irq-context waker check is not built yet, so the
-    # sleep test would blame the interrupted task (see the x86-64 issue).
-    runs-on: ubuntu-26.04-arm
+    # Loads the BPF program and traces real commands as root.
+    # ubuntu-24.04-arm has an older kernel whose udp_recvmsg takes more
+    # arguments than 7.0's (TestDNSQueryAndResponse logs how many).
+    strategy:
+      fail-fast: false
+      matrix: {os: [ubuntu-26.04-arm, ubuntu-24.04-arm]}
+    runs-on: ${{ matrix.os }}
+    # Covers setup, the -race builds and three 5m test timeouts in a row, so
+    # a hang ends in that test binary's goroutine dump, printed by the ||
+    # branch below.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version-file: go.mod}
-      - name: kernel
-        run: uname -a && ls -l /sys/kernel/btf/vmlinux && stat -fc %T /sys/fs/cgroup
-      - name: go test internal/collect as root
+      - name: sandbox-trace check
+        run: go build -o bin/sandbox-trace ./cmd/sandbox-trace && sudo bin/sandbox-trace check
+      - name: go test internal/probe, internal/collect and the run exit status as root
         run: |
-          go test -c -o collect.test ./internal/collect/
-          sudo ./collect.test -test.v -test.count=1 > integration.log 2>&1 || { cat integration.log; exit 1; }
+          go test -race -c -o probe.test ./internal/probe/
+          go test -race -c -o collect.test ./internal/collect/
+          go test -race -c -o cli.test ./cmd/sandbox-trace/
+          { sudo ./probe.test -test.v -test.count=1 -test.timeout=5m && sudo ./collect.test -test.v -test.count=1 -test.timeout=5m && sudo ./cli.test -test.v -test.count=1 -test.timeout=5m -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
           cat integration.log
           if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
+  # The same tests on x86-64. The test check does not need this job yet: the
+  # x86 irq-context check (per-CPU preempt count) has not passed on a runner,
+  # so a failure here must not block a merge.
+  integration-amd64:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25 # as for integration
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - name: sandbox-trace check
+        run: go build -o bin/sandbox-trace ./cmd/sandbox-trace && sudo bin/sandbox-trace check
+      - name: go test internal/probe, internal/collect and the run exit status as root
+        run: |
+          go test -race -c -o probe.test ./internal/probe/
+          go test -race -c -o collect.test ./internal/collect/
+          go test -race -c -o cli.test ./cmd/sandbox-trace/
+          { sudo ./probe.test -test.v -test.count=1 -test.timeout=5m && sudo ./collect.test -test.v -test.count=1 -test.timeout=5m && sudo ./cli.test -test.v -test.count=1 -test.timeout=5m -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
+          cat integration.log
+          if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
+  macos:
+    # Off Linux the CLI builds run_other.go instead of run_linux.go, and
+    # analyze must still replay a recorded capture.
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: {go-version-file: go.mod}
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: go run ./cmd/sandbox-trace analyze internal/analyze/testdata/runc-true.json.gz
   # The ruleset requires a check named test; it passes only if every leg passed.
   test:
-    needs: [unit, integration]
+    needs: [unit, integration, macos]
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
-      - run: test "$UNIT" = success && test "$INTEGRATION" = success
+      - run: test "$UNIT" = success && test "$INTEGRATION" = success && test "$MACOS" = success
         env:
           UNIT: '${{ needs.unit.result }}'
           INTEGRATION: '${{ needs.integration.result }}'
+          MACOS: '${{ needs.macos.result }}'
   lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: {go-version-file: go.mod}
       - run: sudo apt-get update && sudo apt-get install -y shellcheck
-      - name: gofmt
-        run: test -z "$(gofmt -l . | tee /dev/stderr)"
-      - name: go mod tidy
-        run: go mod tidy -diff
-      - run: go vet ./...
-      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./... # 2026.2.2
-      - run: shellcheck scripts/*.sh
-      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
-      # the mascot files are built from mascot/src; a rebuild must change nothing
+      # gofmt, go mod tidy -diff, go vet, staticcheck, shellcheck, govulncheck
+      - run: make lint
+      # the mascot files are built from mascot/src; a rebuild must change nothing.
+      # CI only, not in make lint: it fails on any uncommitted mascot change.
       - name: mascot build is up to date
         run: python3 -I mascot/tools/build.py && git diff --exit-code -- mascot && test -z "$(git status --porcelain -- mascot)"

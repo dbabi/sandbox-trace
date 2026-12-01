@@ -1,0 +1,69 @@
+sandbox-trace: crun run sandbox-trace-shared5  (exit 0, kernel 7.0.0-38-generic/arm64)
+recorded by sandbox-trace v0.0.0-20261201023149-90564a4ea347   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 17.87 ms   explained 100.0%   specific 77.2%   first exec in new pidns +16.11 ms   events 2090   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+
+where the wall time went (critical path; sums to wall)
+  cpu: syscall                                        7.90 ms   44.2%  #########
+  blocked                                             4.07 ms   22.8%  #####
+  cpu: user                                           2.09 ms   11.7%  ##
+  run-queue wait                                      1.71 ms    9.6%  ##
+  sandbox-trace                                       1.28 ms    7.1%  #
+  page fault                                          0.83 ms    4.6%  #
+
+where the time to the first exec in new pidns went (critical path; sums to +16.11 ms)
+  cpu: syscall                                        7.23 ms   44.9%  #########
+  blocked                                             3.78 ms   23.4%  #####
+  cpu: user                                           1.61 ms   10.0%  ##
+  run-queue wait                                      1.58 ms    9.8%  ##
+  sandbox-trace                                       1.20 ms    7.4%  #
+  page fault                                          0.71 ms    4.4%  #
+
+top items on the critical path
+  cpu: syscall: clone3                                2.35 ms   13.2%  ###
+  cpu: user                                           2.09 ms   11.7%  ##
+  blocked: umount2 (woken by rcu_exp_gp_kthr)         2.00 ms   11.2%  ##
+  run-queue wait                                      1.71 ms    9.6%  ##
+  sandbox-trace: shim                                 1.19 ms    6.7%  #
+  blocked: fchown (woken by kworker/0:0)              1.11 ms    6.2%  #
+  page fault: on-cpu                                  0.83 ms    4.6%  #
+  blocked: ioctl (woken by kworker/0:0)               0.55 ms    3.1%  #
+  cpu: syscall: openat                                0.54 ms    3.0%  #
+  cpu: syscall: execve                                0.54 ms    3.0%  #
+  ...                                                 4.97 ms   27.8%  (76 more)
+
+critical path by process (tgid, last name, last exec)
+  2811 crun (/dev/fd/3)                               9.89 ms   55.3%  ###########
+  2821 true (/bin/true)                               6.71 ms   37.5%  ########
+
+per cgroup (all threads, not only the critical path; bucket 0.45 ms)
+  [launch] /sandbox-trace-2802  pidns [4026531836 4026532362]  procs 2 threads 2  active +0.57 ms..+17.80 ms
+    critical 11.24 ms  on-cpu 7.44 ms  run-queue 1.84 ms (20 waits, max 0.56 ms)
+    page faults 264 (major 0) 0.62 ms  syscalls 390 15.18 ms (on-cpu 5.65 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.7 MiB -> peak 4.7 MiB -> 4.2 MiB (4 samples)
+    top syscalls: read 6.24 ms (on-cpu 0.12 ms) x36, clone3 2.35 ms (on-cpu 2.35 ms) x1, fchown 1.38 ms (on-cpu 0.10 ms) x3, execve 1.16 ms (on-cpu 0.56 ms) x1, epoll_pwait 0.82 ms (on-cpu 0.01 ms) x1
+    cpu | *.++@@#@@@@@@@#-:...=*  :         +: %-|  (@ = 1 CPU busy)
+    mem |   @         %            %        %    |  (@ = 4.7 MiB)
+  [sandbox] /sandbox-trace-shared5  pidns [4026532362]  procs 1 threads 1  active +6.99 ms..+17.00 ms
+    critical 6.56 ms  on-cpu 3.97 ms  run-queue 0.60 ms (17 waits, max 0.15 ms)
+    page faults 82 (major 0) 0.28 ms  syscalls 425 8.74 ms (on-cpu 2.72 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 256.0 KiB -> peak 256.0 KiB -> 256.0 KiB (3 samples)
+    top syscalls: read 2.94 ms (on-cpu 0.14 ms) x14, umount2 2.09 ms (on-cpu 0.05 ms) x2, fchown 0.75 ms (on-cpu 0.09 ms) x3, mount 0.53 ms (on-cpu 0.53 ms) x57, ioctl 0.52 ms (on-cpu 0.22 ms) x4
+    cpu |               -+:    :@@*@.   -..*@@+. |  (@ = 1 CPU busy)
+    mem |                @         @        @    |  (@ = 256.0 KiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 1 threads 1
+    critical 11.09 ms  on-cpu 7.44 ms  run-queue 1.74 ms (19 waits, max 0.56 ms)
+    page faults 253 (major 0) 0.59 ms  syscalls 390 15.18 ms (on-cpu 5.65 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+  pidns 4026532362  procs 1 threads 1
+    critical 6.71 ms  on-cpu 3.97 ms  run-queue 0.69 ms (18 waits, max 0.15 ms)
+    page faults 93 (major 0) 0.31 ms  syscalls 425 8.74 ms (on-cpu 2.72 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+
+timeline
+  +    1.788 ms  exec                       crun             tid 2811    pidns 4026531836  /usr/bin/crun
+  +    3.158 ms  exec                       crun             tid 2811    pidns 4026531836  /dev/fd/3
+  +    6.891 ms  fork into new pidns        crun             tid 2821    pidns 4026532362  
+  +    7.196 ms  cgroup change              crun             tid 2821    pidns 4026532362  /sandbox-trace-shared5
+  +   16.107 ms  exec (first in new pidns)  true             tid 2821    pidns 4026532362  /bin/true
+  +   16.995 ms  exit                       true             tid 2821    pidns 4026532362  
+  +   17.796 ms  exit                       crun             tid 2811    pidns 4026531836  

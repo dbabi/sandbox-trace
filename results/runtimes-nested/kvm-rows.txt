@@ -1,0 +1,12 @@
+# On the Mac, from the repo root: for each runsc-kvm start of this pass, the ioctl and membarrier
+# rows of the full JSON report (by_detail): ms on the critical path and % of the traced wall time.
+$ d=$(mktemp -d); go build -o "$d/sandbox-trace" ./cmd/sandbox-trace
+$ for i in $(seq 0 7); do "$d/sandbox-trace" analyze -json "$d/r.json" results/runtimes-nested/runsc-kvm-$i.json.gz >/dev/null; echo "runsc-kvm-$i: $(jq -r "[.by_detail[] | select(.name | test(\"ioctl|membarrier\")) | \"\(.name) \(.ns/1e4|round/100) ms \(.pct*10|round/10)%\"] | join(\", \")" "$d/r.json")"; done
+runsc-kvm-0: blocked: ioctl (woken by kworker/0:1) 156.04 ms 17.8%, cpu: syscall: ioctl 113.53 ms 13%, blocked: membarrier (woken by rcu_preempt) 2.38 ms 0.3%, cpu: syscall: membarrier 0 ms 0%
+runsc-kvm-1: cpu: syscall: ioctl 14.34 ms 10.2%, blocked: ioctl (woken by kworker/0:1) 6.27 ms 4.5%, blocked: membarrier (woken by rcu_preempt) 4.15 ms 3%, cpu: syscall: membarrier 0.02 ms 0%
+runsc-kvm-2: cpu: syscall: ioctl 20.88 ms 7.7%, blocked: ioctl (woken by kworker/0:0) 18.15 ms 6.7%, blocked: membarrier (woken by rcu_preempt) 3.72 ms 1.4%, cpu: syscall: membarrier 0.05 ms 0%
+runsc-kvm-3: cpu: syscall: ioctl 213.41 ms 15%, blocked: ioctl (woken by kworker/0:1) 17.66 ms 1.2%, blocked: membarrier (woken by rcu_preempt) 0.79 ms 0.1%, cpu: syscall: membarrier 0.01 ms 0%
+runsc-kvm-4: cpu: syscall: ioctl 41.66 ms 26.3%, blocked: ioctl (woken by kworker/0:1) 12.25 ms 7.7%, blocked: membarrier (woken by rcu_preempt) 2.84 ms 1.8%, cpu: syscall: membarrier 0.02 ms 0%
+runsc-kvm-5: blocked: ioctl (woken by kworker/0:1) 124.84 ms 18%, cpu: syscall: ioctl 51.17 ms 7.4%, blocked: membarrier (woken by rcu_preempt) 10.43 ms 1.5%, cpu: syscall: membarrier 0.03 ms 0%
+runsc-kvm-6: cpu: syscall: ioctl 45.74 ms 5.9%, blocked: membarrier (woken by rcu_preempt) 1.5 ms 0.2%, blocked: ioctl (woken by kworker/0:0) 0.28 ms 0%, cpu: syscall: membarrier 0.02 ms 0%
+runsc-kvm-7: cpu: syscall: ioctl 42.09 ms 15.7%, blocked: membarrier (woken by rcu_preempt) 7.52 ms 2.8%, blocked: ioctl (woken by kworker/0:0) 6.04 ms 2.3%, cpu: syscall: membarrier 0.01 ms 0%

@@ -1,0 +1,31 @@
+# In the Lima VM (kernel 7.0.0-38-generic, aarch64), as the normal user, from the repo root.
+$ go test ./internal/capture ./cmd/sandbox-trace -run Redact -count=1 -v
+=== RUN   TestRedact
+--- PASS: TestRedact (0.00s)
+PASS
+ok  	github.com/dbabi/sandbox-trace/internal/capture	0.007s
+=== RUN   TestRedactCmd
+--- PASS: TestRedactCmd (0.13s)
+PASS
+ok  	github.com/dbabi/sandbox-trace/cmd/sandbox-trace	0.135s
+exit=0
+$ make build
+go build -o bin/sandbox-trace ./cmd/sandbox-trace
+go build -o bin/dnsstub ./tools/dnsstub
+exit=0
+$ sudo bin/sandbox-trace run -redact -record /tmp/sandbox-trace-redact.json.gz -json /tmp/sandbox-trace-redact.json -- /bin/true REDACT-ME-7f3a > /tmp/sandbox-trace-redact.txt
+exit=0
+$ head -n2 /tmp/sandbox-trace-redact.txt
+sandbox-trace: /bin/true <redacted>  (exit 0, kernel 7.0.0-38-generic/arm64)
+recorded by sandbox-trace v0.0.0-20261201000846-30a0dc482adb   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+$ sudo zcat /tmp/sandbox-trace-redact.json.gz | jq -c .meta.command; sudo jq -c .command /tmp/sandbox-trace-redact.json
+["/bin/true","<redacted>"]
+["/bin/true","<redacted>"]
+# The capture and the JSON report are root-owned 0600 (#93), so the reads use sudo: without it grep would count 0 only because it could not read them.
+$ sudo ls -ln /tmp/sandbox-trace-redact.json.gz /tmp/sandbox-trace-redact.json /tmp/sandbox-trace-redact.txt
+-rw------- 1 0   0    67657 Nov 30 17:09 /tmp/sandbox-trace-redact.json
+-rw------- 1 0   0     3188 Nov 30 17:09 /tmp/sandbox-trace-redact.json.gz
+-rw-rw-r-- 1 503 1000  3201 Nov 30 17:09 /tmp/sandbox-trace-redact.txt
+$ (sudo gzip -dc /tmp/sandbox-trace-redact.json.gz; sudo cat /tmp/sandbox-trace-redact.json /tmp/sandbox-trace-redact.txt) | grep -c REDACT-ME-7f3a
+0
+exit=1

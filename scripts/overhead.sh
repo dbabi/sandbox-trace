@@ -14,6 +14,8 @@ shift 2
 bin=${BIN:-./bin/sandbox-trace}
 out=$(cd "$(dirname "$0")/.." && pwd)/results/overhead
 mkdir -p "$out"
+tmp=$(mktemp -d -t sandbox-trace-overhead.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
 cold=${COLD:-0} # 1: drop the page cache before every run
 
 configs=(untraced sched "sched,syscalls" "sched,syscalls,faults" "sched,syscalls,faults,block,dns" "sched,syscalls,faults,block,dns+nomem")
@@ -25,13 +27,13 @@ for ((i = 0; i < runs; i++)); do
   for c in "${configs[@]}"; do
     prep
     if [ "$c" = untraced ]; then
-      "$bin" run -notrace -json /tmp/sandbox-trace-oh.json -- "$@" >/dev/null 2>&1
-      ms=$(jq '.wall_ns/1000|floor' /tmp/sandbox-trace-oh.json)
+      "$bin" run -notrace -json "$tmp/oh.json" -- "$@" >/dev/null 2>&1
+      ms=$(jq '.wall_ns/1000|floor' "$tmp/oh.json")
     else
       mem=5ms
       case $c in *+nomem) mem=-1ms ;; esac
-      "$bin" run -hooks "${c%+nomem}" -mem-interval "$mem" -json /tmp/sandbox-trace-oh.json -- "$@" >/dev/null 2>&1
-      ms=$(jq '.wall_ns/1000|floor' /tmp/sandbox-trace-oh.json)
+      "$bin" run -hooks "${c%+nomem}" -mem-interval "$mem" -json "$tmp/oh.json" -- "$@" >/dev/null 2>&1
+      ms=$(jq '.wall_ns/1000|floor' "$tmp/oh.json")
     fi
     samples[$c]+="$ms "
   done
@@ -41,7 +43,7 @@ median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[i
 {
   echo "workload: $*"
   echo "runs: $runs per config, interleaved; cold page cache: $cold"
-  echo "host load at end: $(cat /proc/loadavg)"
+  echo "load at end: $(cat /proc/loadavg)"
   printf '%-40s %12s  %s\n' config median_us samples_us
   base=$(echo "${samples[untraced]}" | median)
   for c in "${configs[@]}"; do

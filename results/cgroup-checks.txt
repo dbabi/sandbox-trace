@@ -1,0 +1,30 @@
+# In the Lima VM, from the repo root, over the 45 captures of the runtimes pass of 2026-12-01.
+$ grep -l 'gone before it could be named' results/runtimes/*.txt | wc -l
+0
+$ grep -A3 '\[sandbox\]' results/runtimes/*.txt | grep -c 'not sampled'
+0
+$ t=$(mktemp -d); for f in results/runtimes/*-[0-9]*.json.gz; do bin/sandbox-trace analyze -json "$t/$(basename "$f" .gz)" "$f" >/dev/null; done
+$ python3 - "$t" <<'PY'   # per capture: cgroups with memory samples; first sample of each container cgroup vs the start of its active window
+import glob, gzip, json, os, sys
+other, gaps = [], []
+for f in sorted(glob.glob('results/runtimes/*-[0-9]*.json.gz')):
+    c = json.load(gzip.open(f))
+    r = json.load(open(os.path.join(sys.argv[1], os.path.basename(f)[:-3])))
+    m, mem = c['meta'], c.get('mem') or []
+    containers = {s['cgroup_id']: s for s in r['sandboxes'] if not s['launch']}
+    for cg in sorted({x['cg'] for x in mem}):
+        if cg != m['launch_cgroup'] and cg not in containers:
+            other.append((f, c['cgroups'].get(str(cg))))
+    for cg, s in containers.items():
+        first = min((x['ts'] for x in mem if x['cg'] == cg), default=None)
+        gaps.append((f, None if first is None else (first - m['start_ns'] - s['first_ns']) / 1e6))
+print(len(gaps), 'container cgroups in', len({f for f, _ in gaps}), 'captures')
+print('sampled cgroups other than the launch and container cgroups:', other or 'none')
+print('container cgroups with no sample:', [f for f, g in gaps if g is None] or 'none')
+v = sorted(g for _, g in gaps if g is not None)
+print('first sample after the start of the active window: %.3f to %.3f ms' % (v[0], v[-1]))
+PY
+45 container cgroups in 45 captures
+sampled cgroups other than the launch and container cgroups: none
+container cgroups with no sample: none
+first sample after the start of the active window: 0.099 to 0.432 ms

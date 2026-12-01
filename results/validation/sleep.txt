@@ -1,40 +1,44 @@
 $ sandbox-trace run -- /bin/sleep 0.2
 sandbox-trace: /bin/sleep 0.2  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 203.75 ms   explained 100.0%   events 747   lost 0
+recorded by sandbox-trace v0.0.0-20261201000010-7da595c89089   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 203.48 ms   explained 100.0%   specific 1.6%   events 754   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  blocked                                           200.72 ms   98.5%  ####################
-  cpu: syscall                                        1.19 ms    0.6%  
-  cpu: user                                           0.86 ms    0.4%  
-  page fault                                          0.55 ms    0.3%  
-  block I/O wait                                      0.18 ms    0.1%  
-  run-queue wait                                      0.18 ms    0.1%  
-  sandbox-trace                                       0.07 ms    0.0%  
+  blocked                                           200.22 ms   98.4%  ####################
+  cpu: syscall                                        1.16 ms    0.6%  
+  cpu: user                                           0.93 ms    0.5%  
+  page fault                                          0.77 ms    0.4%  
+  sandbox-trace                                       0.32 ms    0.2%  
+  run-queue wait                                      0.07 ms    0.0%  
 
 top items on the critical path
-  blocked: clock_nanosleep (woken by irq)           200.48 ms   98.4%  ####################
-  cpu: user                                           0.86 ms    0.4%  
-  page fault: on-cpu                                  0.55 ms    0.3%  
-  cpu: syscall: execve                                0.50 ms    0.2%  
-  cpu: syscall: exit_group                            0.20 ms    0.1%  
-  block I/O wait: openat (woken by irq)               0.18 ms    0.1%  
-  run-queue wait                                      0.18 ms    0.1%  
-  cpu: syscall: openat                                0.14 ms    0.1%  
-  ...                                                 0.68 ms    0.3%  (30 more)
+  blocked: clock_nanosleep (woken by irq)           200.16 ms   98.4%  ####################
+  cpu: user                                           0.93 ms    0.5%  
+  page fault: on-cpu                                  0.77 ms    0.4%  
+  cpu: syscall: execve                                0.42 ms    0.2%  
+  cpu: syscall: exit_group                            0.33 ms    0.2%  
+  sandbox-trace: shim                                 0.24 ms    0.1%  
+  cpu: syscall: mmap                                  0.10 ms    0.1%  
+  cpu: syscall: mprotect                              0.09 ms    0.0%  
+  ...                                                 0.44 ms    0.2%  (27 more)
 
-critical path by process
-  sleep                                             202.99 ms   99.6%  ####################
-  exe                                                 0.69 ms    0.3%  
+critical path by process (tgid, last name, last exec)
+  46348 sleep (/bin/sleep)                          203.15 ms   99.8%  ####################
 
 per cgroup (all threads, not only the critical path; bucket 5.09 ms)
-  [launch] /sandbox-trace-7199  pidns [4026531836]  procs 1 threads 1  active +0.02 ms..+203.68 ms
-    critical 203.68 ms  on-cpu 2.60 ms  run-queue 0.18 ms (8 waits, max 0.04 ms)
-    page faults 424 (major 0) 0.55 ms  syscalls 148 202.19 ms  block I/O 1 req 4.0 KiB 0.22 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 4.2 MiB -> peak 4.2 MiB -> 4.0 MiB (40 samples)
-    top syscalls: clock_nanosleep 200.49 ms x1, execve 0.59 ms x1, exit_group 0.35 ms x1, openat 0.34 ms x11, ioctl 0.08 ms x1
-    cpu |=                                      .|  (@ = 1 CPU busy)
-    mem | @%%% % % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%|  (@ = 4.2 MiB)
+  [launch] /sandbox-trace-46340  pidns [4026531836]  procs 1 threads 1  active +0.04 ms..+203.41 ms
+    critical 203.41 ms  on-cpu 3.01 ms  run-queue 0.09 ms (4 waits, max 0.03 ms)
+    page faults 440 (major 0) 0.78 ms  syscalls 150 201.53 ms (on-cpu 1.27 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.5 MiB -> peak 4.9 MiB -> 4.9 MiB (41 samples)
+    top syscalls: clock_nanosleep 200.18 ms (on-cpu 0.01 ms) x1, execve 0.53 ms (on-cpu 0.43 ms) x1, exit_group 0.33 ms (on-cpu 0.33 ms) x1, mmap 0.12 ms (on-cpu 0.12 ms) x33, mprotect 0.09 ms (on-cpu 0.09 ms) x15
+    cpu |+                                      .|  (@ = 1 CPU busy)
+    mem |%@@@@@ @@@@ @@@@@@@@@@@@@@@@@@@@@@@@@@@@|  (@ = 4.9 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 1 threads 1
+    critical 203.41 ms  on-cpu 3.01 ms  run-queue 0.09 ms (4 waits, max 0.03 ms)
+    page faults 440 (major 0) 0.78 ms  syscalls 150 201.53 ms (on-cpu 1.27 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
 
 timeline
-  +    0.699 ms  exec                       sleep            tid 7206    pidns 4026531836  /bin/sleep
-  +  203.681 ms  exit                       sleep            tid 7206    pidns 4026531836  
+  +    0.709 ms  exec                       sleep            tid 46348   pidns 4026531836  /bin/sleep
+  +  203.406 ms  exit                       sleep            tid 46348   pidns 4026531836  

@@ -1,0 +1,18 @@
+# untraced cold runs on this machine; bash time: elapsed user sys (s)
+$ sync; echo 3 >/proc/sys/vm/drop_caches   # exit 0
+$ /usr/bin/bpftrace --version   # exit 0
+1.209 0.019 1.114
+$ sync; echo 3 >/proc/sys/vm/drop_caches   # exit 0
+$ /usr/bin/bpftrace --version   # exit 0
+0.136 0.013 0.095
+$ sync; echo 3 >/proc/sys/vm/drop_caches   # exit 0
+$ /usr/bin/bpftrace --version   # exit 0
+0.094 0.010 0.044
+$ sync; echo 3 >/proc/sys/vm/drop_caches   # exit 0
+$ /usr/bin/bpftrace --version   # exit 0
+0.086 0.011 0.039
+$ sync; echo 3 >/proc/sys/vm/drop_caches   # exit 0
+$ /usr/bin/bpftrace --version   # exit 0
+0.085 0.009 0.039
+median of 5: elapsed 0.094 user 0.011 sys 0.044
+expected traced page fault: blocked on I/O + block I/O wait: >= 19.5 ms (half the untraced elapsed - user - sys)
