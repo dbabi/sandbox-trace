@@ -76,7 +76,7 @@ clock read traps under nested virt, so these are better on bare metal:
 
 ## Environment notes
 
-- The VM `sandbox-trace` is **stopped**. Its disk is 4.1 GB. Delete it with
+- The VM `sandbox-trace` is **stopped**. Its disk is 6.1 GB (du -sh ~/.lima/sandbox-trace/disk, 2026-12-01). Delete it with
   `limactl delete sandbox-trace` when this project is finished; it is kept
   for now so the experiments can be re-run.
 - The VM crashed once (VZ `VirtualMachineStateError`, 18:53:06) during

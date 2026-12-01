@@ -1,4 +1,4 @@
-# Lima VM for sandbox-trace. One VM, 4 vCPU, 6 GiB (brief limits).
+# Lima VM for sandbox-trace. One VM, 4 vCPU, 6 GiB (the limits in AGENTS.md).
 vmType: vz
 nestedVirtualization: true
 cpus: 4

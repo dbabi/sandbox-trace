@@ -47,3 +47,6 @@ this. Do not change it, and do not commit with any other identity.
 - Run at most one VM of your own (4 vCPUs, 6 GB). Stop it when you are not
   using it.
 - Listeners bind 127.0.0.1 or a Unix socket, on ports 18140-18149.
+- Probes and tests touch only this machine and its own sandboxes: fake keys and
+  stand-in servers only, no traffic to third parties, and a cap on every
+  resource-abuse test.

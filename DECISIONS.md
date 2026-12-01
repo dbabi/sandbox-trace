@@ -5,7 +5,7 @@ to files under `results/`.
 
 1. **VM: Lima `vmType: vz`, Ubuntu 26.04 LTS arm64, 4 vCPU / 6 GiB / 20 GiB.**
    Kernel 7.0 has BTF and every hook used here (`block_io_start/done`,
-   arm64 BPF trampolines). The size is the brief's limit. SSH is pinned to
+   arm64 BPF trampolines). The size is the project's limit on the shared Mac (AGENTS.md). SSH is pinned to
    127.0.0.1:18140 (inside the allowed 18140–18149 range, so never 2222).
    All guest port forwarding is off.
 2. **gVisor comes from its signed apt repo.** The "latest" direct-download
@@ -104,7 +104,7 @@ to files under `results/`.
 19. **Validation uses `gnudd` for `O_DIRECT`.** Ubuntu 26.04's `/bin/dd` is
     uutils 0.10.0, whose `iflag=direct` fails with EINVAL.
 20. **The DNS validation uses a loopback-only stub (`tools/dnsstub`, port
-    18141).** It never touches a real resolver (brief rule 7); the tool
+    18141).** It never touches a real resolver (AGENTS.md: probes touch only this machine); the tool
     refuses non-loopback addresses.
 21. **`favordynmods` does not explain runc's expedited RCU waits.**
     With cgroup2 remounted with it, they kept their range, 0.2 to 2.0 ms
@@ -118,7 +118,7 @@ to files under `results/`.
     ([remount.txt](results/favordynmods/remount.txt)). No start of the
     second pass had runc's `write` wait for `rcu_preempt`, so whether the
     option removes that wait is still open.
-22. **No Perfetto/Chrome export in v0.** The brief lists it under "later".
+22. **No Perfetto/Chrome export in v0.** It was planned as later work.
     The JSON report already holds every critical-path segment, so the
     export is a formatter.
 23. **Commit identity: `Ammar Al-Dbabi <aldbabi.ammar@gmail.com>`, set
