@@ -1,0 +1,23 @@
+# In the Lima VM, as the normal (non-root) user, from the repo root.
+$ go test -count=1 -v -run 'TestRunRejectsBadOutputPath|TestOutputsAfterWriteFailure' ./cmd/sandbox-trace
+=== RUN   TestOutputsAfterWriteFailure
+    analyze_test.go:94: analyze with a closed stdout: signal: broken pipe
+--- PASS: TestOutputsAfterWriteFailure (0.42s)
+=== RUN   TestRunRejectsBadOutputPath
+--- PASS: TestRunRejectsBadOutputPath (0.00s)
+PASS
+ok  	github.com/dbabi/sandbox-trace/cmd/sandbox-trace	0.435s
+exit=0
+$ make build
+go build -o bin/sandbox-trace ./cmd/sandbox-trace
+go build -o bin/dnsstub ./tools/dnsstub
+exit=0
+$ d=$(mktemp -d /tmp/sandbox-trace-XXXXXX)   # /tmp/sandbox-trace-cQlHs5
+$ sudo bin/sandbox-trace run -record /nonexistent/x.json.gz -- touch $d/ran
+sandbox-trace: open /nonexistent/x.json.gz: no such file or directory
+exit=125
+$ sudo bin/sandbox-trace run -record $d/x.json.gz -json $d/r.json -- /bin/true | true
+exit=141
+$ ls $d
+r.json
+x.json.gz
