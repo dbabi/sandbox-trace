@@ -148,7 +148,7 @@ to files under `results/`.
     Entry 22 planned a formatter over the JSON report, but the report has
     no thread states. So `WritePerfetto` in `internal/analyze` reads the
     thread histories that `Analyze` keeps, and `-json` does not change.
-    Times are µs with three decimals, counted from the release: 39% to 67%
+    Times are µs with three decimals, counted from the release: 28% to 71%
     of the critical-path segments in `results/validation/*.json` are
     shorter than 1 µs, and Perfetto's JSON importer rounds fractional µs to
     the nearest ns. Every slice is clipped to the run window, because a

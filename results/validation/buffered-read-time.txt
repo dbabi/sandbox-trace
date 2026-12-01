@@ -1,7 +1,18 @@
-# untraced cold buffered read of the 64 MiB blob (GNU time; non-nested VM)
-$ /usr/bin/time gnudd if=/var/tmp/sandbox-trace-validate/blob of=/dev/null bs=1M
-elapsed 0.08 s  user 0.00 s  sys 0.07 s
-$ /usr/bin/time gnudd if=/var/tmp/sandbox-trace-validate/blob of=/dev/null bs=1M
-elapsed 0.01 s  user 0.00 s  sys 0.01 s
-$ /usr/bin/time gnudd if=/var/tmp/sandbox-trace-validate/blob of=/dev/null bs=1M
-elapsed 0.01 s  user 0.00 s  sys 0.01 s
+# untraced cold runs on this machine; bash time: elapsed user sys (s)
+$ /usr/bin/gnudd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob iflag=nocache count=0 status=none   # exit 0
+$ /bin/dd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob of=/dev/null bs=1M   # exit 0
+0.036 0.004 0.026
+$ /usr/bin/gnudd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob iflag=nocache count=0 status=none   # exit 0
+$ /bin/dd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob of=/dev/null bs=1M   # exit 0
+0.013 0.000 0.012
+$ /usr/bin/gnudd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob iflag=nocache count=0 status=none   # exit 0
+$ /bin/dd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob of=/dev/null bs=1M   # exit 0
+0.014 0.002 0.011
+$ /usr/bin/gnudd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob iflag=nocache count=0 status=none   # exit 0
+$ /bin/dd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob of=/dev/null bs=1M   # exit 0
+0.020 0.001 0.015
+$ /usr/bin/gnudd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob iflag=nocache count=0 status=none   # exit 0
+$ /bin/dd if=/var/tmp/sandbox-trace-validate.6z5Gd2/blob of=/dev/null bs=1M   # exit 0
+0.015 0.001 0.010
+median of 5: elapsed 0.015 user 0.001 sys 0.012
+expected traced cpu: syscall: read share of the wall: 65.0-95.0% (untraced sys share +-15 points)

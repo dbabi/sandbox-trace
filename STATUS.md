@@ -40,6 +40,7 @@ change).
   for ui.perfetto.dev ([results/perfetto/](results/perfetto/)).
 - Ground-truth validation of each category
   ([results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)).
+  The buffered-read case fails its pass rule.
 - Overhead measured with a no-probe baseline (runc x1.09, worst case
   x3.8 at 400k syscalls), plus a per-hook ablation
   ([results/overhead/](results/overhead/)).

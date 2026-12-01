@@ -1,0 +1,6399 @@
+{
+ "command": [
+  "taskset",
+  "-c",
+  "0",
+  "/bin/sh",
+  "-c",
+  "while :; do :; done \u0026 /bin/sleep 0.2; kill $!"
+ ],
+ "kernel": "7.0.0-38-generic",
+ "arch": "arm64",
+ "exit_code": 0,
+ "lost_events": 0,
+ "skipped_records": 0,
+ "tracked_full": 0,
+ "bio_inflight_full": 0,
+ "cgroups_seen_full": 0,
+ "events": 1264,
+ "attached_hooks": [
+  "sched",
+  "syscalls",
+  "faults",
+  "block",
+  "dns"
+ ],
+ "build": "v0.0.0-20261201000010-7da595c89089",
+ "bpf_sha256": "abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754",
+ "wall_ns": 211487392,
+ "explained_ns": 211487392,
+ "explained_pct": 100,
+ "specific_ns": 11341546,
+ "specific_pct": 5.362752782917669,
+ "ready_ns": 0,
+ "by_kind": [
+  {
+   "name": "blocked",
+   "ns": 200145846,
+   "pct": 94.63724721708233
+  },
+  {
+   "name": "run-queue wait",
+   "ns": 6918535,
+   "pct": 3.2713699547630717
+  },
+  {
+   "name": "cpu: syscall",
+   "ns": 2354981,
+   "pct": 1.1135325740836597
+  },
+  {
+   "name": "cpu: user",
+   "ns": 993670,
+   "pct": 0.469848339706227
+  },
+  {
+   "name": "sandbox-trace",
+   "ns": 741541,
+   "pct": 0.35063130382732227
+  },
+  {
+   "name": "page fault",
+   "ns": 332819,
+   "pct": 0.15737061053738843
+  }
+ ],
+ "by_detail": [
+  {
+   "name": "blocked: clock_nanosleep (woken by irq)",
+   "ns": 200061118,
+   "pct": 94.59718430874594
+  },
+  {
+   "name": "run-queue wait",
+   "ns": 6918535,
+   "pct": 3.2713699547630717
+  },
+  {
+   "name": "cpu: syscall: execve",
+   "ns": 1326660,
+   "pct": 0.62729980612745
+  },
+  {
+   "name": "cpu: user",
+   "ns": 993670,
+   "pct": 0.469848339706227
+  },
+  {
+   "name": "cpu: syscall: exit_group",
+   "ns": 462247,
+   "pct": 0.21856953061296439
+  },
+  {
+   "name": "sandbox-trace: reap",
+   "ns": 379440,
+   "pct": 0.1794149506557819
+  },
+  {
+   "name": "sandbox-trace: shim",
+   "ns": 350695,
+   "pct": 0.16582312386735565
+  },
+  {
+   "name": "page fault: on-cpu",
+   "ns": 332819,
+   "pct": 0.15737061053738843
+  },
+  {
+   "name": "cpu: syscall: mmap",
+   "ns": 139462,
+   "pct": 0.06594341094338144
+  },
+  {
+   "name": "cpu: syscall: clone",
+   "ns": 131898,
+   "pct": 0.062366838397628924
+  },
+  {
+   "name": "blocked (woken by kworker/0:3)",
+   "ns": 84728,
+   "pct": 0.040062908336398605
+  },
+  {
+   "name": "cpu: syscall: openat",
+   "ns": 59161,
+   "pct": 0.027973771599585473
+  },
+  {
+   "name": "cpu: syscall: mprotect",
+   "ns": 51389,
+   "pct": 0.024298848037239022
+  },
+  {
+   "name": "cpu: syscall: munmap",
+   "ns": 49675,
+   "pct": 0.023488397833190927
+  },
+  {
+   "name": "cpu: syscall: wait4",
+   "ns": 33214,
+   "pct": 0.015704955120918036
+  },
+  {
+   "name": "cpu: syscall: sched_setaffinity",
+   "ns": 18593,
+   "pct": 0.008791540632360723
+  },
+  {
+   "name": "cpu: syscall: clock_nanosleep",
+   "ns": 13077,
+   "pct": 0.00618334732691772
+  },
+  {
+   "name": "cpu: syscall: fstat",
+   "ns": 12787,
+   "pct": 0.00604622331339733
+  },
+  {
+   "name": "sandbox-trace: release",
+   "ns": 11406,
+   "pct": 0.005393229304184715
+  },
+  {
+   "name": "cpu: syscall: read",
+   "ns": 7186,
+   "pct": 0.0033978384867500754
+  },
+  {
+   "name": "cpu: syscall: faccessat",
+   "ns": 6726,
+   "pct": 0.003180331430821181
+  },
+  {
+   "name": "cpu: syscall: newfstatat",
+   "ns": 6684,
+   "pct": 0.003160472090932021
+  },
+  {
+   "name": "cpu: syscall: close",
+   "ns": 6142,
+   "pct": 0.002904192038076672
+  },
+  {
+   "name": "cpu: syscall: brk",
+   "ns": 5014,
+   "pct": 0.002370826909624948
+  },
+  {
+   "name": "cpu: syscall: kill",
+   "ns": 3969,
+   "pct": 0.0018767076195256123
+  },
+  {
+   "name": "cpu: syscall: rt_sigprocmask",
+   "ns": 2548,
+   "pct": 0.0012047999532757018
+  },
+  {
+   "name": "cpu: syscall: sched_getaffinity",
+   "ns": 2465,
+   "pct": 0.0011655541149233142
+  },
+  {
+   "name": "cpu: syscall: getrandom",
+   "ns": 2172,
+   "pct": 0.0010270115771251272
+  },
+  {
+   "name": "cpu: syscall: prlimit64",
+   "ns": 2131,
+   "pct": 0.0010076250786618995
+  },
+  {
+   "name": "cpu: syscall: rt_sigaction",
+   "ns": 1879,
+   "pct": 0.0008884690393269402
+  },
+  {
+   "name": "cpu: syscall: futex",
+   "ns": 1713,
+   "pct": 0.0008099773626221652
+  },
+  {
+   "name": "cpu: syscall: rt_sigreturn",
+   "ns": 1630,
+   "pct": 0.0007707315242697777
+  },
+  {
+   "name": "cpu: syscall: rseq",
+   "ns": 1462,
+   "pct": 0.000691294164713138
+  },
+  {
+   "name": "cpu: syscall: set_tid_address",
+   "ns": 1087,
+   "pct": 0.0005139786299884959
+  },
+  {
+   "name": "cpu: syscall: sigaltstack",
+   "ns": 1086,
+   "pct": 0.0005135057885625636
+  },
+  {
+   "name": "cpu: syscall: getppid",
+   "ns": 752,
+   "pct": 0.000355576752301149
+  },
+  {
+   "name": "cpu: syscall: geteuid",
+   "ns": 543,
+   "pct": 0.0002567528942812818
+  },
+  {
+   "name": "cpu: syscall: getuid",
+   "ns": 502,
+   "pct": 0.00023736639581805425
+  },
+  {
+   "name": "cpu: syscall: set_robust_list",
+   "ns": 417,
+   "pct": 0.00019717487461380203
+  },
+  {
+   "name": "cpu: syscall: getpid",
+   "ns": 334,
+   "pct": 0.0001579290362614146
+  },
+  {
+   "name": "cpu: syscall: getgid",
+   "ns": 209,
+   "pct": 0.0000988238580198672
+  },
+  {
+   "name": "cpu: syscall: getegid",
+   "ns": 167,
+   "pct": 0.0000789645181307073
+  }
+ ],
+ "by_process": [
+  {
+   "tgid": 46381,
+   "name": "sleep",
+   "exec": "/bin/sleep",
+   "ns": 205613842,
+   "pct": 97.22274224271487
+  },
+  {
+   "tgid": 46374,
+   "name": "sh",
+   "exec": "/bin/sh",
+   "ns": 5132009,
+   "pct": 2.426626453457802
+  }
+ ],
+ "bucket_ns": 5287185,
+ "sandboxes": [
+  {
+   "cgroup_id": 79170,
+   "path": "/sandbox-trace-46365",
+   "launch": true,
+   "pidns": [
+    4026531836
+   ],
+   "threads": 3,
+   "procs": 3,
+   "critical_ns": 211107952,
+   "oncpu_ns": 210643574,
+   "runq_ns": 9718754,
+   "runq_max_ns": 2989270,
+   "runq_waits": 15,
+   "faults": 582,
+   "major_faults": 0,
+   "fault_ns": 1208546,
+   "syscalls": 323,
+   "syscall_ns": 410786416,
+   "syscall_oncpu_ns": 2899907,
+   "bios": 0,
+   "bio_bytes": 0,
+   "bio_ns": 0,
+   "dns_queries": 0,
+   "dns_ns": 0,
+   "dns_max_ns": 0,
+   "mem_first_bytes": 3543040,
+   "mem_peak_bytes": 5337088,
+   "mem_last_bytes": 5066752,
+   "mem_samples": 42,
+   "first_ns": 34928,
+   "last_ns": 211166484,
+   "top_syscalls": [
+    {
+     "name": "wait4",
+     "count": 2,
+     "ns": 203610231,
+     "oncpu_ns": 33214
+    },
+    {
+     "name": "clock_nanosleep",
+     "count": 1,
+     "ns": 200086437,
+     "oncpu_ns": 13077
+    },
+    {
+     "name": "clone",
+     "count": 2,
+     "ns": 4019716,
+     "oncpu_ns": 131898
+    },
+    {
+     "name": "execve",
+     "count": 3,
+     "ns": 1700629,
+     "oncpu_ns": 1441179
+    },
+    {
+     "name": "exit_group",
+     "count": 2,
+     "ns": 467136,
+     "oncpu_ns": 467136
+    },
+    {
+     "name": "mmap",
+     "count": 62,
+     "ns": 249299,
+     "oncpu_ns": 249299
+    },
+    {
+     "name": "openat",
+     "count": 44,
+     "ns": 124669,
+     "oncpu_ns": 124669
+    },
+    {
+     "name": "mprotect",
+     "count": 25,
+     "ns": 111636,
+     "oncpu_ns": 111636
+    },
+    {
+     "name": "sched_setaffinity",
+     "count": 1,
+     "ns": 107457,
+     "oncpu_ns": 18593
+    },
+    {
+     "name": "munmap",
+     "count": 20,
+     "ns": 63292,
+     "oncpu_ns": 63292
+    }
+   ],
+   "buckets": [
+    {
+     "oncpu_ns": 4780360,
+     "runq_ns": 2076569,
+     "fault_ns": 370545,
+     "io_ns": 0,
+     "mem_peak_bytes": 3543040
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 6976179,
+     "fault_ns": 804578,
+     "io_ns": 0,
+     "mem_peak_bytes": 5337088
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5332992
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5271100,
+     "runq_ns": 16085,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 5287185,
+     "runq_ns": 0,
+     "fault_ns": 0,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    },
+    {
+     "oncpu_ns": 4966269,
+     "runq_ns": 649921,
+     "fault_ns": 33423,
+     "io_ns": 0,
+     "mem_peak_bytes": 5066752
+    }
+   ]
+  }
+ ],
+ "pid_namespaces": [
+  {
+   "pidns": 4026531836,
+   "threads": 3,
+   "procs": 3,
+   "critical_ns": 211107952,
+   "oncpu_ns": 210643574,
+   "runq_ns": 9718754,
+   "runq_max_ns": 2989270,
+   "runq_waits": 15,
+   "faults": 582,
+   "major_faults": 0,
+   "fault_ns": 1208546,
+   "syscalls": 323,
+   "syscall_ns": 410786416,
+   "syscall_oncpu_ns": 2899907,
+   "bios": 0,
+   "bio_bytes": 0,
+   "bio_ns": 0,
+   "dns_queries": 0,
+   "dns_ns": 0,
+   "dns_max_ns": 0
+  }
+ ],
+ "timeline": [
+  {
+   "ns": 1216072,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "pidns": 4026531836,
+   "what": "exec",
+   "detail": "/usr/bin/taskset"
+  },
+  {
+   "ns": 3013293,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "pidns": 4026531836,
+   "what": "exec",
+   "detail": "/bin/sh"
+  },
+  {
+   "ns": 5583433,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "pidns": 4026531836,
+   "what": "exec",
+   "detail": "/bin/sleep"
+  },
+  {
+   "ns": 210974467,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "pidns": 4026531836,
+   "what": "exit"
+  },
+  {
+   "ns": 211107952,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "pidns": 4026531836,
+   "what": "exit"
+  },
+  {
+   "ns": 211166484,
+   "tid": 46380,
+   "comm": "sh",
+   "cgroup": 79170,
+   "pidns": 4026531836,
+   "what": "exit"
+  }
+ ],
+ "critical_path": [
+  {
+   "start": 74113349640154,
+   "end": 74113349651560,
+   "tid": 46374,
+   "comm": "exe",
+   "cgroup": 79170,
+   "kind": "sandbox-trace",
+   "detail": "release"
+  },
+  {
+   "start": 74113349651560,
+   "end": 74113349811491,
+   "tid": 46374,
+   "comm": "exe",
+   "cgroup": 79170,
+   "kind": "sandbox-trace",
+   "detail": "shim"
+  },
+  {
+   "start": 74113349811491,
+   "end": 74113350067640,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113350067640,
+   "end": 74113350080634,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113350080634,
+   "end": 74113350094797,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113350094797,
+   "end": 74113350122079,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113350122079,
+   "end": 74113350321116,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113350321116,
+   "end": 74113350511880,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "sandbox-trace",
+   "detail": "shim"
+  },
+  {
+   "start": 74113350511880,
+   "end": 74113350553284,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113350553284,
+   "end": 74113350821047,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113350821047,
+   "end": 74113350835085,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113350835085,
+   "end": 74113350844736,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113350844736,
+   "end": 74113350848371,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113350848371,
+   "end": 74113350858649,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113350858649,
+   "end": 74113350881920,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113350881920,
+   "end": 74113350966648,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "blocked",
+   "waker": "kworker/0:3"
+  },
+  {
+   "start": 74113350966648,
+   "end": 74113351005503,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113351005503,
+   "end": 74113351024722,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351024722,
+   "end": 74113351028858,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351028858,
+   "end": 74113351030320,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351030320,
+   "end": 74113351030738,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351030738,
+   "end": 74113351031156,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351031156,
+   "end": 74113351034289,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351034289,
+   "end": 74113351034874,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351034874,
+   "end": 74113351035668,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351035668,
+   "end": 74113351036670,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351036670,
+   "end": 74113351039261,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351039261,
+   "end": 74113351039929,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351039929,
+   "end": 74113351041141,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351041141,
+   "end": 74113351042102,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351042102,
+   "end": 74113351044483,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351044483,
+   "end": 74113351045152,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351045152,
+   "end": 74113351045737,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351045737,
+   "end": 74113351051335,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351051335,
+   "end": 74113351052672,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351052672,
+   "end": 74113351054594,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351054594,
+   "end": 74113351055513,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "brk"
+  },
+  {
+   "start": 74113351055513,
+   "end": 74113351059566,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351059566,
+   "end": 74113351078283,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351078283,
+   "end": 74113351079745,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351079745,
+   "end": 74113351084550,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113351084550,
+   "end": 74113351085260,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351085260,
+   "end": 74113351085970,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351085970,
+   "end": 74113351515336,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351515336,
+   "end": 74113351528413,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351528413,
+   "end": 74113351529917,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351529917,
+   "end": 74113351530293,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351530293,
+   "end": 74113351530753,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351530753,
+   "end": 74113351531881,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351531881,
+   "end": 74113351532967,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351532967,
+   "end": 74113351533176,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351533176,
+   "end": 74113351533343,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351533343,
+   "end": 74113351533678,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351533678,
+   "end": 74113351535766,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351535766,
+   "end": 74113351542493,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351542493,
+   "end": 74113351543120,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351543120,
+   "end": 74113351544958,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351544958,
+   "end": 74113351546170,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351546170,
+   "end": 74113351550180,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "faccessat"
+  },
+  {
+   "start": 74113351550180,
+   "end": 74113351552478,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351552478,
+   "end": 74113351556280,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351556280,
+   "end": 74113351556573,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351556573,
+   "end": 74113351558662,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351558662,
+   "end": 74113351558912,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351558912,
+   "end": 74113351562422,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351562422,
+   "end": 74113351562672,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351562672,
+   "end": 74113351563299,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351563299,
+   "end": 74113351563968,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351563968,
+   "end": 74113351565973,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351565973,
+   "end": 74113351568313,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351568313,
+   "end": 74113351570861,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351570861,
+   "end": 74113351571112,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351571112,
+   "end": 74113351575415,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "read"
+  },
+  {
+   "start": 74113351575415,
+   "end": 74113351575958,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351575958,
+   "end": 74113351576585,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351576585,
+   "end": 74113351577253,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351577253,
+   "end": 74113351577922,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351577922,
+   "end": 74113351578716,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351578716,
+   "end": 74113351583604,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351583604,
+   "end": 74113351583896,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351583896,
+   "end": 74113351625968,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351625968,
+   "end": 74113351630062,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351630062,
+   "end": 74113351640006,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "munmap"
+  },
+  {
+   "start": 74113351640006,
+   "end": 74113351640424,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351640424,
+   "end": 74113351643515,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "munmap"
+  },
+  {
+   "start": 74113351643515,
+   "end": 74113351644059,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351644059,
+   "end": 74113351655924,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113351655924,
+   "end": 74113351656425,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351656425,
+   "end": 74113351665826,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351665826,
+   "end": 74113351667664,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351667664,
+   "end": 74113351678276,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351678276,
+   "end": 74113351678902,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351678902,
+   "end": 74113351681284,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351681284,
+   "end": 74113351681952,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351681952,
+   "end": 74113351684835,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351684835,
+   "end": 74113351685713,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351685713,
+   "end": 74113351690016,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351690016,
+   "end": 74113351690559,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351690559,
+   "end": 74113351692523,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351692523,
+   "end": 74113351693107,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351693107,
+   "end": 74113351693818,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351693818,
+   "end": 74113351694570,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351694570,
+   "end": 74113351703385,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351703385,
+   "end": 74113351703761,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351703761,
+   "end": 74113351704722,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351704722,
+   "end": 74113351705098,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351705098,
+   "end": 74113351706143,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351706143,
+   "end": 74113351706728,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351706728,
+   "end": 74113351707563,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351707563,
+   "end": 74113351712242,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351712242,
+   "end": 74113351713287,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351713287,
+   "end": 74113351715877,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351715877,
+   "end": 74113351717256,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351717256,
+   "end": 74113351717799,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351717799,
+   "end": 74113351718593,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "set_tid_address"
+  },
+  {
+   "start": 74113351718593,
+   "end": 74113351718844,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351718844,
+   "end": 74113351719094,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "set_robust_list"
+  },
+  {
+   "start": 74113351719094,
+   "end": 74113351719303,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351719303,
+   "end": 74113351719972,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rseq"
+  },
+  {
+   "start": 74113351719972,
+   "end": 74113351721559,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351721559,
+   "end": 74113351726489,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351726489,
+   "end": 74113351727701,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351727701,
+   "end": 74113351730918,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351730918,
+   "end": 74113351732631,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351732631,
+   "end": 74113351735890,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351735890,
+   "end": 74113351754565,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351754565,
+   "end": 74113351755944,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351755944,
+   "end": 74113351756779,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351756779,
+   "end": 74113351762754,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113351762754,
+   "end": 74113351771444,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351771444,
+   "end": 74113351776624,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113351776624,
+   "end": 74113351778003,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351778003,
+   "end": 74113351780802,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351780802,
+   "end": 74113351781304,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351781304,
+   "end": 74113351783643,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351783643,
+   "end": 74113351786150,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351786150,
+   "end": 74113351794088,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113351794088,
+   "end": 74113351794548,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351794548,
+   "end": 74113351795634,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351795634,
+   "end": 74113351796177,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351796177,
+   "end": 74113351796887,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351796887,
+   "end": 74113351797472,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351797472,
+   "end": 74113351798726,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351798726,
+   "end": 74113351799060,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351799060,
+   "end": 74113351799770,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351799770,
+   "end": 74113351800104,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351800104,
+   "end": 74113351801191,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351801191,
+   "end": 74113351812304,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351812304,
+   "end": 74113351813641,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "prlimit64"
+  },
+  {
+   "start": 74113351813641,
+   "end": 74113351814351,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351814351,
+   "end": 74113351815813,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351815813,
+   "end": 74113351816189,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351816189,
+   "end": 74113351817359,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351817359,
+   "end": 74113351818445,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351818445,
+   "end": 74113351819114,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351819114,
+   "end": 74113351828055,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351828055,
+   "end": 74113351829768,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351829768,
+   "end": 74113351830520,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351830520,
+   "end": 74113351832149,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "getrandom"
+  },
+  {
+   "start": 74113351832149,
+   "end": 74113351833152,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351833152,
+   "end": 74113351850156,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "munmap"
+  },
+  {
+   "start": 74113351850156,
+   "end": 74113351856590,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351856590,
+   "end": 74113351857593,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351857593,
+   "end": 74113351860225,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351860225,
+   "end": 74113351861186,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351861186,
+   "end": 74113351873803,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351873803,
+   "end": 74113351874973,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351874973,
+   "end": 74113351878942,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351878942,
+   "end": 74113351879485,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "brk"
+  },
+  {
+   "start": 74113351879485,
+   "end": 74113351879736,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351879736,
+   "end": 74113351881491,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "brk"
+  },
+  {
+   "start": 74113351881491,
+   "end": 74113351881908,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351881908,
+   "end": 74113351884666,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351884666,
+   "end": 74113351886003,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351886003,
+   "end": 74113351888760,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351888760,
+   "end": 74113351889637,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351889637,
+   "end": 74113351897576,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351897576,
+   "end": 74113351897868,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351897868,
+   "end": 74113351899832,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351899832,
+   "end": 74113351900041,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351900041,
+   "end": 74113351905138,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351905138,
+   "end": 74113351905555,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351905555,
+   "end": 74113351909065,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351909065,
+   "end": 74113351909650,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351909650,
+   "end": 74113351909942,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351909942,
+   "end": 74113351910652,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351910652,
+   "end": 74113351912031,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351912031,
+   "end": 74113351913828,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351913828,
+   "end": 74113351917087,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351917087,
+   "end": 74113351917964,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351917964,
+   "end": 74113351918716,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351918716,
+   "end": 74113351920721,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351920721,
+   "end": 74113351922267,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351922267,
+   "end": 74113351922518,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351922518,
+   "end": 74113351924231,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351924231,
+   "end": 74113351924481,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351924481,
+   "end": 74113351925025,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351925025,
+   "end": 74113351925275,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351925275,
+   "end": 74113351927448,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351927448,
+   "end": 74113351927698,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351927698,
+   "end": 74113351927949,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351927949,
+   "end": 74113351928325,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351928325,
+   "end": 74113351928910,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351928910,
+   "end": 74113351931375,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351931375,
+   "end": 74113351933715,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351933715,
+   "end": 74113351933965,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351933965,
+   "end": 74113351934550,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351934550,
+   "end": 74113351934759,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351934759,
+   "end": 74113351937809,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351937809,
+   "end": 74113351938060,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351938060,
+   "end": 74113351938269,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351938269,
+   "end": 74113351938645,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351938645,
+   "end": 74113351940441,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351940441,
+   "end": 74113351941068,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351941068,
+   "end": 74113351942781,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "futex"
+  },
+  {
+   "start": 74113351942781,
+   "end": 74113351945413,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351945413,
+   "end": 74113351946457,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351946457,
+   "end": 74113351946666,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351946666,
+   "end": 74113351947920,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351947920,
+   "end": 74113351948129,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351948129,
+   "end": 74113351948630,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351948630,
+   "end": 74113351948839,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351948839,
+   "end": 74113351951095,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351951095,
+   "end": 74113351951346,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351951346,
+   "end": 74113351951554,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351951554,
+   "end": 74113351951889,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351951889,
+   "end": 74113351952306,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351952306,
+   "end": 74113351953894,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351953894,
+   "end": 74113351955147,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351955147,
+   "end": 74113351955356,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351955356,
+   "end": 74113351956484,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351956484,
+   "end": 74113351956693,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351956693,
+   "end": 74113351957069,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351957069,
+   "end": 74113351957278,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351957278,
+   "end": 74113351959033,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351959033,
+   "end": 74113351959242,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351959242,
+   "end": 74113351959451,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351959451,
+   "end": 74113351959785,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351959785,
+   "end": 74113351960245,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351960245,
+   "end": 74113351961832,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351961832,
+   "end": 74113351962877,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351962877,
+   "end": 74113351963294,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351963294,
+   "end": 74113351964757,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351964757,
+   "end": 74113351965007,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351965007,
+   "end": 74113351966804,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351966804,
+   "end": 74113351967013,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351967013,
+   "end": 74113351967556,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351967556,
+   "end": 74113351967765,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351967765,
+   "end": 74113351969394,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351969394,
+   "end": 74113351969645,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351969645,
+   "end": 74113351969812,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351969812,
+   "end": 74113351970146,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351970146,
+   "end": 74113351970689,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351970689,
+   "end": 74113351971985,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351971985,
+   "end": 74113351973029,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351973029,
+   "end": 74113351973238,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351973238,
+   "end": 74113351974450,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351974450,
+   "end": 74113351974658,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351974658,
+   "end": 74113351975160,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351975160,
+   "end": 74113351975369,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351975369,
+   "end": 74113351977040,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351977040,
+   "end": 74113351977249,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351977249,
+   "end": 74113351977416,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351977416,
+   "end": 74113351977708,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351977708,
+   "end": 74113351978084,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351978084,
+   "end": 74113351979296,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351979296,
+   "end": 74113351980466,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351980466,
+   "end": 74113351980716,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351980716,
+   "end": 74113351981719,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351981719,
+   "end": 74113351981928,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351981928,
+   "end": 74113351982429,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351982429,
+   "end": 74113351982638,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351982638,
+   "end": 74113351984518,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113351984518,
+   "end": 74113351984727,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351984727,
+   "end": 74113351984936,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351984936,
+   "end": 74113351985229,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351985229,
+   "end": 74113351985730,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113351985730,
+   "end": 74113351989031,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351989031,
+   "end": 74113351990117,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351990117,
+   "end": 74113351990326,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351990326,
+   "end": 74113351993167,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351993167,
+   "end": 74113351993376,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351993376,
+   "end": 74113351994002,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351994002,
+   "end": 74113351994211,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351994211,
+   "end": 74113351995297,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113351995297,
+   "end": 74113351995590,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351995590,
+   "end": 74113351997219,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113351997219,
+   "end": 74113351997428,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351997428,
+   "end": 74113351997888,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113351997888,
+   "end": 74113351998097,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113351998097,
+   "end": 74113352000603,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352000603,
+   "end": 74113352000812,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352000812,
+   "end": 74113352001021,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113352001021,
+   "end": 74113352001314,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352001314,
+   "end": 74113352001731,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352001731,
+   "end": 74113352029222,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352029222,
+   "end": 74113352030810,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352030810,
+   "end": 74113352031061,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352031061,
+   "end": 74113352032230,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352032230,
+   "end": 74113352032481,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352032481,
+   "end": 74113352032899,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113352032899,
+   "end": 74113352033150,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352033150,
+   "end": 74113352036199,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352036199,
+   "end": 74113352036408,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352036408,
+   "end": 74113352036617,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113352036617,
+   "end": 74113352037077,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352037077,
+   "end": 74113352037578,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352037578,
+   "end": 74113352038957,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352038957,
+   "end": 74113352039792,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352039792,
+   "end": 74113352040461,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352040461,
+   "end": 74113352041505,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352041505,
+   "end": 74113352041756,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352041756,
+   "end": 74113352042759,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352042759,
+   "end": 74113352042968,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352042968,
+   "end": 74113352043344,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113352043344,
+   "end": 74113352043594,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352043594,
+   "end": 74113352045683,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352045683,
+   "end": 74113352045934,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352045934,
+   "end": 74113352046101,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113352046101,
+   "end": 74113352046435,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352046435,
+   "end": 74113352046937,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352046937,
+   "end": 74113352048691,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352048691,
+   "end": 74113352049819,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352049819,
+   "end": 74113352050028,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352050028,
+   "end": 74113352051073,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352051073,
+   "end": 74113352051282,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352051282,
+   "end": 74113352051783,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113352051783,
+   "end": 74113352051992,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352051992,
+   "end": 74113352053287,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352053287,
+   "end": 74113352053496,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352053496,
+   "end": 74113352053663,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113352053663,
+   "end": 74113352053956,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352053956,
+   "end": 74113352054373,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352054373,
+   "end": 74113352056212,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352056212,
+   "end": 74113352056880,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352056880,
+   "end": 74113352057089,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352057089,
+   "end": 74113352058342,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352058342,
+   "end": 74113352058593,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352058593,
+   "end": 74113352059053,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113352059053,
+   "end": 74113352059429,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352059429,
+   "end": 74113352062103,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352062103,
+   "end": 74113352062311,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352062311,
+   "end": 74113352062520,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113352062520,
+   "end": 74113352062896,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352062896,
+   "end": 74113352063272,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352063272,
+   "end": 74113352064609,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352064609,
+   "end": 74113352065905,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352065905,
+   "end": 74113352066155,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352066155,
+   "end": 74113352067450,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352067450,
+   "end": 74113352067659,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352067659,
+   "end": 74113352068119,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113352068119,
+   "end": 74113352068369,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352068369,
+   "end": 74113352070417,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352070417,
+   "end": 74113352070626,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352070626,
+   "end": 74113352070793,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113352070793,
+   "end": 74113352071127,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352071127,
+   "end": 74113352075096,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352075096,
+   "end": 74113352075681,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352075681,
+   "end": 74113352076684,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352076684,
+   "end": 74113352077519,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352077519,
+   "end": 74113352078731,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352078731,
+   "end": 74113352081279,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352081279,
+   "end": 74113352082240,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352082240,
+   "end": 74113352083870,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352083870,
+   "end": 74113352086335,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "sched_getaffinity"
+  },
+  {
+   "start": 74113352086335,
+   "end": 74113352087421,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352087421,
+   "end": 74113352088340,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352088340,
+   "end": 74113352089259,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352089259,
+   "end": 74113352103339,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "sched_setaffinity"
+  },
+  {
+   "start": 74113352103339,
+   "end": 74113352192203,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113352192203,
+   "end": 74113352196716,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "sched_setaffinity"
+  },
+  {
+   "start": 74113352196716,
+   "end": 74113352201854,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352201854,
+   "end": 74113352267281,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113352267281,
+   "end": 74113352276890,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352276890,
+   "end": 74113352618227,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113352618227,
+   "end": 74113352632015,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352632015,
+   "end": 74113352640287,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113352640287,
+   "end": 74113352644715,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352644715,
+   "end": 74113352648935,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113352648935,
+   "end": 74113352649938,
+   "tid": 46374,
+   "comm": "taskset",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352649938,
+   "end": 74113352656748,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113352656748,
+   "end": 74113352667026,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352667026,
+   "end": 74113352668739,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352668739,
+   "end": 74113352669282,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352669282,
+   "end": 74113352669574,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352669574,
+   "end": 74113352669908,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352669908,
+   "end": 74113352672541,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352672541,
+   "end": 74113352672875,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352672875,
+   "end": 74113352674003,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352674003,
+   "end": 74113352674755,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352674755,
+   "end": 74113352679267,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352679267,
+   "end": 74113352679643,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352679643,
+   "end": 74113352681774,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352681774,
+   "end": 74113352682317,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352682317,
+   "end": 74113352684155,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352684155,
+   "end": 74113352684949,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352684949,
+   "end": 74113352685868,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352685868,
+   "end": 74113352687414,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352687414,
+   "end": 74113352687915,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "brk"
+  },
+  {
+   "start": 74113352687915,
+   "end": 74113352691091,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352691091,
+   "end": 74113352692720,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352692720,
+   "end": 74113352693388,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352693388,
+   "end": 74113352694642,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352694642,
+   "end": 74113352702204,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352702204,
+   "end": 74113352704920,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113352704920,
+   "end": 74113352705421,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352705421,
+   "end": 74113352706298,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352706298,
+   "end": 74113352707176,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352707176,
+   "end": 74113352709181,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352709181,
+   "end": 74113352709766,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352709766,
+   "end": 74113352710142,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352710142,
+   "end": 74113352710351,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352710351,
+   "end": 74113352711103,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352711103,
+   "end": 74113352711730,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352711730,
+   "end": 74113352711938,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352711938,
+   "end": 74113352712022,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352712022,
+   "end": 74113352712314,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352712314,
+   "end": 74113352713651,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352713651,
+   "end": 74113352715114,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352715114,
+   "end": 74113352715531,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352715531,
+   "end": 74113352717412,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352717412,
+   "end": 74113352718372,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352718372,
+   "end": 74113352721088,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "faccessat"
+  },
+  {
+   "start": 74113352721088,
+   "end": 74113352735502,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352735502,
+   "end": 74113352736588,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352736588,
+   "end": 74113352737382,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352737382,
+   "end": 74113352739596,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352739596,
+   "end": 74113352739847,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352739847,
+   "end": 74113352740641,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113352740641,
+   "end": 74113352740892,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352740892,
+   "end": 74113352748412,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352748412,
+   "end": 74113352748662,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352748662,
+   "end": 74113352748997,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113352748997,
+   "end": 74113352749331,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352749331,
+   "end": 74113352751127,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352751127,
+   "end": 74113352752882,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352752882,
+   "end": 74113352754512,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "openat"
+  },
+  {
+   "start": 74113352754512,
+   "end": 74113352754720,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352754720,
+   "end": 74113352757603,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "read"
+  },
+  {
+   "start": 74113352757603,
+   "end": 74113352758146,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352758146,
+   "end": 74113352758606,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "fstat"
+  },
+  {
+   "start": 74113352758606,
+   "end": 74113352759233,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352759233,
+   "end": 74113352760570,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352760570,
+   "end": 74113352760778,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352760778,
+   "end": 74113352764789,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352764789,
+   "end": 74113352765374,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352765374,
+   "end": 74113352766126,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "munmap"
+  },
+  {
+   "start": 74113352766126,
+   "end": 74113352766377,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352766377,
+   "end": 74113352767004,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "munmap"
+  },
+  {
+   "start": 74113352767004,
+   "end": 74113352767213,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352767213,
+   "end": 74113352770680,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113352770680,
+   "end": 74113352770931,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352770931,
+   "end": 74113352773271,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352773271,
+   "end": 74113352773605,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352773605,
+   "end": 74113352776237,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352776237,
+   "end": 74113352776655,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352776655,
+   "end": 74113352777783,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352777783,
+   "end": 74113352778117,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352778117,
+   "end": 74113352779036,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352779036,
+   "end": 74113352779705,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352779705,
+   "end": 74113352781877,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352781877,
+   "end": 74113352782420,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352782420,
+   "end": 74113352784091,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352784091,
+   "end": 74113352784509,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352784509,
+   "end": 74113352785136,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352785136,
+   "end": 74113352785470,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352785470,
+   "end": 74113352790442,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352790442,
+   "end": 74113352790901,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352790901,
+   "end": 74113352791904,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352791904,
+   "end": 74113352792364,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352792364,
+   "end": 74113352792573,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "close"
+  },
+  {
+   "start": 74113352792573,
+   "end": 74113352792907,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352792907,
+   "end": 74113352794160,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352794160,
+   "end": 74113352796291,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352796291,
+   "end": 74113352797670,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352797670,
+   "end": 74113352800260,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352800260,
+   "end": 74113352807530,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352807530,
+   "end": 74113352807989,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352807989,
+   "end": 74113352808282,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "set_tid_address"
+  },
+  {
+   "start": 74113352808282,
+   "end": 74113352808574,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352808574,
+   "end": 74113352808741,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "set_robust_list"
+  },
+  {
+   "start": 74113352808741,
+   "end": 74113352809034,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352809034,
+   "end": 74113352809827,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rseq"
+  },
+  {
+   "start": 74113352809827,
+   "end": 74113352810955,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352810955,
+   "end": 74113352813212,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352813212,
+   "end": 74113352814381,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352814381,
+   "end": 74113352815677,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352815677,
+   "end": 74113352817097,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352817097,
+   "end": 74113352818768,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352818768,
+   "end": 74113352833642,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352833642,
+   "end": 74113352835313,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352835313,
+   "end": 74113352835856,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352835856,
+   "end": 74113352839031,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113352839031,
+   "end": 74113352839741,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352839741,
+   "end": 74113352841998,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352841998,
+   "end": 74113352868527,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352868527,
+   "end": 74113352871661,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113352871661,
+   "end": 74113352872747,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352872747,
+   "end": 74113352875672,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mmap"
+  },
+  {
+   "start": 74113352875672,
+   "end": 74113352876173,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352876173,
+   "end": 74113352877761,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352877761,
+   "end": 74113352879724,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352879724,
+   "end": 74113352882858,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "mprotect"
+  },
+  {
+   "start": 74113352882858,
+   "end": 74113352883359,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352883359,
+   "end": 74113352884696,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352884696,
+   "end": 74113352885197,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352885197,
+   "end": 74113352886033,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352886033,
+   "end": 74113352886576,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352886576,
+   "end": 74113352888080,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352888080,
+   "end": 74113352888498,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352888498,
+   "end": 74113352889250,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352889250,
+   "end": 74113352889584,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352889584,
+   "end": 74113352890921,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352890921,
+   "end": 74113352891339,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352891339,
+   "end": 74113352892133,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "prlimit64"
+  },
+  {
+   "start": 74113352892133,
+   "end": 74113352892467,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352892467,
+   "end": 74113352893177,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352893177,
+   "end": 74113352893553,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352893553,
+   "end": 74113352894514,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352894514,
+   "end": 74113352895433,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352895433,
+   "end": 74113352896144,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352896144,
+   "end": 74113352896520,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352896520,
+   "end": 74113352897522,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352897522,
+   "end": 74113352897898,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352897898,
+   "end": 74113352898441,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "getrandom"
+  },
+  {
+   "start": 74113352898441,
+   "end": 74113352898943,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352898943,
+   "end": 74113352901032,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "munmap"
+  },
+  {
+   "start": 74113352901032,
+   "end": 74113352902578,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352902578,
+   "end": 74113352903538,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352903538,
+   "end": 74113352913064,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352913064,
+   "end": 74113352914067,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352914067,
+   "end": 74113352914568,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352914568,
+   "end": 74113352915070,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "getuid"
+  },
+  {
+   "start": 74113352915070,
+   "end": 74113352915529,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352915529,
+   "end": 74113352915738,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "getgid"
+  },
+  {
+   "start": 74113352915738,
+   "end": 74113352916114,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352916114,
+   "end": 74113352916448,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "getpid"
+  },
+  {
+   "start": 74113352916448,
+   "end": 74113352916783,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352916783,
+   "end": 74113352917075,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352917075,
+   "end": 74113352917702,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352917702,
+   "end": 74113352918579,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigaction"
+  },
+  {
+   "start": 74113352918579,
+   "end": 74113352930194,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352930194,
+   "end": 74113352930570,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "geteuid"
+  },
+  {
+   "start": 74113352930570,
+   "end": 74113352936837,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352936837,
+   "end": 74113352937923,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352937923,
+   "end": 74113352945360,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352945360,
+   "end": 74113352946028,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352946028,
+   "end": 74113352947323,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352947323,
+   "end": 74113352947574,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "brk"
+  },
+  {
+   "start": 74113352947574,
+   "end": 74113352947866,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352947866,
+   "end": 74113352948911,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "brk"
+  },
+  {
+   "start": 74113352948911,
+   "end": 74113352949538,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352949538,
+   "end": 74113352951627,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352951627,
+   "end": 74113352959941,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352959941,
+   "end": 74113352961152,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352961152,
+   "end": 74113352961862,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352961862,
+   "end": 74113352962614,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "getppid"
+  },
+  {
+   "start": 74113352962614,
+   "end": 74113352963032,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352963032,
+   "end": 74113352964495,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352964495,
+   "end": 74113352964954,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352964954,
+   "end": 74113352966166,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352966166,
+   "end": 74113352966625,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352966625,
+   "end": 74113352967377,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352967377,
+   "end": 74113352969216,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352969216,
+   "end": 74113352969926,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352969926,
+   "end": 74113352970678,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352970678,
+   "end": 74113352976360,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "newfstatat"
+  },
+  {
+   "start": 74113352976360,
+   "end": 74113352976611,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352976611,
+   "end": 74113352977613,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "newfstatat"
+  },
+  {
+   "start": 74113352977613,
+   "end": 74113352979076,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352979076,
+   "end": 74113352979243,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "geteuid"
+  },
+  {
+   "start": 74113352979243,
+   "end": 74113352979493,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352979493,
+   "end": 74113352979660,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "getegid"
+  },
+  {
+   "start": 74113352979660,
+   "end": 74113352979995,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352979995,
+   "end": 74113352980245,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigaction"
+  },
+  {
+   "start": 74113352980245,
+   "end": 74113352980496,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352980496,
+   "end": 74113352980663,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigaction"
+  },
+  {
+   "start": 74113352980663,
+   "end": 74113352980914,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352980914,
+   "end": 74113352981039,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigaction"
+  },
+  {
+   "start": 74113352981039,
+   "end": 74113352981332,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352981332,
+   "end": 74113352981499,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigaction"
+  },
+  {
+   "start": 74113352981499,
+   "end": 74113352981708,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352981708,
+   "end": 74113352981875,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigaction"
+  },
+  {
+   "start": 74113352981875,
+   "end": 74113352982167,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352982167,
+   "end": 74113352982293,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigaction"
+  },
+  {
+   "start": 74113352982293,
+   "end": 74113352986512,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352986512,
+   "end": 74113352987766,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113352987766,
+   "end": 74113352988434,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352988434,
+   "end": 74113352989061,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigprocmask"
+  },
+  {
+   "start": 74113352989061,
+   "end": 74113352989437,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113352989437,
+   "end": 74113353075377,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "clone"
+  },
+  {
+   "start": 74113353075377,
+   "end": 74113353076421,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113353076421,
+   "end": 74113353078427,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113353078427,
+   "end": 74113353078845,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113353078845,
+   "end": 74113353080349,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113353080349,
+   "end": 74113353080766,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113353080766,
+   "end": 74113353081059,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigprocmask"
+  },
+  {
+   "start": 74113353081059,
+   "end": 74113353082020,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113353082020,
+   "end": 74113353084025,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113353084025,
+   "end": 74113353084401,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113353084401,
+   "end": 74113353087827,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113353087827,
+   "end": 74113353089791,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113353089791,
+   "end": 74113353091587,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113353091587,
+   "end": 74113353092381,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113353092381,
+   "end": 74113353092548,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigprocmask"
+  },
+  {
+   "start": 74113353092548,
+   "end": 74113353092924,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113353092924,
+   "end": 74113353134328,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "clone"
+  },
+  {
+   "start": 74113353134328,
+   "end": 74113355019411,
+   "tid": 46381,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113355019411,
+   "end": 74113355024300,
+   "tid": 46381,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113355024300,
+   "end": 74113355024926,
+   "tid": 46381,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigprocmask"
+  },
+  {
+   "start": 74113355024926,
+   "end": 74113355026514,
+   "tid": 46381,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113355026514,
+   "end": 74113355053712,
+   "tid": 46381,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113355053712,
+   "end": 74113355059687,
+   "tid": 46381,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113355059687,
+   "end": 74113355176042,
+   "tid": 46381,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "execve"
+  },
+  {
+   "start": 74113355176042,
+   "end": 74113357022146,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113357022146,
+   "end": 74113357026700,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "clone"
+  },
+  {
+   "start": 74113357026700,
+   "end": 74113357030335,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113357030335,
+   "end": 74113357031170,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigprocmask"
+  },
+  {
+   "start": 74113357031170,
+   "end": 74113357033343,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113357033343,
+   "end": 74113357037604,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "wait4"
+  },
+  {
+   "start": 74113357037604,
+   "end": 74113360011416,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113360011416,
+   "end": 74113360023615,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113360023615,
+   "end": 74113360033392,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113360033392,
+   "end": 74113360035522,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113360035522,
+   "end": 74113360041956,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "clock_nanosleep"
+  },
+  {
+   "start": 74113360041956,
+   "end": 74113560103074,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "blocked",
+   "detail": "clock_nanosleep",
+   "waker": "irq"
+  },
+  {
+   "start": 74113560103074,
+   "end": 74113560115316,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113560115316,
+   "end": 74113560121959,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "clock_nanosleep"
+  },
+  {
+   "start": 74113560121959,
+   "end": 74113560141094,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560141094,
+   "end": 74113560142180,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "sigaltstack"
+  },
+  {
+   "start": 74113560142180,
+   "end": 74113560142556,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560142556,
+   "end": 74113560158724,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "munmap"
+  },
+  {
+   "start": 74113560158724,
+   "end": 74113560176564,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560176564,
+   "end": 74113560184126,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560184126,
+   "end": 74113560186717,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560186717,
+   "end": 74113560187260,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560187260,
+   "end": 74113560187678,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560187678,
+   "end": 74113560197663,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560197663,
+   "end": 74113560198081,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560198081,
+   "end": 74113560198289,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560198289,
+   "end": 74113560200044,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560200044,
+   "end": 74113560203888,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560203888,
+   "end": 74113560207815,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560207815,
+   "end": 74113560210322,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560210322,
+   "end": 74113560212369,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560212369,
+   "end": 74113560214542,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560214542,
+   "end": 74113560215795,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560215795,
+   "end": 74113560609732,
+   "tid": 46381,
+   "comm": "sleep",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "exit_group"
+  },
+  {
+   "start": 74113560609732,
+   "end": 74113560614621,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "run-queue wait"
+  },
+  {
+   "start": 74113560614621,
+   "end": 74113560642947,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "wait4"
+  },
+  {
+   "start": 74113560642947,
+   "end": 74113560648754,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560648754,
+   "end": 74113560653559,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560653559,
+   "end": 74113560658405,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560658405,
+   "end": 74113560660035,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "rt_sigreturn"
+  },
+  {
+   "start": 74113560660035,
+   "end": 74113560662165,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560662165,
+   "end": 74113560662792,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "wait4"
+  },
+  {
+   "start": 74113560662792,
+   "end": 74113560665299,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560665299,
+   "end": 74113560667095,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "page fault",
+   "detail": "on-cpu"
+  },
+  {
+   "start": 74113560667095,
+   "end": 74113560674031,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560674031,
+   "end": 74113560678000,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "kill"
+  },
+  {
+   "start": 74113560678000,
+   "end": 74113560679796,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: user"
+  },
+  {
+   "start": 74113560679796,
+   "end": 74113560748106,
+   "tid": 46374,
+   "comm": "sh",
+   "cgroup": 79170,
+   "kind": "cpu: syscall",
+   "detail": "exit_group"
+  },
+  {
+   "start": 74113560748106,
+   "end": 74113561127546,
+   "tid": 0,
+   "comm": "",
+   "cgroup": 0,
+   "kind": "sandbox-trace",
+   "detail": "reap"
+  }
+ ]
+}

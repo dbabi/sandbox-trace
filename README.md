@@ -185,28 +185,35 @@ that were not sampled.
 (an irq, or a task outside the traced tree), and it matched no other
 label. The report names only the syscall it slept in and the waker, not
 what the waker was doing. A low `specific` share is not always wrong.
-A timer irq ends `sleep 0.2`, so 98.5% of its wall time is `blocked`,
+A timer irq ends `sleep 0.2`, so 98.4% of its wall time is `blocked`,
 almost all of it `blocked: clock_nanosleep (woken by irq)`
 ([results/validation/sleep.txt](results/validation/sleep.txt)). That
 is the right answer, but its `specific` share is low.
 
 Whether the causes are *right* is what the ground-truth workloads check
 ([scripts/validate.sh](scripts/validate.sh),
-[results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)):
+[results/validation/SUMMARY.txt](results/validation/SUMMARY.txt)).
+SUMMARY.txt gives each case's pass rule. Seven of the eight cases pass:
 
 | workload | expected | sandbox-trace's top item |
 |---|---|---|
-| `sleep 0.2` | 200 ms sleeping | `blocked: clock_nanosleep (woken by irq)` 200.4 ms |
-| shell busy loop | all user CPU | `cpu: user` 211 of 212.6 ms |
-| 4 busy loops on 1 CPU | ~75% waiting for the CPU | `run-queue wait` 199.3 of 267.5 ms (75%) |
-| `O_DIRECT` 4 KiB reads | waiting on the disk | `block I/O wait: read (woken by irq)` 105 ms |
-| buffered cold 64 MiB read | mostly CPU: readahead overlaps the I/O, and the host serves the disk image from its cache (untraced `time`: sys ≈ elapsed, [buffered-read-time.txt](results/validation/buffered-read-time.txt)) | `cpu: syscall: read` 19.7 ms, I/O-blocked faults 3.6 ms |
-| cold exec of a large binary | faults reading from disk | `page fault: on-cpu` 78 ms, `page fault: blocked on I/O` 54 ms |
-| DNS query to a loopback stub that answers after 50 ms | 50 ms DNS wait | `DNS wait: epoll_pwait (woken by irq)` 50.7 ms |
+| `sleep 0.2` | 200 ms sleeping | `blocked: clock_nanosleep (woken by irq)` 200.2 ms |
+| `sleep 0.2` next to a busy loop on the same CPU | 200 ms sleeping, woken by the timer irq, not by the loop | `blocked: clock_nanosleep (woken by irq)` 200.1 ms |
+| shell busy loop | all user CPU | `cpu: user` 256.3 of 257.6 ms |
+| 4 busy loops on 1 CPU | ~75% waiting for the CPU | `run-queue wait` 262.4 of 350.7 ms (75%) |
+| `O_DIRECT` 4 KiB reads | waiting on the disk | `block I/O wait: read (woken by irq)` 145.7 of 271.3 ms (54%) |
+| buffered cold 64 MiB read | mostly CPU: readahead overlaps the I/O. Rule: `cpu: syscall: read` within 15 points of the untraced sys share, here 65 to 95% ([buffered-read-time.txt](results/validation/buffered-read-time.txt)) | `cpu: syscall: read` 8.8 of 19.8 ms (44.6%), `block I/O wait: read (woken by irq)` 4.1 ms. **Fails its rule.** |
+| cold exec of a large binary | faults reading from disk | `page fault: on-cpu` 33.5 ms, `page fault: blocked on I/O` 18.9 ms |
+| DNS query to a loopback stub that answers after 50 ms | 50 ms DNS wait | `DNS wait: epoll_pwait (woken by irq)` 50.5 ms |
 
 The DNS case is a Go client: it sends the query on one thread and waits in
 `epoll_pwait` on another, so "DNS outstanding" is tracked per process, not
 per thread.
+
+The buffered read's rule cannot pass on this VM. The untraced sys time
+includes dd's start-up (exec and page faults), but `cpu: syscall: read`
+does not, and tracing makes the wall longer. Without its 4.1 ms of block
+I/O wait, the read would still be only 56% of the wall.
 
 ## Overhead
 

@@ -1,46 +1,52 @@
 $ sandbox-trace run -- taskset -c 0 /bin/sh -c for n in 1 2 3 4; do (i=0; while [ $i -lt 100000 ]; do i=$((i+1)); done) & done; wait
 sandbox-trace: taskset -c 0 /bin/sh -c for n in 1 2 3 4; do (i=0; while [ $i -lt 100000 ]; do i=$((i+1)); done) & done; wait  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 267.57 ms   explained 100.0%   events 943   lost 0
+recorded by sandbox-trace v0.0.0-20261201000010-7da595c89089   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 350.69 ms   explained 100.0%   specific 100.0%   events 926   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  run-queue wait                                    199.31 ms   74.5%  ###############
-  cpu: user                                          64.90 ms   24.3%  #####
-  cpu: syscall                                        1.74 ms    0.6%  
-  page fault                                          0.71 ms    0.3%  
-  block I/O wait                                      0.46 ms    0.2%  
-  blocked                                             0.39 ms    0.1%  
-  sandbox-trace                                       0.06 ms    0.0%  
+  run-queue wait                                    262.44 ms   74.8%  ###############
+  cpu: user                                          86.09 ms   24.5%  #####
+  cpu: syscall                                        1.44 ms    0.4%  
+  page fault                                          0.35 ms    0.1%  
+  sandbox-trace                                       0.28 ms    0.1%  
+  blocked                                             0.09 ms    0.0%  
 
 top items on the critical path
-  run-queue wait                                    199.31 ms   74.5%  ###############
-  cpu: user                                          64.90 ms   24.3%  #####
-  cpu: syscall: execve                                0.85 ms    0.3%  
-  block I/O wait: execve (woken by irq)               0.46 ms    0.2%  
-  page fault: on-cpu                                  0.37 ms    0.1%  
-  page fault: blocked on I/O (woken by irq)           0.34 ms    0.1%  
+  run-queue wait                                    262.44 ms   74.8%  ###############
+  cpu: user                                          86.09 ms   24.5%  #####
+  cpu: syscall: execve                                0.68 ms    0.2%  
+  page fault: on-cpu                                  0.35 ms    0.1%  
   cpu: syscall: clone                                 0.22 ms    0.1%  
-  cpu: syscall: exit_group                            0.22 ms    0.1%  
-  ...                                                 0.90 ms    0.3%  (34 more)
+  cpu: syscall: exit_group                            0.20 ms    0.1%  
+  sandbox-trace: shim                                 0.15 ms    0.0%  
+  sandbox-trace: reap                                 0.12 ms    0.0%  
+  ...                                                 0.44 ms    0.1%  (32 more)
 
-critical path by process
-  sh                                                264.33 ms   98.8%  ####################
-  taskset                                             1.79 ms    0.7%  
-  exe                                                 1.40 ms    0.5%  
+critical path by process (tgid, last name, last exec)
+  46435 sh                                          347.22 ms   99.0%  ####################
+  46425 sh (/bin/sh)                                  3.18 ms    0.9%  
+  46432 sh                                            0.00 ms    0.0%  
+  46434 sh                                            0.00 ms    0.0%  
 
-per cgroup (all threads, not only the critical path; bucket 6.69 ms)
-  [launch] /sandbox-trace-7230  pidns [4026531836]  procs 5 threads 5  active +0.11 ms..+267.52 ms
-    critical 267.52 ms  on-cpu 265.88 ms  run-queue 788.54 ms (115 waits, max 12.00 ms)
-    page faults 324 (major 1) 0.91 ms  syscalls 228 277.07 ms  block I/O 2 req 68.0 KiB 0.88 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
-    memory.current 3.8 MiB -> peak 3.8 MiB -> 3.6 MiB (53 samples)
-    top syscalls: rt_sigsuspend 263.51 ms x4, exit_group 10.75 ms x5, execve 2.01 ms x2, clone 0.22 ms x4, mmap 0.16 ms x30
-    cpu |#%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%%|  (@ = 1 CPU busy)
-    mem |@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%|  (@ = 3.8 MiB)
+per cgroup (all threads, not only the critical path; bucket 8.77 ms)
+  [launch] /sandbox-trace-46416  pidns [4026531836]  procs 5 threads 5  active +0.03 ms..+350.56 ms
+    critical 350.56 ms  on-cpu 350.24 ms  run-queue 1045.53 ms (133 waits, max 12.00 ms)
+    page faults 321 (major 0) 0.54 ms  syscalls 223 360.98 ms (on-cpu 1.84 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 4.5 MiB -> peak 4.5 MiB -> 3.8 MiB (71 samples)
+    top syscalls: rt_sigsuspend 348.27 ms (on-cpu 0.02 ms) x3, exit_group 11.24 ms (on-cpu 0.51 ms) x5, execve 0.81 ms (on-cpu 0.71 ms) x2, clone 0.22 ms (on-cpu 0.22 ms) x4, mmap 0.09 ms (on-cpu 0.09 ms) x30
+    cpu |%%@@@@@@@@@@@@@@@@@%@@@@@@%@@@@@@@%@@@@%|  (@ = 1 CPU busy)
+    mem |@%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%|  (@ = 4.5 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 5 threads 5
+    critical 350.56 ms  on-cpu 350.24 ms  run-queue 1045.53 ms (133 waits, max 12.00 ms)
+    page faults 321 (major 0) 0.54 ms  syscalls 223 360.98 ms (on-cpu 1.84 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
 
 timeline
-  +    1.821 ms  exec                       taskset          tid 7237    pidns 4026531836  /usr/bin/taskset
-  +    3.198 ms  exec                       sh               tid 7237    pidns 4026531836  /bin/sh
-  +  262.670 ms  exit                       sh               tid 7245    pidns 4026531836  
-  +  267.300 ms  exit                       sh               tid 7243    pidns 4026531836  
-  +  267.332 ms  exit                       sh               tid 7242    pidns 4026531836  
-  +  267.396 ms  exit                       sh               tid 7244    pidns 4026531836  
-  +  267.523 ms  exit                       sh               tid 7237    pidns 4026531836  
+  +    0.687 ms  exec                       taskset          tid 46425   pidns 4026531836  /usr/bin/taskset
+  +    1.584 ms  exec                       sh               tid 46425   pidns 4026531836  /bin/sh
+  +  349.407 ms  exit                       sh               tid 46435   pidns 4026531836  
+  +  350.425 ms  exit                       sh               tid 46433   pidns 4026531836  
+  +  350.479 ms  exit                       sh               tid 46432   pidns 4026531836  
+  +  350.489 ms  exit                       sh               tid 46434   pidns 4026531836  
+  +  350.563 ms  exit                       sh               tid 46425   pidns 4026531836  

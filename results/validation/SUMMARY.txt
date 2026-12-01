@@ -1,8 +1,9 @@
-kernel 7.0.0-38-generic; VM load 0.17 0.17 0.07; 2026-11-30T02:04:23Z
-sleep: wall 203.7 ms, explained 100%; top: blocked: clock_nanosleep (woken by irq) 200.4 ms; cpu: user 0.8 ms; page fault: on-cpu 0.5 ms
-cpu: wall 212.6 ms, explained 100%; top: cpu: user 211 ms; cpu: syscall: execve 0.3 ms; sandbox-trace: reap 0.2 ms
-runq: wall 267.5 ms, explained 100%; top: run-queue wait 199.3 ms; cpu: user 64.9 ms; cpu: syscall: execve 0.8 ms
-blockio-direct: wall 187.8 ms, explained 100%; top: block I/O wait: read (woken by irq) 105 ms; run-queue wait 49.1 ms; cpu: syscall: read 24.9 ms
-blockio-buffered: wall 48.7 ms, explained 100%; top: cpu: syscall: read 19.7 ms; page fault: on-cpu 10.8 ms; page fault: blocked on I/O (woken by irq) 3.6 ms
-majorfault: wall 196.2 ms, explained 100%; top: page fault: on-cpu 78.2 ms; page fault: blocked on I/O (woken by irq) 54.2 ms; run-queue wait 27.9 ms
-dns: wall 61.7 ms, explained 100%; top: DNS wait: epoll_pwait (woken by irq) 50.7 ms; page fault: blocked (woken by kworker/0:3) 2.8 ms; run-queue wait 1.9 ms
+arch aarch64; kernel 7.0.0-38-generic; VM load 0.26 0.61 0.63; 2026-12-01T00:01:07Z; every case also needs exit 0, explained >= 99%, lost 0
+sleep: PASS  blocked: [clock_]nanosleep (woken by irq) 200.1 ms (pass: >= 190 ms); exit 0, explained 100%, lost 0; wall 203.4 ms; top: blocked: clock_nanosleep (woken by irq) 200.1 ms; cpu: user 0.9 ms; page fault: on-cpu 0.7 ms
+irq-busy: PASS  blocked: [clock_]nanosleep (woken by irq) 200 ms (pass: >= 190 ms); exit 0, explained 100%, lost 0; wall 211.4 ms; top: blocked: clock_nanosleep (woken by irq) 200 ms; run-queue wait 6.9 ms; cpu: syscall: execve 1.3 ms
+cpu: PASS  cpu: user share 99.4% (pass: >= 95%); exit 0, explained 100%, lost 0; wall 257.6 ms; top: cpu: user 256.2 ms; cpu: syscall: execve 0.4 ms; sandbox-trace: shim 0.1 ms
+runq: PASS  run-queue wait share 74.8% (pass: 65-85%); exit 0, explained 100%, lost 0; wall 350.6 ms; top: run-queue wait 262.4 ms; cpu: user 86 ms; cpu: syscall: execve 0.6 ms
+blockio-direct: PASS  block I/O wait share 53.8% (pass: >= 50%); exit 0, explained 100%, lost 0; wall 271.3 ms; top: block I/O wait: read (woken by irq) 145.6 ms; run-queue wait 69.7 ms; cpu: syscall: read 44.6 ms
+blockio-buffered: FAIL  cpu: syscall: read share (untraced: buffered-read-time.txt) 44.5% (pass: 65.0-95.0%); exit 0, explained 100%, lost 0; wall 19.7 ms; top: cpu: syscall: read 8.8 ms; block I/O wait: read (woken by irq) 4 ms; cpu: user 2 ms
+majorfault: PASS  page fault: blocked on I/O + block I/O wait (untraced: majorfault-time.txt) 20.7 ms (pass: >= 19.5 ms); exit 0, explained 100%, lost 0; wall 74.2 ms; top: page fault: on-cpu 33.4 ms; page fault: blocked on I/O (woken by irq) 18.9 ms; cpu: user 11.2 ms
+dns: PASS  DNS wait (the stub answers after 50 ms) 50.4 ms (pass: 45-55 ms); exit 0, explained 100%, lost 0; wall 53.1 ms; top: DNS wait: epoll_pwait (woken by irq) 50.4 ms; cpu: user 0.8 ms; page fault: on-cpu 0.3 ms
