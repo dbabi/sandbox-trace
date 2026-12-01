@@ -1,0 +1,21 @@
+# In the Lima VM (kernel 7.0.0-38-generic), as the normal user. base holds the options that scripts/favordynmods.sh keeps in $base.
+$ mount --version
+mount from util-linux 2.41.3 (libmount 2.41.3: selinux, smack, btrfs, verity, namespaces, idmapping, statmount, statx, assert, debug)
+$ findmnt -no SOURCE,OPTIONS /sys/fs/cgroup
+cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
+$ base=nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
+# On, as the script did before this fix (only the mount point):
+$ sudo mount -o "remount,$base,favordynmods" /sys/fs/cgroup && findmnt -no OPTIONS /sys/fs/cgroup
+rw,nosuid,nodev,noexec,relatime,nsdelegate,favordynmods,memory_recursiveprot,memory_hugetlb_accounting
+# Off, as the script did before this fix (only the mount point): favordynmods stays on.
+$ sudo mount -o "remount,$base" /sys/fs/cgroup && findmnt -no OPTIONS /sys/fs/cgroup
+rw,nosuid,nodev,noexec,relatime,nsdelegate,favordynmods,memory_recursiveprot,memory_hugetlb_accounting
+# Off, as the script does now, with the source (findmnt -no SOURCE) and the mount point:
+$ sudo mount -o "remount,$base" cgroup2 /sys/fs/cgroup && findmnt -no OPTIONS /sys/fs/cgroup
+rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
+# On the Mac, from the repo root, at 89c9060: the earlier pass, re-analyzed. Per run 0 to 14 (us):
+# the time of the "blocked: write (woken by rcu_preempt)" row in the full JSON report (by_detail).
+$ d=$(mktemp -d); go build -o "$d/sandbox-trace" ./cmd/sandbox-trace
+$ for m in off on; do printf "%s:" $m; for i in $(seq 0 14); do git show 89c9060:results/favordynmods/$m-$i.json.gz >"$d/c.json.gz"; "$d/sandbox-trace" analyze -json "$d/r.json" "$d/c.json.gz" >/dev/null; printf " %s" "$(jq "[.by_detail[] | select(.name == \"blocked: write (woken by rcu_preempt)\") | .ns] | add // 0 | ./1000|floor" "$d/r.json")"; done; echo; done
+off: 4785 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+on: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0

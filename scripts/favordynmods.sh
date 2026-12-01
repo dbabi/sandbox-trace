@@ -12,13 +12,18 @@ out=$repo/results/favordynmods
 bundle=/var/lib/sandbox-trace/bundles/true
 mkdir -p "$out"
 base=$(findmnt -no OPTIONS /sys/fs/cgroup | tr ',' '\n' | grep -v -e '^rw$' -e '^favordynmods$' -e '^seclabel$' | paste -sd, -)
+src=$(findmnt -no SOURCE /sys/fs/cgroup)
 
 set_mode() { # off|on
+  # Name the source: then mount replaces the options. With only the mount
+  # point, it adds the mount's current options, so favordynmods stays on.
   if [ "$1" = on ]; then
-    mount -o "remount,$base,favordynmods" /sys/fs/cgroup
+    mount -o "remount,$base,favordynmods" "$src" /sys/fs/cgroup
   else
-    mount -o "remount,$base" /sys/fs/cgroup
+    mount -o "remount,$base" "$src" /sys/fs/cgroup
   fi
+  case ",$(findmnt -no OPTIONS /sys/fs/cgroup)," in *,favordynmods,*) now=on ;; *) now=off ;; esac
+  [ "$now" = "$1" ] || { echo "favordynmods.sh: favordynmods is $now after the remount to $1" >&2; exit 1; }
 }
 tmp=$(mktemp -d /var/tmp/sandbox-trace-fdm.XXXXXX)
 trap 'rm -rf "$tmp"; set_mode off' EXIT
@@ -42,7 +47,7 @@ done
 median() { tr ' ' '\n' | grep -v '^$' | sort -n | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}'; }
 {
   echo "runc cold start (Alpine /bin/true), $runs runs per mode, interleaved; kernel $(uname -r)"
-  echo "cgroup2 base options: $base"
+  echo "cgroup2 base options: $base; findmnt checked favordynmods after each remount"
   printf '%-14s %14s %14s %22s\n' favordynmods untraced_med traced_med rcu_wait_on_crit_path
   for m in off on; do
     printf '%-14s %12sus %12sus %20sus\n' "$m" "$(echo "${untraced[$m]}" | median)" "$(echo "${traced[$m]}" | median)" "$(echo "${rcu[$m]}" | median)"
