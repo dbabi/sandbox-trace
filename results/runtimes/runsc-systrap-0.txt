@@ -1,48 +1,74 @@
 sandbox-trace: runsc --network=none --platform=systrap run sandbox-trace-t0  (exit 0, kernel 7.0.0-38-generic/arm64)
-wall 58.38 ms   explained 100.0%   first exec in new pidns +7.91 ms   events 35471   lost 0
+recorded by sandbox-trace unknown   bpf sha256 unknown   analyzed by sandbox-trace v0.0.0-20261130235825-82d00d84c50b
+wall 58.38 ms   explained 100.0%   specific 86.1%   first exec in new pidns +7.91 ms   events 35471   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
 where the wall time went (critical path; sums to wall)
-  run-queue wait                                     22.53 ms   38.6%  ########
-  cpu: user                                          11.46 ms   19.6%  ####
-  cpu: syscall                                       10.55 ms   18.1%  ####
-  blocked                                             9.63 ms   16.5%  ###
-  page fault                                          4.14 ms    7.1%  #
-  sandbox-trace                                       0.08 ms    0.1%  
+  run-queue wait                                     22.51 ms   38.6%  ########
+  cpu: user                                          11.44 ms   19.6%  ####
+  cpu: syscall                                       10.54 ms   18.1%  ####
+  blocked                                             8.14 ms   13.9%  ###
+  page fault                                          4.13 ms    7.1%  #
+  sandbox-trace                                       1.62 ms    2.8%  #
+
+where the time to the first exec in new pidns went (critical path; sums to +7.91 ms)
+  cpu: syscall                                        2.61 ms   33.1%  #######
+  cpu: user                                           1.81 ms   22.9%  #####
+  sandbox-trace                                       1.55 ms   19.6%  ####
+  page fault                                          0.73 ms    9.3%  ##
+  blocked                                             0.65 ms    8.2%  ##
+  run-queue wait                                      0.55 ms    6.9%  #
 
 top items on the critical path
-  run-queue wait                                     22.53 ms   38.6%  ########
-  cpu: user                                          11.46 ms   19.6%  ####
+  run-queue wait                                     22.51 ms   38.6%  ########
+  cpu: user                                          11.44 ms   19.6%  ####
   blocked: nanosleep (woken by irq)                   5.81 ms   10.0%  ##
-  page fault: on-cpu                                  4.14 ms    7.1%  #
-  blocked: execve (woken by exe)                      1.47 ms    2.5%  #
+  page fault: on-cpu                                  4.13 ms    7.1%  #
+  sandbox-trace: shim                                 1.54 ms    2.6%  #
   cpu: syscall: execve                                1.16 ms    2.0%  
   cpu: syscall: clone3                                1.14 ms    2.0%  
   cpu: syscall: futex                                 0.91 ms    1.6%  
   cpu: syscall: clone                                 0.76 ms    1.3%  
   cpu: syscall: openat                                0.71 ms    1.2%  
-  ...                                                 8.30 ms   14.2%  (95 more)
+  ...                                                 8.27 ms   14.2%  (93 more)
 
-critical path by process
-  gvisor_sentry                                      39.25 ms   67.2%  #############
-  runsc                                              15.38 ms   26.3%  #####
-  exe                                                 3.61 ms    6.2%  #
-  gvisor-sentry-p                                     0.06 ms    0.1%  
+critical path by process (tgid, last name, last exec)
+  13548 gvisor_sentry (/dev/fd/3)                    38.11 ms   65.3%  #############
+  13530 runsc (/usr/bin/runsc)                       13.50 ms   23.1%  #####
+  13542 exe (/proc/self/exe)                          2.09 ms    3.6%  #
+  13566 gvisor_sentry                                 0.94 ms    1.6%  
+  13567 gvisor_sentry                                 0.67 ms    1.1%  
+  13549 runsc-fd-parkin (/usr/bin/gvisor-bin/ru...    0.53 ms    0.9%  
+  13541 runsc                                         0.32 ms    0.5%  
+  13557 gvisor_sentry                                 0.28 ms    0.5%  
+  13558 4 (/proc/self/fd/4)                           0.19 ms    0.3%  
+  13560 gvisor_sentry                                 0.13 ms    0.2%  
 
 per cgroup (all threads, not only the critical path; bucket 1.46 ms)
   [launch] /sandbox-trace-13523  pidns [4026531836 4026532420 4026532485]  procs 5 threads 10  active +0.05 ms..+58.32 ms
-    critical 15.90 ms  on-cpu 12.59 ms  run-queue 8.85 ms (260 waits, max 0.67 ms)
-    page faults 1066 (major 0) 1.41 ms  syscalls 1204 360.69 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    critical 15.90 ms  on-cpu 12.59 ms  run-queue 8.97 ms (262 waits, max 0.67 ms)
+    page faults 1066 (major 0) 1.41 ms  syscalls 1204 360.69 ms (on-cpu 6.51 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
     memory.current 4.7 MiB -> peak 5.0 MiB -> 5.0 MiB (11 samples)
-    top syscalls: futex 186.08 ms x45, ppoll 81.53 ms x4, wait4 48.60 ms x4, nanosleep 32.24 ms x176, execve 2.19 ms x2
+    top syscalls: futex 186.08 ms (on-cpu 0.32 ms) x45, ppoll 81.53 ms (on-cpu 0.04 ms) x4, wait4 48.60 ms (on-cpu 0.09 ms) x4, nanosleep 32.24 ms (on-cpu 1.17 ms) x176, execve 2.19 ms (on-cpu 0.60 ms) x2
     cpu |:+@%%+.#:%:.....            .......=..:+|  (@ = 1 CPU busy)
     mem |   %      @   %   % %        % %   %  % |  (@ = 5.0 MiB)
   [sandbox] /sandbox-trace-t0  pidns [4026532420 4026532485]  procs 7 threads 24  active +7.25 ms..+56.65 ms
-    critical 42.42 ms  on-cpu 51.80 ms  run-queue 72.02 ms (1702 waits, max 5.68 ms)
-    page faults 2971 (major 0) 6.45 ms  syscalls 12333 521.81 ms  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    critical 42.42 ms  on-cpu 51.80 ms  run-queue 72.08 ms (1705 waits, max 5.68 ms)
+    page faults 2971 (major 0) 6.45 ms  syscalls 12333 521.81 ms (on-cpu 22.25 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
     memory.current 6.8 MiB -> peak 8.0 MiB -> 1.2 MiB (5 samples)
-    top syscalls: futex 339.89 ms x1026, nanosleep 58.76 ms x367, ppoll 54.84 ms x11, epoll_pwait 24.41 ms x93, read 12.26 ms x57
+    top syscalls: futex 339.89 ms (on-cpu 4.64 ms) x1026, nanosleep 58.76 ms (on-cpu 1.37 ms) x367, ppoll 54.84 ms (on-cpu 0.09 ms) x11, epoll_pwait 24.41 ms (on-cpu 0.17 ms) x93, read 12.26 ms (on-cpu 0.49 ms) x57
     cpu |    .#@%@@@@@#*%@@@@##%@#*%+@**@*#@%#@= |  (@ = 1 CPU busy)
     mem |                             # %   @  : |  (@ = 8.0 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 3 threads 8
+    critical 15.90 ms  on-cpu 12.59 ms  run-queue 8.87 ms (260 waits, max 0.67 ms)
+    page faults 1058 (major 0) 1.39 ms  syscalls 1204 360.69 ms (on-cpu 6.51 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+  pidns 4026532420  procs 1 threads 6
+    critical 2.09 ms  on-cpu 20.32 ms  run-queue 34.16 ms (681 waits, max 5.68 ms)
+    page faults 694 (major 0) 1.24 ms  syscalls 7185 237.67 ms (on-cpu 10.41 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+  pidns 4026532485  procs 6 threads 18
+    critical 40.33 ms  on-cpu 31.48 ms  run-queue 38.02 ms (1026 waits, max 4.17 ms)
+    page faults 2285 (major 0) 5.23 ms  syscalls 5148 284.14 ms (on-cpu 11.84 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
 
 timeline
   +    2.106 ms  exec                       runsc            tid 13530   pidns 4026531836  /usr/bin/runsc
