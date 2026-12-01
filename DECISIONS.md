@@ -71,7 +71,7 @@ to files under `results/`.
     then on every tick. Lookups run beside the sampling loop,
     so a slow one does not delay the other samples. Why: in the crun
     starts in [results/runtimes/](results/runtimes/), the container cgroup
-    is active for 2 to 6 ms, and a start's ~2,100 records stay under the
+    is active for 1.4 to 2.3 ms, and a start's ~2,000 records stay under the
     256 KiB that wake the main reader (8). So that cgroup was never named
     or sampled. Only cgroups that hold a tracked task are named and
     sampled during the run.
