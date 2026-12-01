@@ -3,12 +3,19 @@ sched_waking that comes just before the sleeper's own switch-out: when no
 other waking comes before the switch-in, the thread is now runnable from
 that switch-out, so the time is run-queue wait, not "blocked".
 
-before: the parent commit. after: this commit.
-Each command ran from the repository root, on the test Mac. The analysis is
-offline and gives the same output on every run.
+before: 1334e6e, the parent of 398120e. after: 398120e, the fix, which
+added this file. Each command ran from the repository root, on the test
+Mac. The analysis is offline and gives the same output on every run.
+The captures are the ones at 398120e: e10b482 replaced
+results/favordynmods/ with a new pass. So each command reads its capture
+with git show into a temp directory. Run again on the Mac when the branch
+was at f3db351, from checkouts of 1334e6e and 398120e, the four commands
+print the same output as below.
+
+$ d=$(mktemp -d)
 
 == before
-$ go run ./cmd/sandbox-trace analyze results/favordynmods/off-12.json.gz
+$ git show 398120e:results/favordynmods/off-12.json.gz >"$d/off-12.json.gz" && go run ./cmd/sandbox-trace analyze "$d/off-12.json.gz"
 sandbox-trace: runc run sandbox-trace-g12  (exit 0, kernel 7.0.0-38-generic/arm64)
 wall 28.63 ms   explained 100.0%   first exec in new pidns +24.59 ms   events 9554   lost 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
@@ -70,7 +77,7 @@ timeline
   +   27.409 ms  exit                       runc             tid 6553    pidns 4026531836  
 
 == after
-$ go run ./cmd/sandbox-trace analyze results/favordynmods/off-12.json.gz
+$ git show 398120e:results/favordynmods/off-12.json.gz >"$d/off-12.json.gz" && go run ./cmd/sandbox-trace analyze "$d/off-12.json.gz"
 sandbox-trace: runc run sandbox-trace-g12  (exit 0, kernel 7.0.0-38-generic/arm64)
 wall 28.63 ms   explained 100.0%   first exec in new pidns +24.59 ms   events 9554   lost 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
@@ -132,7 +139,7 @@ timeline
   +   27.409 ms  exit                       runc             tid 6553    pidns 4026531836  
 
 == before
-$ go run ./cmd/sandbox-trace analyze results/favordynmods/on-14.json.gz
+$ git show 398120e:results/favordynmods/on-14.json.gz >"$d/on-14.json.gz" && go run ./cmd/sandbox-trace analyze "$d/on-14.json.gz"
 sandbox-trace: runc run sandbox-trace-g14  (exit 0, kernel 7.0.0-38-generic/arm64)
 wall 51.90 ms   explained 100.0%   first exec in new pidns +46.52 ms   events 9625   lost 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
@@ -193,7 +200,7 @@ timeline
   +   50.245 ms  exit                       runc             tid 6857    pidns 4026531836  
 
 == after
-$ go run ./cmd/sandbox-trace analyze results/favordynmods/on-14.json.gz
+$ git show 398120e:results/favordynmods/on-14.json.gz >"$d/on-14.json.gz" && go run ./cmd/sandbox-trace analyze "$d/on-14.json.gz"
 sandbox-trace: runc run sandbox-trace-g14  (exit 0, kernel 7.0.0-38-generic/arm64)
 wall 51.90 ms   explained 100.0%   first exec in new pidns +46.52 ms   events 9625   lost 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
 
