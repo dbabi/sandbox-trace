@@ -1,0 +1,10 @@
+traced crun cold start (Alpine /bin/true), 15 runs per setting, interleaved, the first setting alternating
+kernel 7.0.0-38-generic; VM load at end 0.61 0.33 0.24; 2026-12-01T02:49:12Z
+crun 1.21; results/stdio is on virtiofs
+
+setting   median_wall  reports with a "blocked: fchown (woken by kworker" by_detail row
+shared        34198us  15 of 15
+vm            18238us  0 of 15
+
+shared wall_us: 48713 95962 76988 14662 34198 17872 19163 19119 14524 17791 49976 89845 287829 14131 61349 
+vm wall_us: 17053 31322 22086 37220 8790 28867 18238 10352 10741 22637 17160 143737 12894 119636 9199 

@@ -88,7 +88,12 @@ Findings from these traces:
   [rcu-rows.txt](results/favordynmods/rcu-rows.txt).
 - **crun** is 4x faster than runc (3.8 against 16.2 ms untraced). 60% of
   its traced wall time is CPU inside syscalls, and 2.2% is blocked
-  (medians).
+  (medians). When the traced command's stdout and stderr are a file on
+  the host-shared mount, as the scripts once did, crun blocks in `fchown`
+  until a kworker wakes it: in 15 of 15 traced starts, against 0 of 15
+  with the file on the VM's disk (15 interleaved pairs, median wall 34.2
+  against 18.2 ms at a host load of 354 to 406;
+  [results/stdio/SUMMARY.txt](results/stdio/SUMMARY.txt)).
 - **gVisor**: 61% of the critical path is in one `gvisor_sentry` process
   ([runsc-systrap-7](results/runtimes/runsc-systrap-7.txt)) and 27% (median)
   is run-queue wait: the Sentry's Go threads wait for a CPU. With the KVM
@@ -97,8 +102,9 @@ Findings from these traces:
   2 ms ([runsc-kvm-4](results/runtimes-nested/runsc-kvm-4.txt)).
 - **Run-queue wait on an overloaded host.** This Mac ran other jobs during
   the tests (host load average 33 to 80 on 18 cores in spot checks of the
-  first runs, 23 to 43 around the second runtimes pass,
-  [results/vm/host-load.txt](results/vm/host-load.txt)). When a task wakes on
+  first runs, 23 to 43 around the second runtimes pass, 354 to 406 around
+  the stdio test, [results/vm/host-load.txt](results/vm/host-load.txt)).
+  When a task wakes on
   an idle vCPU, that vCPU's host thread has to be scheduled first. The guest
   sees this delay as run-queue wait, so it grows with host load.
 
@@ -364,6 +370,8 @@ Experiments:
 - `scripts/overhead.sh`: hook ablation
 - `scripts/wakeup.sh`: reader wakeups
 - `scripts/favordynmods.sh`: cgroup option A/B
+- `scripts/stdio.sh`: the traced command's stdout and stderr on the
+  host-shared mount or on the VM's disk
 
 The bpftrace prototypes are in [proto/](proto/).
 

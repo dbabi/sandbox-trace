@@ -17,3 +17,5 @@
 17:12  { 22.75 39.70 126.35 }    (just after it; its SUMMARY.txt ends 00:12:20 UTC)
 19:33  { 70.66 47.76 47.60 }    (just before the favordynmods pass with the fixed remount)
 19:33  { 61.13 48.79 48.02 }    (just after it)
+19:48  { 406.42 221.04 125.98 }  (just before the stdio pass)
+19:49  { 353.61 235.05 136.16 }  (just after it)
