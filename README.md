@@ -282,7 +282,8 @@ Their overhead is x1.3 to x1.7.
 
 ## Kernel requirements
 
-These minimums come from upstream kernel history. Only 7.0 was tested.
+These minimums come from upstream kernel history, and three arm64 kernels
+were tested (7.0, 6.8 and 6.1, below).
 `sudo sandbox-trace check` tests a machine the way `run` works: it creates
 and removes a cgroup, loads the BPF program and attaches every hook group,
 then prints one line per requirement with OK or the reason.
@@ -291,11 +292,16 @@ then prints one line per requirement with OK or the reason.
   the BPF JIT.
 - `tp_btf` and `fentry`/`fexit`:
   - x86-64 needs 5.5+
-  - arm64 needs 6.0+ (BPF trampolines)
+  - arm64 needs 6.0+ (BPF trampolines). But on the tested 6.1 kernel,
+    `fentry`/`fexit` programs do not attach ("create raw tracepoint: not
+    supported"), so the faults and dns hooks are missing there. Its config
+    has no `CONFIG_DYNAMIC_FTRACE_WITH_DIRECT_CALLS`. 6.8's has it, and
+    they attach there.
 - The 5.18+ `sched_switch` signature (with `prev_state`), and the BPF ring
   buffer (5.8+).
 - Optional hooks, reported as missing when absent:
   - `block_io_start`/`block_io_done` need 6.5+
+  - `handle_mm_fault` (faults) must be traceable (fentry/fexit)
   - `udp_sendmsg`/`udp_recvmsg` must be traceable (fentry)
 - cgroup v2 mounted at `/sys/fs/cgroup`, with the memory controller for
   `memory.current`. `CLONE_INTO_CGROUP` needs 5.7+.
@@ -312,13 +318,24 @@ then prints one line per requirement with OK or the reason.
   from `/proc/kallsyms`. That needs `CAP_SYSLOG` (root has it),
   `kernel.kptr_restrict` 0 or 1, and `CONFIG_KALLSYMS_ALL=y`. Without them
   the check is off, and the report warns.
-- Tested: Ubuntu 26.04, kernel 7.0.0-38-generic, arm64. The x86-64 object
-  is built but untested. That includes its check for wakeups from irq
-  context, which reads the per-CPU preempt count (`in_irq_ctx` in the BPF
-  code).
+- Tested, all arm64:
+  - Ubuntu 26.04, kernel 7.0.0-38-generic: every hook attaches
+    ([results/check/kernel-7.0-arm64.txt](results/check/kernel-7.0-arm64.txt)).
+  - Ubuntu 24.04, kernel 6.8.0-147-generic: every hook attaches, and the
+    root tests pass. Its `udp_recvmsg` takes 5 arguments (7.0's takes 4)
+    ([results/kernels/6.8-arm64.txt](results/kernels/6.8-arm64.txt)).
+  - Debian 12, kernel 6.1.0-54-cloud-arm64: only the sched and syscalls
+    hooks attach. `run -- /bin/true` exits 0 and warns that the block,
+    dns and faults hooks are not attached. Two root tests fail:
+    TestLoadMissingTarget wants the faults and dns hooks attached, and
+    TestDNSQueryAndResponse needs the dns hooks
+    ([results/kernels/6.1-arm64.txt](results/kernels/6.1-arm64.txt)).
+- The x86-64 object is built but untested. That includes its check for
+  wakeups from irq context, which reads the per-CPU preempt count
+  (`in_irq_ctx` in the BPF code).
 
-So: arm64 6.5+ or x86-64 6.5+ for every hook; 6.0 (arm64) or 5.18 (x86-64)
-without block I/O.
+So: arm64 6.5+ or x86-64 6.5+ for every hook; 5.18 (x86-64) without block
+I/O. On arm64 6.1, only the sched and syscalls hooks attach.
 
 ## Build and run
 
