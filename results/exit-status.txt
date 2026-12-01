@@ -1,0 +1,23 @@
+# In the Lima VM (kernel 7.0.0-38-generic, aarch64), as the normal user, from the repo root, with bin/ from make build.
+# TestRunExitStatus (root) is in results/integration.txt.
+$ go test -count=1 -run 'TestRunToolFailed|TestExitCode' -v ./cmd/sandbox-trace/ ./internal/collect/
+=== RUN   TestRunToolFailed
+--- PASS: TestRunToolFailed (0.00s)
+PASS
+ok  	github.com/dbabi/sandbox-trace/cmd/sandbox-trace	0.004s
+=== RUN   TestExitCode
+--- PASS: TestExitCode (0.00s)
+PASS
+ok  	github.com/dbabi/sandbox-trace/internal/collect	0.007s
+exit=0
+$ sudo bin/sandbox-trace run -- /bin/sh -c 'exit 3' >/dev/null
+exit=3
+$ sudo bin/sandbox-trace run -notrace -- /bin/sh -c 'kill -9 $$' >/dev/null
+exit=137
+$ sudo bin/sandbox-trace run -dns-port 0 -- /bin/true
+sandbox-trace: run: bad -dns-port 0
+exit=125
+$ sudo scripts/overhead.sh exit3 1 -- /bin/sh -c 'exit 3'
+exit=3
+$ test ! -e results/overhead/exit3.txt
+exit=0
