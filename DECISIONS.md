@@ -47,7 +47,7 @@ to files under `results/`.
    kernel yet.
 8. **Wake the ring-buffer reader once 256 KiB are pending (`BPF_RB_NO_WAKEUP`
    otherwise), and drain with `Flush` at the end.** Waking on every record
-   cost x2.70 on runc against x1.04 batched
+   cost x2.75 on runc against x1.12 batched
    ([results/wakeup/](results/wakeup/)). The old behaviour is kept as
    `-wakeup-bytes 0` so the result can be reproduced.
 9. **One fixed 64-byte record (exec: 192 bytes with the filename).** One

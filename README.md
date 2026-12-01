@@ -240,19 +240,19 @@ release-to-`wait()` timer, with no probes. Medians of interleaved runs:
 
 | workload | untraced | all hooks | ratio |
 |---|---|---|---|
-| runc cold start (15 runs) | 22.2 ms | 24.1 ms | x1.09 |
+| runc cold start (15 runs) | 23.9 ms | 26.5 ms | x1.11 |
 | cold exec of `bpftrace --version` (9 runs) | 83.4 ms | 80.4 ms | x0.96 (noise) |
-| 400k-syscall `dd bs=1` (worst case, 7 runs) | 82.6 ms | 312.2 ms | x3.78 |
+| 400k-syscall `dd bs=1` (worst case, 7 runs) | 87.4 ms | 300.3 ms | x3.44 |
 
 The cost is about 0.5 µs per traced syscall. For syscall-heavy workloads,
 drop the syscall group (`-hooks sched,faults,block,dns`): only the
-sched-only row stays at x1.00 in the worst case. Two bugs were fixed while
+sched-only row stays near x1 (x0.96) in the worst case. Two bugs were fixed while
 measuring this:
 
 - Every ring-buffer submit used to wake the reader, which sent an IPI per
   event. Now the reader wakes only once 256 KiB are pending. The old
   behaviour is still there as `-wakeup-bytes 0`:
-  - runc: x2.70 (66.5 vs 24.6 ms) against x1.04 with batching
+  - runc: x2.75 (70.5 vs 25.7 ms) against x1.12 with batching
   - cold exec: x1.71 against x1.08
 
   Sources: [results/wakeup/](results/wakeup/).
