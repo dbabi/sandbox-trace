@@ -81,7 +81,8 @@ clock read traps under nested virt, so these are better on bare metal:
   for now so the experiments can be re-run.
 - The VM crashed once (VZ `VirtualMachineStateError`, 18:53:06) during
   runtime runs with nested virt on. A later nested pass (24 starts, incl.
-  runsc-kvm) ran clean, so the trigger is unknown.
+  runsc-kvm) ran clean, and so did the one of 2026-12-01, so the trigger
+  is unknown.
 - Benchmarks are noisy: the host ran other heavy jobs and VMs (load 33–80
   on 18 cores, [results/vm/host-load.txt](results/vm/host-load.txt)). All
   comparisons are interleaved medians.

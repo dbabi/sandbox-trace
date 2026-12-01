@@ -1,31 +1,42 @@
 cold start of an Alpine /bin/true container; 8 runs per runtime, interleaved
-kernel 7.0.0-38-generic; VM load at end 0.66 0.17 0.06; 2026-11-30T02:11:20Z
+kernel 7.0.0-38-generic; VM load at end 1.23 0.47 0.22; 2026-12-01T03:02:17Z
+/dev/kvm present
 runc 1.4.0-0ubuntu1, crun 1.21, runsc release-20261123.2
 
-runtime          untraced     traced  overhead  expl_min  expl_med      ready
-runc              19666us    37130us     1.89x    100.0%    100.0%    35206us
-runsc-systrap     45905us    81845us     1.78x    100.0%    100.0%    10571us
-runsc-kvm         80216us   109949us     1.37x    100.0%    100.0%    11008us
+runtime          untraced     traced  overhead  expl_min  expl_med  spec_min  spec_med      ready
+runc              72016us    93534us     1.30x    100.0%    100.0%     75.2%     85.9%    77287us
+runsc-systrap    122900us   159667us     1.30x    100.0%    100.0%     86.0%     96.2%    14710us
+runsc-kvm        156060us   271605us     1.74x    100.0%    100.0%     61.7%     78.1%    16947us
 
 median share of traced wall time by category
 runc:
-    30.7%  cpu: user
-    29.9%  cpu: syscall
-    12.6%  run-queue wait
-    11.7%  blocked
-    11.0%  page fault
-     0.3%  sandbox-trace
+    27.3%  cpu: syscall
+    23.9%  cpu: user
+    23.2%  run-queue wait
+    12.2%  blocked
+     9.8%  page fault
+     0.8%  sandbox-trace
 runsc-systrap:
-    32.0%  run-queue wait
-    24.5%  cpu: user
-    23.5%  cpu: syscall
-     9.1%  page fault
-     6.7%  blocked
-     0.1%  sandbox-trace
+    41.6%  run-queue wait
+    26.2%  cpu: syscall
+    20.2%  cpu: user
+     4.8%  page fault
+     3.5%  blocked
+     0.3%  sandbox-trace
 runsc-kvm:
-    36.0%  cpu: syscall
-    18.9%  run-queue wait
-    17.6%  cpu: user
-    12.4%  blocked
-     7.7%  page fault
-     0.1%  sandbox-trace
+    29.0%  run-queue wait
+    25.4%  cpu: syscall
+    19.3%  blocked
+    10.2%  cpu: user
+     2.5%  page fault
+     0.3%  sandbox-trace
+
+median share of the time to the first exec in new pidns by category
+(not runsc: its first exec in new pidns is runsc itself, not the container's program)
+runc:
+    28.4%  cpu: syscall
+    25.4%  run-queue wait
+    18.9%  cpu: user
+    11.9%  blocked
+    11.6%  page fault
+     0.6%  sandbox-trace

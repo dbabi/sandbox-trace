@@ -59,12 +59,14 @@ runtime, Lima VM (Apple M5 Pro, `vmType: vz`, 4 vCPU, Ubuntu 26.04, kernel
 | runc 1.4.0 | 16.2 ms | 17.0 ms | 100.0% | +16.2 ms |
 | crun 1.21 | 3.8 ms | 3.8 ms | 100.0% | +3.3 ms |
 | gVisor runsc (systrap) | 18.2 ms | 22.7 ms | 100.0% | +3.2 ms |
-| gVisor runsc (KVM platform, nested virt) | 80.2 ms | 109.9 ms | 100.0% | +11.0 ms |
+| gVisor runsc (KVM platform, nested virt) | 156.1 ms | 271.6 ms | 100.0% | +16.9 ms |
 
-The last row ran in a separate pass with nested virtualization on (KVM
-needs it), which makes the guest's clock reads slow (see below). That pass
-is older: its script still gave the traced command a file on the
-host-shared mount as stdout and stderr. Source:
+The last row ran in a separate pass of 8 runs with nested virtualization
+on (KVM needs it; its summary says `/dev/kvm present`), which makes the
+guest's clock reads slow (see below). The host was busier during that
+pass (load 57 to 60, against 23 to 43 for the rows above), and run-queue
+wait is 23 to 42% of each runtime's traced wall time there (medians).
+Source:
 [results/runtimes-nested/SUMMARY.txt](results/runtimes-nested/SUMMARY.txt).
 
 Findings from these traces:
@@ -97,16 +99,18 @@ Findings from these traces:
 - **gVisor**: 61% of the critical path is in one `gvisor_sentry` process
   ([runsc-systrap-7](results/runtimes/runsc-systrap-7.txt)) and 27% (median)
   is run-queue wait: the Sentry's Go threads wait for a CPU. With the KVM
-  platform (in the older nested pass), 27% of the time is on CPU inside
-  `ioctl` (`KVM_RUN`, i.e. guest code), and `membarrier` waits on RCU for
-  2 ms ([runsc-kvm-4](results/runtimes-nested/runsc-kvm-4.txt)).
+  platform (nested pass), 5.9 to 26.3% of the traced wall time is on CPU
+  inside `ioctl` (`KVM_RUN`, i.e. guest code). In every start, with
+  stdout and stderr on the VM's disk, `ioctl` also blocks until a kworker
+  wakes it (0.3 to 156.0 ms), and `membarrier` waits 0.8 to 10.4 ms until
+  `rcu_preempt` wakes it ([kvm-rows.txt](results/runtimes-nested/kvm-rows.txt)).
 - **Run-queue wait on an overloaded host.** This Mac ran other jobs during
   the tests (host load average 33 to 80 on 18 cores in spot checks of the
   first runs, 23 to 43 around the second runtimes pass, 354 to 406 around
-  the stdio test, [results/vm/host-load.txt](results/vm/host-load.txt)).
-  When a task wakes on
-  an idle vCPU, that vCPU's host thread has to be scheduled first. The guest
-  sees this delay as run-queue wait, so it grows with host load.
+  the stdio test, 57 to 60 around the nested pass,
+  [results/vm/host-load.txt](results/vm/host-load.txt)). When a task wakes
+  on an idle vCPU, that vCPU's host thread has to be scheduled first. The
+  guest sees this delay as run-queue wait, so it grows with host load.
 
 ## How it works
 
@@ -274,7 +278,7 @@ Booting with `kvm-arm.mode=nvhe` gives nVHE KVM but does not help: the
 kernel still picks the physical timer, and `ktime` stays at 1,017 to
 1,891 ns. Sources: [results/vm/](results/vm/). So the main results
 come from a non-nested VM, and only the gVisor KVM runs use nested virt.
-Their overhead is x1.4 to x1.9.
+Their overhead is x1.3 to x1.7.
 
 ## Kernel requirements
 
