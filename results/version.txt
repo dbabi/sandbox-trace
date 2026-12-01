@@ -1,0 +1,24 @@
+# In the Lima VM (kernel 7.0.0-38-generic, aarch64), as the normal user, from the repo root (main checkout, clean tree).
+$ go test -count=1 ./cmd/sandbox-trace ./internal/capture ./internal/analyze
+ok  	github.com/dbabi/sandbox-trace/cmd/sandbox-trace	0.874s
+ok  	github.com/dbabi/sandbox-trace/internal/capture	0.005s
+ok  	github.com/dbabi/sandbox-trace/internal/analyze	0.478s
+exit=0
+$ make build
+go build -o bin/sandbox-trace ./cmd/sandbox-trace
+go build -o bin/dnsstub ./tools/dnsstub
+exit=0
+$ bin/sandbox-trace version
+sandbox-trace v0.0.0-20261201001039-64e6b249f331
+$ go version -m bin/sandbox-trace | grep -w mod
+	mod	github.com/dbabi/sandbox-trace	v0.0.0-20261201001039-64e6b249f331	
+$ sudo bin/sandbox-trace run -record /tmp/sandbox-trace-version.json.gz -- true >/dev/null
+exit=0
+$ sudo bin/sandbox-trace analyze /tmp/sandbox-trace-version.json.gz | head -3
+sandbox-trace: true  (exit 0, kernel 7.0.0-38-generic/arm64)
+recorded by sandbox-trace v0.0.0-20261201001039-64e6b249f331   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 2.08 ms   explained 100.0%   specific 74.1%   events 129   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+$ bin/sandbox-trace analyze results/runtimes/crun-0.json.gz | head -3
+sandbox-trace: crun run sandbox-trace-t0  (exit 0, kernel 7.0.0-38-generic/arm64)
+recorded by sandbox-trace unknown   bpf sha256 unknown   analyzed by sandbox-trace v0.0.0-20261201001039-64e6b249f331
+wall 6.32 ms   explained 100.0%   specific 85.5%   first exec in new pidns +5.52 ms   events 2085   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
