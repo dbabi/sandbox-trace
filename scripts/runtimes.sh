@@ -61,6 +61,11 @@ shares() {
 {
   echo "cold start of an Alpine /bin/true container; $runs runs per runtime, interleaved"
   echo "kernel $(uname -r); VM load at end $(cut -d' ' -f1-3 /proc/loadavg); $(date -u +%FT%TZ)"
+  # In the Lima VM, /dev/kvm exists only with nestedVirtualization: true.
+  # shortcut: with SUMMARY_ONLY=1 this and the line above describe the machine
+  # that writes the summary, not the one that ran the starts; record them at
+  # run time if summaries get rebuilt on another machine.
+  echo "/dev/kvm $([ -e /dev/kvm ] && echo present || echo absent)"
   echo "runc $(runc --version | head -1 | awk '{print $3}'), crun $(crun --version | head -1 | awk '{print $3}'), runsc $(runsc --version | head -1 | awk '{print $3}')"
   echo
   printf '%-14s %10s %10s %9s %9s %9s %9s %9s %10s\n' runtime untraced traced overhead expl_min expl_med spec_min spec_med ready
