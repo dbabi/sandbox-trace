@@ -1,0 +1,107 @@
+# CI run 46585890534 at b27f815, job integration-amd64 (id 142431569974), on GitHub's
+# ubuntu-26.04 runner. Read on the Mac on 2026-12-01 with a read-only gh api
+# call. The filter strips the byte-order mark, the colour codes and the time
+# stamps. It keeps the runner's OS and image, go version, the check step and
+# the root-test step of ci.yml at b27f815, with their output. It drops the
+# checkout and setup-go lines, which name the runner's home directory.
+$ gh api repos/dbabi/sandbox-trace/actions/jobs/142431569974/logs --allow-escape-sequences | perl -pe 's/^\xEF\xBB\xBF//; s/\e\[[0-9;]*[A-Za-z]//g; s/^\S+ //' | awk '/^##\[group\](Operating System|Runner Image)$/ {g=1; next} g && /^##\[endgroup\]/ {g=0} g; /^go version /; /^##\[group\]Run go build/ {on=1} /^Post job cleanup/ {on=0} on && !/^(shell:|env:|  GOTOOLCHAIN:|##\[endgroup\]|go: downloading)/'
+Ubuntu
+26.04.1
+LTS
+Image: ubuntu-26.04
+Version: 20261122.9.1
+Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+go version go1.26.11 linux/amd64
+##[group]Run go build -o bin/sandbox-trace ./cmd/sandbox-trace && sudo bin/sandbox-trace check
+go build -o bin/sandbox-trace ./cmd/sandbox-trace && sudo bin/sandbox-trace check
+privileges               OK
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             OK
+hooks: syscalls          OK
+hooks: faults            OK
+hooks: block             OK
+hooks: dns               OK
+kernel                   7.0.0-1020-azure (README: x86-64 needs 6.5+ for every hook, 5.18+ without block I/O)
+irq-context wakeups      detected
+##[group]Run go test -race -c -o probe.test ./internal/probe/
+go test -race -c -o probe.test ./internal/probe/
+go test -race -c -o collect.test ./internal/collect/
+go test -race -c -o cli.test ./cmd/sandbox-trace/
+{ sudo ./probe.test -test.v -test.count=1 -test.timeout=5m && sudo ./collect.test -test.v -test.count=1 -test.timeout=5m && sudo ./cli.test -test.v -test.count=1 -test.timeout=5m -test.run '^TestRunExitStatus$'; } > integration.log 2>&1 || { cat integration.log; exit 1; }
+cat integration.log
+if grep -- '--- SKIP' integration.log; then echo 'integration tests skipped' >&2; exit 1; fi
+=== RUN   TestRingBytes
+--- PASS: TestRingBytes (0.01s)
+=== RUN   TestObjectSHA256
+--- PASS: TestObjectSHA256 (0.00s)
+=== RUN   TestHookPrograms
+--- PASS: TestHookPrograms (0.01s)
+=== RUN   TestIRQAddrs
+--- PASS: TestIRQAddrs (0.00s)
+=== RUN   TestX86Object
+--- PASS: TestX86Object (0.39s)
+=== RUN   TestLoadMissingTarget
+--- PASS: TestLoadMissingTarget (0.54s)
+=== RUN   TestCgroupsSeenFull
+--- PASS: TestCgroupsSeenFull (0.14s)
+PASS
+=== RUN   TestTraceShellPipeline
+--- PASS: TestTraceShellPipeline (0.78s)
+=== RUN   TestNonLeaderExec
+--- PASS: TestNonLeaderExec (0.81s)
+=== RUN   TestReaderSkipsBadRecord
+--- PASS: TestReaderSkipsBadRecord (0.00s)
+=== RUN   TestExitCode
+--- PASS: TestExitCode (0.00s)
+=== RUN   TestCheckCgroup
+--- PASS: TestCheckCgroup (0.00s)
+=== RUN   TestNoTrace
+--- PASS: TestNoTrace (0.01s)
+=== RUN   TestRunInterrupted
+=== RUN   TestRunInterrupted/SIGINT_passed_on
+    collect_test.go:350: Run returned 70.565534ms after the last signal
+=== RUN   TestRunInterrupted/SIGTERM_ignored,_then_kill
+    collect_test.go:350: Run returned 73.257419ms after the last signal
+--- PASS: TestRunInterrupted (1.95s)
+    --- PASS: TestRunInterrupted/SIGINT_passed_on (0.73s)
+    --- PASS: TestRunInterrupted/SIGTERM_ignored,_then_kill (1.23s)
+=== RUN   TestIgnoredSigint
+--- PASS: TestIgnoredSigint (1.02s)
+=== RUN   TestDuration
+sandbox-trace: stopped tracing after 1s; the command (pid 6383) is still running in /sys/fs/cgroup/sandbox-trace-6308
+sandbox-trace: warning: remove /sys/fs/cgroup/sandbox-trace-6308: device or resource busy; pids in its cgroup.procs: [6383]
+    collect_test.go:405: Run returned 71.996792ms after the stop
+sandbox-trace: stopped tracing after 500ms; the command (pid 6389) is still running in /sys/fs/cgroup/sandbox-trace-6308
+sandbox-trace: warning: remove /sys/fs/cgroup/sandbox-trace-6308: device or resource busy; pids in its cgroup.procs: [6389 6395 6396 6397 6398 6399 6400 6401 6402 6403 6404 6405 6406 6407 6408 6409 6410]
+    collect_test.go:430: Run returned 3.568616573s after the stop
+    collect_test.go:431: busy tree: 1049644 events kept, 405109 lost
+--- PASS: TestDuration (7.39s)
+=== RUN   TestChildOutlivesCommand
+--- PASS: TestChildOutlivesCommand (1.44s)
+=== RUN   TestHooksSubset
+--- PASS: TestHooksSubset (0.61s)
+=== RUN   TestNoHandles
+--- PASS: TestNoHandles (0.00s)
+=== RUN   TestTrackedMapFull
+    collect_test.go:560: tracked full 2, bio_inflight full 0
+--- PASS: TestTrackedMapFull (0.92s)
+=== RUN   TestDNSQueryAndResponse
+    collect_test.go:578: udp_recvmsg takes 4 arguments in this kernel's BTF
+--- PASS: TestDNSQueryAndResponse (1.91s)
+=== RUN   TestShortLivedCgroup
+    collect_test.go:659: wakeup-bytes 262144: exit 0, 1818 records, /sandbox-trace-short-6308 id 7952, 2 memory samples
+    collect_test.go:659: wakeup-bytes 0: exit 0, 1811 records, /sandbox-trace-short-6308 id 8076, 3 memory samples
+--- PASS: TestShortLivedCgroup (1.45s)
+=== RUN   TestMemSamples
+--- PASS: TestMemSamples (0.76s)
+=== RUN   TestSamplerSlowLookup
+--- PASS: TestSamplerSlowLookup (0.11s)
+=== RUN   TestSamplerSamplesNewCgroupAtOnce
+--- PASS: TestSamplerSamplesNewCgroupAtOnce (0.00s)
+PASS
+=== RUN   TestRunExitStatus
+--- PASS: TestRunExitStatus (1.48s)
+PASS

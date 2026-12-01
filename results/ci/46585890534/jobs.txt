@@ -1,0 +1,18 @@
+# CI run 46585890534 of the ci workflow: the push of b27f815 to main, the
+# squash merge of PR #112. Read on the Mac on 2026-12-01 with read-only
+# gh api calls. GitHub deletes run logs after 90 days, so this directory
+# keeps the job list (this file) and excerpts of the three integration
+# logs (integration-*.txt).
+$ gh api repos/dbabi/sandbox-trace/actions/runs/46585890534 --jq '{name, event, head_branch, head_sha, run_attempt, status, conclusion, created_at, updated_at}'
+{"conclusion":"success","created_at":"2026-12-01T05:50:21Z","event":"push","head_branch":"main","head_sha":"b27f815d7432928229abd1547b587c8ab70a5692","name":"ci","run_attempt":1,"status":"completed","updated_at":"2026-12-01T05:53:00Z"}
+
+$ gh api 'repos/dbabi/sandbox-trace/actions/runs/46585890534/jobs?per_page=100' --jq '"jobs: \(.total_count)", (.jobs[] | "\(.id)  \(.name)  \(.conclusion)  runs-on \(.labels | join(","))  \(.started_at) to \(.completed_at)")'
+jobs: 8
+142431569648  unit (ubuntu-26.04-arm)  success  runs-on ubuntu-26.04-arm  2026-12-01T05:50:27Z to 2026-12-01T05:51:13Z
+142431569974  integration-amd64  success  runs-on ubuntu-26.04  2026-12-01T05:50:24Z to 2026-12-01T05:51:24Z
+142431569981  macos  success  runs-on macos-26  2026-12-01T05:51:29Z to 2026-12-01T05:52:13Z
+142431569994  integration (ubuntu-24.04-arm)  success  runs-on ubuntu-24.04-arm  2026-12-01T05:50:40Z to 2026-12-01T05:51:37Z
+142431569998  unit (ubuntu-26.04)  success  runs-on ubuntu-26.04  2026-12-01T05:51:16Z to 2026-12-01T05:52:08Z
+142431570020  lint  success  runs-on ubuntu-26.04  2026-12-01T05:50:24Z to 2026-12-01T05:51:25Z
+142431570121  integration (ubuntu-26.04-arm)  success  runs-on ubuntu-26.04-arm  2026-12-01T05:50:27Z to 2026-12-01T05:51:24Z
+142432336418  test  success  runs-on ubuntu-26.04  2026-12-01T05:52:57Z to 2026-12-01T05:53:00Z
