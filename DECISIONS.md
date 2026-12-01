@@ -106,12 +106,18 @@ to files under `results/`.
 20. **The DNS validation uses a loopback-only stub (`tools/dnsstub`, port
     18141).** It never touches a real resolver (brief rule 7); the tool
     refuses non-loopback addresses.
-21. **The `favordynmods` hypothesis was tested and rejected.** Remounting
-    cgroup2 with it barely moved runc's RCU waits (median 0.47 → 0.33 ms).
-    A bpftrace stack probe found the real sources:
-    `synchronize_rcu_expedited` in `namespace_unlock`, reached from `umount`
-    and closes of detached mount trees
+21. **`favordynmods` does not explain runc's expedited RCU waits.**
+    With cgroup2 remounted with it, they kept their range, 0.2 to 2.0 ms
+    per start (median 0.65 ms off, 0.46 ms on, 15 interleaved starts
+    each). A bpftrace stack probe found their
+    source: `synchronize_rcu_expedited` in `namespace_unlock`, reached from
+    `umount` and closes of detached mount trees
     ([results/rcu/](results/rcu/), [results/favordynmods/](results/favordynmods/)).
+    The first pass did not test the option: its remount to off left it on,
+    so only its first "off" start ran with it off
+    ([remount.txt](results/favordynmods/remount.txt)). No start of the
+    second pass had runc's `write` wait for `rcu_preempt`, so whether the
+    option removes that wait is still open.
 22. **No Perfetto/Chrome export in v0.** The brief lists it under "later".
     The JSON report already holds every critical-path segment, so the
     export is a formatter.

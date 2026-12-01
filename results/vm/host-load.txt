@@ -15,3 +15,5 @@
        { 816.58 621.18 366.44 }  (just after the first make integration of the merged code; its 50 ms sleep took 152 ms)
        { 42.59 45.45 133.50 }    (just before the second runtimes pass)
 17:12  { 22.75 39.70 126.35 }    (just after it; its SUMMARY.txt ends 00:12:20 UTC)
+19:33  { 70.66 47.76 47.60 }    (just before the favordynmods pass with the fixed remount)
+19:33  { 61.13 48.79 48.02 }    (just after it)

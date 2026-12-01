@@ -1,12 +1,12 @@
 runc cold start (Alpine /bin/true), 15 runs per mode, interleaved; kernel 7.0.0-38-generic
-cgroup2 base options: nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
+cgroup2 base options: nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting; findmnt checked favordynmods after each remount
 favordynmods     untraced_med     traced_med  rcu_wait_on_crit_path
-off                   23200us        21474us                  467us
-on                    20845us        24910us                  332us
+off                   20763us        23909us                  647us
+on                    25056us        25203us                  458us
 
-off untraced_us: 42487 17047 21959 32224 24104 16593 21019 19072 29562 23769 23200 31304 20591 37683 18402 
-off traced_us:   62169 17482 19275 20678 21474 16187 17419 25041 35720 20601 52839 28688 28631 20058 25861 
-off rcu_us:      6326 174 188 192 478 117 104 308 2066 529 1672 467 1472 381 488 
-on untraced_us: 21649 13864 20203 33254 20507 13648 18402 21467 17716 24440 22230 23666 18411 24547 20845 
-on traced_us:   37298 14533 40769 26098 25337 15614 17523 23718 19884 23562 24910 29488 20970 69365 51897 
-on rcu_us:      267 126 302 290 506 174 278 1450 618 332 561 690 192 2127 1504 
+off untraced_us: 271359 22849 18284 66679 17562 18795 118952 20763 18447 18646 20830 34877 33731 20527 11615 
+off traced_us:   664566 29077 23909 35808 20013 20282 23392 19089 20006 19534 24800 33228 25331 166507 13674 
+off rcu_us:      470 703 581 1013 940 602 1195 228 428 647 326 1169 1075 2036 224 
+on untraced_us: 43023 63197 60675 28291 30761 67574 18924 17444 25056 17309 18885 20813 35380 16302 21706 
+on traced_us:   41002 48307 25703 26186 22920 29507 19916 16882 21001 25203 31147 21378 25311 17436 18442 
+on rcu_us:      2028 998 1166 455 1091 1578 339 348 205 837 434 321 458 315 461 

@@ -71,18 +71,21 @@ Findings from these traces:
 
 - **runc** spends 68% of its critical path in the parent `runc` process and
   27% in the container process (`runc:[2:INIT]`, which execs `/bin/true`)
-  ([runc-10](results/runtimes/runc-10.txt)). In every start, runc blocks in
-  `write` until `rcu_preempt`, the RCU grace-period thread, wakes it: 2.1
-  to 7.8 ms per start, median 5.5 ms
+  ([runc-10](results/runtimes/runc-10.txt)). In every start of this pass,
+  runc blocks in `write` until `rcu_preempt`, the RCU grace-period thread,
+  wakes it: 2.1 to 7.8 ms per start, median 5.5 ms
   ([results/rcu/runc-write-waits.txt](results/rcu/runc-write-waits.txt)).
   Its other blocked waits include expedited RCU grace periods from
   mount-namespace teardown. A bpftrace stack probe found them
   in `synchronize_rcu_expedited` called from `namespace_unlock`, reached
   from `umount` and from `close()` of detached mount trees
-  (`dissolve_on_fput`). These waits take 0.1 to 6.3 ms per start (median
-  0.47 ms). Remounting cgroup2 with `favordynmods` did not change them much
-  (median 0.33 ms), so they are not the cgroup migration lock. Sources:
-  [results/rcu/](results/rcu/), [results/favordynmods/SUMMARY.txt](results/favordynmods/SUMMARY.txt).
+  (`dissolve_on_fput`). A later pass started runc 15 times with cgroup2's
+  `favordynmods` option off and 15 times with it on, interleaved. These
+  waits took 0.2 to 2.0 ms per start both ways, median 0.65 ms off and
+  0.46 ms on. No start of that pass had the `write` wait, off or on, so
+  it does not show whether the option removes that wait. Sources:
+  [results/rcu/](results/rcu/), [results/favordynmods/SUMMARY.txt](results/favordynmods/SUMMARY.txt),
+  [rcu-rows.txt](results/favordynmods/rcu-rows.txt).
 - **crun** is 4x faster than runc (3.8 against 16.2 ms untraced). 60% of
   its traced wall time is CPU inside syscalls, and 2.2% is blocked
   (medians).
