@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-29. v0 is done. Waiting on the owner to decide about
+Updated 2026-12-01. v0 is done. Waiting on the owner to decide about
 publishing.
 
 ## v0 "done when" checklist
@@ -83,6 +83,9 @@ clock read traps under nested virt, so these are better on bare metal:
   runtime runs with nested virt on. A later nested pass (24 starts, incl.
   runsc-kvm) ran clean, and so did the one of 2026-12-01, so the trigger
   is unknown.
-- Benchmarks are noisy: the host ran other heavy jobs and VMs (load 33–80
-  on 18 cores, [results/vm/host-load.txt](results/vm/host-load.txt)). All
-  comparisons are interleaved medians.
+- Benchmarks are noisy: the host ran other heavy jobs and VMs. Its
+  1-minute load average on 18 cores was 33 to 80 in the first runs, 23 to
+  43 around the second runtimes pass, 354 to 406 around the stdio test and
+  57 to 60 around the nested pass
+  ([results/vm/host-load.txt](results/vm/host-load.txt)). All comparisons
+  are interleaved medians.
