@@ -1,0 +1,613 @@
+# The README quickstart on a fresh Ubuntu 26.04 arm64 VM, with the code at
+# b27f815 (main on 2026-12-01): Go first, then steps 1 to 3.
+# Result: steps 1 to 3 exit 0. From the first command (apt-get update)
+# to the end of the trace took 34.0 s. Steps 1 to 3 alone took
+# 11.3 s. An earlier run on another fresh VM took 114.2 s and 26.1 s
+# (table below). All four times are under the README's 5-minute target.
+# MAC addresses are redacted: 52:55:55:xx:xx:xx keeps only the first three
+# bytes.
+#
+# Go comes from Ubuntu, as the README's two Go commands (sudo apt-get
+# update, sudo apt-get install -y golang-go) give it: go1.26.8. That meets
+# the go.mod line "go 1.26.0", so go install downloads no other toolchain.
+# go version -m, at the end, shows that go1.26.8 built the binary.
+#
+# Where this run differs from the README:
+# - go version runs after the Go install, to show the toolchain (0.006 s
+#   and 0.003 s in the table below).
+# - go install names commit b27f815 instead of @latest, so the run can be
+#   repeated. main was b27f815 right after the run (git ls-remote below),
+#   so @latest with GOPROXY=direct builds the same commit.
+# - go install runs with GOPROXY=direct, because this network cannot reach
+#   proxy.golang.org (the first curl below; curl exit 28 is a timeout). So
+#   go fetches each module from its own host instead of the proxy.
+# - Step 4 (a container start with runc) did not run.
+#
+# The VM: a temporary Lima VM, sandbox-trace-qs, from Lima's ubuntu-26.04
+# image. It has no mounts, no port forwards and no containerd. The guest
+# user is "user", so no host user name shows in the output. Each run had
+# its own fresh VM, deleted after the run. Below, <guest home> stands for
+# the guest user's home directory, which the yaml set: this file names no
+# home path. The yaml:
+#   vmType: vz
+#   nestedVirtualization: false
+#   cpus: 4
+#   memory: 4GiB
+#   disk: 10GiB
+#   base:
+#   - template://_images/ubuntu-26.04
+#   mounts: []
+#   ssh:
+#     localPort: 18142
+#     loadDotSSHPubKeys: false
+#   portForwards:
+#   - guestIP: "0.0.0.0"
+#     guestIPMustBeZero: false
+#     guestPortRange: [1, 65535]
+#     ignore: true
+#   containerd:
+#     system: false
+#     user: false
+#   user:
+#     name: user
+#     comment: user
+#     home: <guest home>
+# On the Mac (limactl version 2.3.0):
+#   limactl create --name=sandbox-trace-qs --tty=false /tmp/sandbox-trace-qs.yaml && limactl start sandbox-trace-qs
+#   limactl copy /tmp/sandbox-trace-qs.sh sandbox-trace-qs:/tmp/sandbox-trace-qs.sh
+#   limactl shell --workdir <guest home> sandbox-trace-qs -- bash -l /tmp/sandbox-trace-qs.sh > /tmp/sandbox-trace-qs.out 2>&1 < /dev/null
+#   limactl delete -f sandbox-trace-qs
+# The script runs each command below as the guest user, in a login shell,
+# and times it with bash's time builtin:
+#   set -u
+#   exec 2>&1
+#   export TIMEFORMAT='time: real %3Rs  user %3Us  sys %3Ss'
+#   step() {
+#     printf '$ %s\n' "$1"
+#     time { eval "$1" 2>&1; rc=$?; }
+#     printf 'exit=%d\n' "$rc"
+#   }
+# The two wall totals in the table are sums of its step times: all eight
+# steps for apt-get update to the end of the trace, and the five rows
+# marked 1. to 3. for steps 1 to 3.
+#
+# Times in seconds (real). Run 2 is the transcript below.
+#   step                                          run 1    run 2
+#   sudo apt-get update                          72.037    8.219
+#   sudo apt-get install -y golang-go            16.124   14.523
+#   go version                                    0.006    0.003
+#   1. go install                                24.703    9.871
+#   1. sudo install                               0.008    0.008
+#   1. sandbox-trace version                      0.001    0.002
+#   2. sudo sandbox-trace check                   0.547    0.542
+#   3. sudo sandbox-trace run -- /bin/sleep 0.2   0.814    0.836
+#   wall, apt-get update to the end of the trace  114.2     34.0
+#   wall, steps 1 to 3                             26.1     11.3
+# Run 1 started at 10:04:52Z on another fresh VM, with the same steps (its
+# cloud-init status had no --long). Its script had no exec 2>&1, and ssh
+# carries stdout and stderr apart, so its time lines came back out of
+# place. They are still in step order, and they add up to its two wall
+# times. At the end of this file are its command, exit, time, version and
+# check lines, in the order they came back. apt-get update took 72.0 s in
+# run 1 and 8.2 s in run 2. This file does not say why.
+#
+# Notes on the output:
+# - The VM has no TTY, so debconf falls back to its Noninteractive
+#   frontend and says so.
+# - dpkg ends its lines with CR LF and redraws its progress with CR. Here
+#   CR LF became LF, and a progress line keeps only its last state, as a
+#   terminal shows it.
+# - cloud-init status exits 2 ("degraded done"). It lists deprecated keys
+#   in Lima's cloud-config and a failed network interface rename. Both
+#   come from the VM's boot, before the first step.
+# - Mac load average (1 minute): 15.76 before run 1 and 13.26 after,
+#   16.03 before run 2 and 12.03 after. The Mac is shared.
+#
+# On the Mac, after run 2:
+$ date -u +%Y-%m-%dT%H:%M:%SZ
+2026-12-01T10:09:25Z
+$ curl -s -o /dev/null -m 10 -w "%{http_code}\n" https://proxy.golang.org/github.com/cilium/ebpf/@v/list
+000
+exit=28
+$ curl -s -o /dev/null -m 10 -w "%{http_code}\n" https://sum.golang.org/lookup/github.com/cilium/ebpf@v0.22.0
+200
+exit=0
+$ git ls-remote https://github.com/dbabi/sandbox-trace.git refs/heads/main
+b27f815d7432928229abd1547b587c8ab70a5692	refs/heads/main
+exit=0
+# In the VM, run 2:
+$ date -u +%Y-%m-%dT%H:%M:%SZ
+2026-12-01T10:07:53Z
+time: real 0.002s  user 0.001s  sys 0.001s
+exit=0
+$ uname -rm
+7.0.0-38-generic aarch64
+time: real 0.002s  user 0.002s  sys 0.000s
+exit=0
+$ . /etc/os-release; echo "$PRETTY_NAME"
+Ubuntu 26.04.1 LTS
+time: real 0.000s  user 0.000s  sys 0.000s
+exit=0
+$ nproc; free -m | head -2
+4
+               total        used        free      shared  buff/cache   available
+Mem:            3895         436        3125           0         479        3459
+time: real 0.005s  user 0.000s  sys 0.005s
+exit=0
+$ command -v go || echo "no go on PATH"
+no go on PATH
+time: real 0.000s  user 0.000s  sys 0.000s
+exit=0
+$ cloud-init status --wait --long
+status: done
+extended_status: degraded done
+boot_status_code: enabled-by-generator
+last_update: Thu, 01 Jan 1970 00:00:08 +0000
+detail: DataSourceNoCloud [seed=/dev/vdb]
+errors: []
+recoverable_errors:
+DEPRECATED:
+	- Deprecated cloud-config provided: users.0.ssh-authorized-keys:  Deprecated in version 18.3. Use **ssh_authorized_keys** instead., users.0.uid:  Changed in version 22.3. The use of ``string`` type is deprecated. Use an ``integer`` instead.
+	- Deprecated cloud-config provided: users.0.ssh-authorized-keys:  Deprecated in version 18.3. Use **ssh_authorized_keys** instead., users.0.uid:  Changed in version 22.3. The use of ``string`` type is deprecated. Use an ``integer`` instead.
+WARNING:
+	- Failed to rename devices: Failed to apply network config names: [busy] Error renaming mac=52:55:55:xx:xx:xx from enp0s1 to eth0
+	- Unable to rename interfaces: [['52:55:55:xx:xx:xx', 'eth0', None, None]] due to errors: ['[busy] Error renaming mac=52:55:55:xx:xx:xx from enp0s1 to eth0']
+	- Unable to rename interfaces: [['52:55:55:xx:xx:xx', 'eth0', None, None]] due to errors: ['[busy] Error renaming mac=52:55:55:xx:xx:xx from enp0s1 to eth0']
+	- Failed to rename devices: Failed to apply network config names: [busy] Error renaming mac=52:55:55:xx:xx:xx from enp0s1 to eth0
+	- Failed to rename devices: Failed to apply network config names: [busy] Error renaming mac=52:55:55:xx:xx:xx from enp0s1 to eth0
+	- Unable to rename interfaces: [['52:55:55:xx:xx:xx', 'eth0', None, None]] due to errors: ['[busy] Error renaming mac=52:55:55:xx:xx:xx from enp0s1 to eth0']
+	- Unable to rename interfaces: [['52:55:55:xx:xx:xx', 'eth0', None, None]] due to errors: ['[busy] Error renaming mac=52:55:55:xx:xx:xx from enp0s1 to eth0']
+	- Failed to rename devices: Failed to apply network config names: [busy] Error renaming mac=52:55:55:xx:xx:xx from enp0s1 to eth0
+time: real 0.176s  user 0.136s  sys 0.024s
+exit=2
+# --- timed steps start
+$ sudo apt-get update
+Get:1 http://security.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+Hit:2 http://archive.ubuntu.com/ubuntu resolute InRelease
+Get:3 http://archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+Get:4 http://security.ubuntu.com/ubuntu resolute-security/main arm64 Packages [813 kB]
+Get:5 http://archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+Get:6 http://archive.ubuntu.com/ubuntu resolute/universe arm64 Packages [16.2 MB]
+Get:7 http://security.ubuntu.com/ubuntu resolute-security/main Translation-en [167 kB]
+Get:8 http://security.ubuntu.com/ubuntu resolute-security/main arm64 Components [45.0 kB]
+Get:9 http://security.ubuntu.com/ubuntu resolute-security/universe arm64 Packages [218 kB]
+Get:10 http://security.ubuntu.com/ubuntu resolute-security/universe Translation-en [75.0 kB]
+Get:11 http://security.ubuntu.com/ubuntu resolute-security/universe arm64 Components [62.9 kB]
+Get:12 http://security.ubuntu.com/ubuntu resolute-security/universe arm64 c-n-f Metadata [3476 B]
+Get:13 http://security.ubuntu.com/ubuntu resolute-security/restricted arm64 Packages [830 kB]
+Get:14 http://security.ubuntu.com/ubuntu resolute-security/restricted Translation-en [128 kB]
+Get:15 http://security.ubuntu.com/ubuntu resolute-security/multiverse arm64 Packages [20.0 kB]
+Get:16 http://security.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [3728 B]
+Get:17 http://security.ubuntu.com/ubuntu resolute-security/multiverse arm64 Components [212 B]
+Get:18 http://security.ubuntu.com/ubuntu resolute-security/multiverse arm64 c-n-f Metadata [120 B]
+Get:19 http://archive.ubuntu.com/ubuntu resolute/universe Translation-en [6329 kB]
+Get:20 http://archive.ubuntu.com/ubuntu resolute/universe arm64 Components [3947 kB]
+Get:21 http://archive.ubuntu.com/ubuntu resolute/universe arm64 c-n-f Metadata [306 kB]
+Get:22 http://archive.ubuntu.com/ubuntu resolute/multiverse arm64 Packages [245 kB]
+Get:23 http://archive.ubuntu.com/ubuntu resolute/multiverse Translation-en [127 kB]
+Get:24 http://archive.ubuntu.com/ubuntu resolute/multiverse arm64 Components [44.1 kB]
+Get:25 http://archive.ubuntu.com/ubuntu resolute/multiverse arm64 c-n-f Metadata [7076 B]
+Get:26 http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages [971 kB]
+Get:27 http://archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [207 kB]
+Get:28 http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Components [108 kB]
+Get:29 http://archive.ubuntu.com/ubuntu resolute-updates/universe arm64 Packages [391 kB]
+Get:30 http://archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [127 kB]
+Get:31 http://archive.ubuntu.com/ubuntu resolute-updates/universe arm64 Components [185 kB]
+Get:32 http://archive.ubuntu.com/ubuntu resolute-updates/universe arm64 c-n-f Metadata [4624 B]
+Get:33 http://archive.ubuntu.com/ubuntu resolute-updates/restricted arm64 Packages [855 kB]
+Get:34 http://archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [132 kB]
+Get:35 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse arm64 Packages [21.3 kB]
+Get:36 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [4168 B]
+Get:37 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse arm64 Components [216 B]
+Get:38 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse arm64 c-n-f Metadata [256 B]
+Get:39 http://archive.ubuntu.com/ubuntu resolute-backports/main arm64 Components [212 B]
+Get:40 http://archive.ubuntu.com/ubuntu resolute-backports/main arm64 c-n-f Metadata [112 B]
+Get:41 http://archive.ubuntu.com/ubuntu resolute-backports/universe arm64 Packages [3136 B]
+Get:42 http://archive.ubuntu.com/ubuntu resolute-backports/universe Translation-en [7988 B]
+Get:43 http://archive.ubuntu.com/ubuntu resolute-backports/universe arm64 Components [1056 B]
+Get:44 http://archive.ubuntu.com/ubuntu resolute-backports/universe arm64 c-n-f Metadata [116 B]
+Get:45 http://archive.ubuntu.com/ubuntu resolute-backports/restricted arm64 Components [216 B]
+Get:46 http://archive.ubuntu.com/ubuntu resolute-backports/restricted arm64 c-n-f Metadata [120 B]
+Get:47 http://archive.ubuntu.com/ubuntu resolute-backports/multiverse arm64 Components [216 B]
+Get:48 http://archive.ubuntu.com/ubuntu resolute-backports/multiverse arm64 c-n-f Metadata [120 B]
+Fetched 33.0 MB in 5s (6416 kB/s)
+Reading package lists...
+time: real 8.219s  user 4.770s  sys 0.371s
+exit=0
+$ sudo apt-get install -y golang-go
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following additional packages will be installed:
+  binutils-gold binutils-gold-aarch64-linux-gnu cpp cpp-15
+  cpp-15-aarch64-linux-gnu cpp-aarch64-linux-gnu g++ g++-15
+  g++-15-aarch64-linux-gnu g++-aarch64-linux-gnu gcc gcc-15
+  gcc-15-aarch64-linux-gnu gcc-15-base gcc-aarch64-linux-gnu golang-1.26-go
+  golang-1.26-src golang-src libasan8 libcc1-0 libgcc-15-dev libgomp1
+  libhwasan0 libisl23 libitm1 liblsan0 libmpc3 libpkgconf7 libstdc++-15-dev
+  libtsan2 libubsan1 pkgconf pkgconf-bin
+Suggested packages:
+  cpp-doc gcc-15-locales cpp-15-doc gcc-15-doc gcc-multilib make autoconf
+  automake libtool flex bison gdb gcc-doc gdb-aarch64-linux-gnu bzr | brz
+  mercurial subversion libstdc++-15-doc
+The following NEW packages will be installed:
+  binutils-gold binutils-gold-aarch64-linux-gnu cpp cpp-15
+  cpp-15-aarch64-linux-gnu cpp-aarch64-linux-gnu g++ g++-15
+  g++-15-aarch64-linux-gnu g++-aarch64-linux-gnu gcc gcc-15
+  gcc-15-aarch64-linux-gnu gcc-15-base gcc-aarch64-linux-gnu golang-1.26-go
+  golang-1.26-src golang-go golang-src libasan8 libcc1-0 libgcc-15-dev
+  libgomp1 libhwasan0 libisl23 libitm1 liblsan0 libmpc3 libpkgconf7
+  libstdc++-15-dev libtsan2 libubsan1 pkgconf pkgconf-bin
+0 upgraded, 34 newly installed, 0 to remove and 94 not upgraded.
+Need to get 110 MB of archives.
+After this operation, 467 MB of additional disk space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu resolute/main arm64 binutils-gold-aarch64-linux-gnu arm64 2.44-3build1 [2021 kB]
+Get:2 http://archive.ubuntu.com/ubuntu resolute/main arm64 binutils-gold arm64 2.44-3build1 [2182 B]
+Get:3 http://archive.ubuntu.com/ubuntu resolute/main arm64 gcc-15-base arm64 15.2.0-16ubuntu1 [39.0 kB]
+Get:4 http://archive.ubuntu.com/ubuntu resolute/main arm64 libisl23 arm64 0.27-1build1 [676 kB]
+Get:5 http://archive.ubuntu.com/ubuntu resolute/main arm64 libmpc3 arm64 1.3.1-3 [55.7 kB]
+Get:6 http://archive.ubuntu.com/ubuntu resolute/main arm64 cpp-15-aarch64-linux-gnu arm64 15.2.0-16ubuntu1 [11.7 MB]
+Get:7 http://archive.ubuntu.com/ubuntu resolute/main arm64 cpp-15 arm64 15.2.0-16ubuntu1 [1030 B]
+Get:8 http://archive.ubuntu.com/ubuntu resolute/main arm64 cpp-aarch64-linux-gnu arm64 4:15.2.0-5ubuntu1 [5840 B]
+Get:9 http://archive.ubuntu.com/ubuntu resolute/main arm64 cpp arm64 4:15.2.0-5ubuntu1 [22.4 kB]
+Get:10 http://archive.ubuntu.com/ubuntu resolute/main arm64 libcc1-0 arm64 16-20260322-1ubuntu1 [51.3 kB]
+Get:11 http://archive.ubuntu.com/ubuntu resolute/main arm64 libgomp1 arm64 16-20260322-1ubuntu1 [154 kB]
+Get:12 http://archive.ubuntu.com/ubuntu resolute/main arm64 libitm1 arm64 16-20260322-1ubuntu1 [27.8 kB]
+Get:13 http://archive.ubuntu.com/ubuntu resolute/main arm64 libasan8 arm64 16-20260322-1ubuntu1 [2999 kB]
+Get:14 http://archive.ubuntu.com/ubuntu resolute/main arm64 liblsan0 arm64 16-20260322-1ubuntu1 [1336 kB]
+Get:15 http://archive.ubuntu.com/ubuntu resolute/main arm64 libtsan2 arm64 16-20260322-1ubuntu1 [2744 kB]
+Get:16 http://archive.ubuntu.com/ubuntu resolute/main arm64 libubsan1 arm64 16-20260322-1ubuntu1 [1193 kB]
+Get:17 http://archive.ubuntu.com/ubuntu resolute/main arm64 libhwasan0 arm64 16-20260322-1ubuntu1 [1668 kB]
+Get:18 http://archive.ubuntu.com/ubuntu resolute/main arm64 libgcc-15-dev arm64 15.2.0-16ubuntu1 [2600 kB]
+Get:19 http://archive.ubuntu.com/ubuntu resolute/main arm64 gcc-15-aarch64-linux-gnu arm64 15.2.0-16ubuntu1 [23.1 MB]
+Get:20 http://archive.ubuntu.com/ubuntu resolute/main arm64 gcc-15 arm64 15.2.0-16ubuntu1 [528 kB]
+Get:21 http://archive.ubuntu.com/ubuntu resolute/main arm64 gcc-aarch64-linux-gnu arm64 4:15.2.0-5ubuntu1 [1206 B]
+Get:22 http://archive.ubuntu.com/ubuntu resolute/main arm64 gcc arm64 4:15.2.0-5ubuntu1 [5004 B]
+Get:23 http://archive.ubuntu.com/ubuntu resolute/main arm64 libstdc++-15-dev arm64 15.2.0-16ubuntu1 [2872 kB]
+Get:24 http://archive.ubuntu.com/ubuntu resolute/main arm64 g++-15-aarch64-linux-gnu arm64 15.2.0-16ubuntu1 [13.2 MB]
+Get:25 http://archive.ubuntu.com/ubuntu resolute/main arm64 g++-15 arm64 15.2.0-16ubuntu1 [26.7 kB]
+Get:26 http://archive.ubuntu.com/ubuntu resolute/main arm64 g++-aarch64-linux-gnu arm64 4:15.2.0-5ubuntu1 [956 B]
+Get:27 http://archive.ubuntu.com/ubuntu resolute/main arm64 g++ arm64 4:15.2.0-5ubuntu1 [1086 B]
+Get:28 http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 golang-1.26-src all 1.26.8-1~ubuntu0.26.04.2 [24.4 MB]
+Get:29 http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 golang-1.26-go arm64 1.26.8-1~ubuntu0.26.04.2 [18.5 MB]
+Get:30 http://archive.ubuntu.com/ubuntu resolute/main arm64 golang-src all 2:1.26~1 [3938 B]
+Get:31 http://archive.ubuntu.com/ubuntu resolute/main arm64 golang-go arm64 2:1.26~1 [38.8 kB]
+Get:32 http://archive.ubuntu.com/ubuntu resolute/main arm64 libpkgconf7 arm64 2.5.1-4 [38.6 kB]
+Get:33 http://archive.ubuntu.com/ubuntu resolute/main arm64 pkgconf-bin arm64 2.5.1-4 [22.4 kB]
+Get:34 http://archive.ubuntu.com/ubuntu resolute/main arm64 pkgconf arm64 2.5.1-4 [20.0 kB]
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+debconf: unable to initialize frontend: Teletype
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Noninteractive
+Fetched 110 MB in 5s (21.0 MB/s)
+Selecting previously unselected package binutils-gold-aarch64-linux-gnu.
+(Reading database ... 97300 files and directories currently installed.)
+Preparing to unpack .../00-binutils-gold-aarch64-linux-gnu_2.44-3build1_arm64.deb ...
+Unpacking binutils-gold-aarch64-linux-gnu (2.44-3build1) ...
+Selecting previously unselected package binutils-gold.
+Preparing to unpack .../01-binutils-gold_2.44-3build1_arm64.deb ...
+Unpacking binutils-gold (2.44-3build1) ...
+Selecting previously unselected package gcc-15-base:arm64.
+Preparing to unpack .../02-gcc-15-base_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking gcc-15-base:arm64 (15.2.0-16ubuntu1) ...
+Selecting previously unselected package libisl23:arm64.
+Preparing to unpack .../03-libisl23_0.27-1build1_arm64.deb ...
+Unpacking libisl23:arm64 (0.27-1build1) ...
+Selecting previously unselected package libmpc3:arm64.
+Preparing to unpack .../04-libmpc3_1.3.1-3_arm64.deb ...
+Unpacking libmpc3:arm64 (1.3.1-3) ...
+Selecting previously unselected package cpp-15-aarch64-linux-gnu.
+Preparing to unpack .../05-cpp-15-aarch64-linux-gnu_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking cpp-15-aarch64-linux-gnu (15.2.0-16ubuntu1) ...
+Selecting previously unselected package cpp-15.
+Preparing to unpack .../06-cpp-15_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking cpp-15 (15.2.0-16ubuntu1) ...
+Selecting previously unselected package cpp-aarch64-linux-gnu.
+Preparing to unpack .../07-cpp-aarch64-linux-gnu_4%3a15.2.0-5ubuntu1_arm64.deb ...
+Unpacking cpp-aarch64-linux-gnu (4:15.2.0-5ubuntu1) ...
+Selecting previously unselected package cpp.
+Preparing to unpack .../08-cpp_4%3a15.2.0-5ubuntu1_arm64.deb ...
+Unpacking cpp (4:15.2.0-5ubuntu1) ...
+Selecting previously unselected package libcc1-0:arm64.
+Preparing to unpack .../09-libcc1-0_16-20260322-1ubuntu1_arm64.deb ...
+Unpacking libcc1-0:arm64 (16-20260322-1ubuntu1) ...
+Selecting previously unselected package libgomp1:arm64.
+Preparing to unpack .../10-libgomp1_16-20260322-1ubuntu1_arm64.deb ...
+Unpacking libgomp1:arm64 (16-20260322-1ubuntu1) ...
+Selecting previously unselected package libitm1:arm64.
+Preparing to unpack .../11-libitm1_16-20260322-1ubuntu1_arm64.deb ...
+Unpacking libitm1:arm64 (16-20260322-1ubuntu1) ...
+Selecting previously unselected package libasan8:arm64.
+Preparing to unpack .../12-libasan8_16-20260322-1ubuntu1_arm64.deb ...
+Unpacking libasan8:arm64 (16-20260322-1ubuntu1) ...
+Selecting previously unselected package liblsan0:arm64.
+Preparing to unpack .../13-liblsan0_16-20260322-1ubuntu1_arm64.deb ...
+Unpacking liblsan0:arm64 (16-20260322-1ubuntu1) ...
+Selecting previously unselected package libtsan2:arm64.
+Preparing to unpack .../14-libtsan2_16-20260322-1ubuntu1_arm64.deb ...
+Unpacking libtsan2:arm64 (16-20260322-1ubuntu1) ...
+Selecting previously unselected package libubsan1:arm64.
+Preparing to unpack .../15-libubsan1_16-20260322-1ubuntu1_arm64.deb ...
+Unpacking libubsan1:arm64 (16-20260322-1ubuntu1) ...
+Selecting previously unselected package libhwasan0:arm64.
+Preparing to unpack .../16-libhwasan0_16-20260322-1ubuntu1_arm64.deb ...
+Unpacking libhwasan0:arm64 (16-20260322-1ubuntu1) ...
+Selecting previously unselected package libgcc-15-dev:arm64.
+Preparing to unpack .../17-libgcc-15-dev_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking libgcc-15-dev:arm64 (15.2.0-16ubuntu1) ...
+Selecting previously unselected package gcc-15-aarch64-linux-gnu.
+Preparing to unpack .../18-gcc-15-aarch64-linux-gnu_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking gcc-15-aarch64-linux-gnu (15.2.0-16ubuntu1) ...
+Selecting previously unselected package gcc-15.
+Preparing to unpack .../19-gcc-15_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking gcc-15 (15.2.0-16ubuntu1) ...
+Selecting previously unselected package gcc-aarch64-linux-gnu.
+Preparing to unpack .../20-gcc-aarch64-linux-gnu_4%3a15.2.0-5ubuntu1_arm64.deb ...
+Unpacking gcc-aarch64-linux-gnu (4:15.2.0-5ubuntu1) ...
+Selecting previously unselected package gcc.
+Preparing to unpack .../21-gcc_4%3a15.2.0-5ubuntu1_arm64.deb ...
+Unpacking gcc (4:15.2.0-5ubuntu1) ...
+Selecting previously unselected package libstdc++-15-dev:arm64.
+Preparing to unpack .../22-libstdc++-15-dev_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking libstdc++-15-dev:arm64 (15.2.0-16ubuntu1) ...
+Selecting previously unselected package g++-15-aarch64-linux-gnu.
+Preparing to unpack .../23-g++-15-aarch64-linux-gnu_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking g++-15-aarch64-linux-gnu (15.2.0-16ubuntu1) ...
+Selecting previously unselected package g++-15.
+Preparing to unpack .../24-g++-15_15.2.0-16ubuntu1_arm64.deb ...
+Unpacking g++-15 (15.2.0-16ubuntu1) ...
+Selecting previously unselected package g++-aarch64-linux-gnu.
+Preparing to unpack .../25-g++-aarch64-linux-gnu_4%3a15.2.0-5ubuntu1_arm64.deb ...
+Unpacking g++-aarch64-linux-gnu (4:15.2.0-5ubuntu1) ...
+Selecting previously unselected package g++.
+Preparing to unpack .../26-g++_4%3a15.2.0-5ubuntu1_arm64.deb ...
+Unpacking g++ (4:15.2.0-5ubuntu1) ...
+Selecting previously unselected package golang-1.26-src.
+Preparing to unpack .../27-golang-1.26-src_1.26.8-1~ubuntu0.26.04.2_all.deb ...
+Unpacking golang-1.26-src (1.26.8-1~ubuntu0.26.04.2) ...
+Selecting previously unselected package golang-1.26-go.
+Preparing to unpack .../28-golang-1.26-go_1.26.8-1~ubuntu0.26.04.2_arm64.deb ...
+Unpacking golang-1.26-go (1.26.8-1~ubuntu0.26.04.2) ...
+Selecting previously unselected package golang-src.
+Preparing to unpack .../29-golang-src_2%3a1.26~1_all.deb ...
+Unpacking golang-src (2:1.26~1) ...
+Selecting previously unselected package golang-go:arm64.
+Preparing to unpack .../30-golang-go_2%3a1.26~1_arm64.deb ...
+Unpacking golang-go:arm64 (2:1.26~1) ...
+Selecting previously unselected package libpkgconf7:arm64.
+Preparing to unpack .../31-libpkgconf7_2.5.1-4_arm64.deb ...
+Unpacking libpkgconf7:arm64 (2.5.1-4) ...
+Selecting previously unselected package pkgconf-bin.
+Preparing to unpack .../32-pkgconf-bin_2.5.1-4_arm64.deb ...
+Unpacking pkgconf-bin (2.5.1-4) ...
+Selecting previously unselected package pkgconf:arm64.
+Preparing to unpack .../33-pkgconf_2.5.1-4_arm64.deb ...
+Unpacking pkgconf:arm64 (2.5.1-4) ...
+Setting up golang-1.26-src (1.26.8-1~ubuntu0.26.04.2) ...
+Setting up libpkgconf7:arm64 (2.5.1-4) ...
+Setting up binutils-gold-aarch64-linux-gnu (2.44-3build1) ...
+Setting up libgomp1:arm64 (16-20260322-1ubuntu1) ...
+Setting up libmpc3:arm64 (1.3.1-3) ...
+Setting up pkgconf-bin (2.5.1-4) ...
+Setting up libubsan1:arm64 (16-20260322-1ubuntu1) ...
+Setting up libhwasan0:arm64 (16-20260322-1ubuntu1) ...
+Setting up libasan8:arm64 (16-20260322-1ubuntu1) ...
+Setting up libtsan2:arm64 (16-20260322-1ubuntu1) ...
+Setting up libisl23:arm64 (0.27-1build1) ...
+Setting up gcc-15-base:arm64 (15.2.0-16ubuntu1) ...
+Setting up golang-src (2:1.26~1) ...
+Setting up libcc1-0:arm64 (16-20260322-1ubuntu1) ...
+Setting up liblsan0:arm64 (16-20260322-1ubuntu1) ...
+Setting up libitm1:arm64 (16-20260322-1ubuntu1) ...
+Setting up cpp-15-aarch64-linux-gnu (15.2.0-16ubuntu1) ...
+Setting up libgcc-15-dev:arm64 (15.2.0-16ubuntu1) ...
+Setting up binutils-gold (2.44-3build1) ...
+Setting up golang-1.26-go (1.26.8-1~ubuntu0.26.04.2) ...
+Setting up pkgconf:arm64 (2.5.1-4) ...
+Setting up cpp-aarch64-linux-gnu (4:15.2.0-5ubuntu1) ...
+Setting up libstdc++-15-dev:arm64 (15.2.0-16ubuntu1) ...
+Setting up cpp-15 (15.2.0-16ubuntu1) ...
+Setting up cpp (4:15.2.0-5ubuntu1) ...
+Setting up gcc-15-aarch64-linux-gnu (15.2.0-16ubuntu1) ...
+Setting up golang-go:arm64 (2:1.26~1) ...
+Setting up gcc-15 (15.2.0-16ubuntu1) ...
+Setting up g++-15-aarch64-linux-gnu (15.2.0-16ubuntu1) ...
+Setting up g++-15 (15.2.0-16ubuntu1) ...
+Setting up gcc-aarch64-linux-gnu (4:15.2.0-5ubuntu1) ...
+Setting up gcc (4:15.2.0-5ubuntu1) ...
+Setting up g++-aarch64-linux-gnu (4:15.2.0-5ubuntu1) ...
+Setting up g++ (4:15.2.0-5ubuntu1) ...
+update-alternatives: using /usr/bin/g++ to provide /usr/bin/c++ (c++) in auto mode
+Processing triggers for man-db (2.13.1-1build1) ...
+Processing triggers for libc-bin (2.43-2ubuntu2.4) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+debconf: unable to initialize frontend: Teletype
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Noninteractive
+
+Running kernel seems to be up-to-date (ABI upgrades are not detected).
+
+No services need to be restarted.
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+time: real 14.523s  user 5.556s  sys 3.501s
+exit=0
+$ go version
+go version go1.26.8 linux/arm64
+time: real 0.003s  user 0.000s  sys 0.003s
+exit=0
+$ GOPROXY=direct go install github.com/dbabi/sandbox-trace/cmd/sandbox-trace@b27f815d7432928229abd1547b587c8ab70a5692
+go: downloading github.com/dbabi/sandbox-trace v0.0.0-20261201055017-b27f815d7432
+go: downloading golang.org/x/sys v0.50.0
+go: downloading github.com/cilium/ebpf v0.22.0
+time: real 9.871s  user 13.120s  sys 1.960s
+exit=0
+$ sudo install -m 0755 "$(go env GOPATH)/bin/sandbox-trace" /usr/local/bin/sandbox-trace
+time: real 0.008s  user 0.004s  sys 0.004s
+exit=0
+$ sandbox-trace version
+sandbox-trace v0.0.0-20261201055017-b27f815d7432
+time: real 0.002s  user 0.002s  sys 0.000s
+exit=0
+$ sudo sandbox-trace check
+privileges               OK
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             OK
+hooks: syscalls          OK
+hooks: faults            OK
+hooks: block             OK
+hooks: dns               OK
+kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook; on 6.1 only sched and syscalls attach)
+irq-context wakeups      detected
+time: real 0.542s  user 0.030s  sys 0.024s
+exit=0
+$ sudo sandbox-trace run -- /bin/sleep 0.2
+sandbox-trace: /bin/sleep 0.2  (exit 0, kernel 7.0.0-38-generic/arm64)
+recorded by sandbox-trace v0.0.0-20261201055017-b27f815d7432   bpf sha256 abc3034e922747d9af89dbc79da0014bfdb86ecd48e3d2f3c0ce9a490880c754
+wall 201.55 ms   explained 100.0%   specific 0.7%   events 720   lost 0   skipped 0   map full: tracked 0, bio_inflight 0, cgroups_seen 0
+
+where the wall time went (critical path; sums to wall)
+  blocked                                           200.07 ms   99.3%  ####################
+  cpu: syscall                                        0.53 ms    0.3%  
+  cpu: user                                           0.49 ms    0.2%  
+  page fault                                          0.32 ms    0.2%  
+  sandbox-trace                                       0.11 ms    0.1%  
+  run-queue wait                                      0.03 ms    0.0%  
+
+top items on the critical path
+  blocked: clock_nanosleep (woken by irq)           200.07 ms   99.3%  ####################
+  cpu: user                                           0.49 ms    0.2%  
+  page fault: on-cpu                                  0.32 ms    0.2%  
+  cpu: syscall: execve                                0.17 ms    0.1%  
+  cpu: syscall: exit_group                            0.16 ms    0.1%  
+  sandbox-trace: shim                                 0.06 ms    0.0%  
+  cpu: syscall: mmap                                  0.06 ms    0.0%  
+  sandbox-trace: reap                                 0.04 ms    0.0%  
+  run-queue wait                                      0.03 ms    0.0%  
+  cpu: syscall: mprotect                              0.03 ms    0.0%  
+  ...                                                 0.12 ms    0.1%  (24 more)
+
+critical path by process (tgid, last name, last exec)
+  10786 sleep (/bin/sleep)                          201.44 ms   99.9%  ####################
+
+per cgroup (all threads, not only the critical path; bucket 5.04 ms)
+  [launch] /sandbox-trace-10778  pidns [4026531836]  procs 1 threads 1  active +0.02 ms..+201.51 ms
+    critical 201.51 ms  on-cpu 1.37 ms  run-queue 0.05 ms (3 waits, max 0.02 ms)
+    page faults 413 (major 0) 0.32 ms  syscalls 148 200.68 ms (on-cpu 0.56 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+    memory.current 1.7 MiB -> peak 1.9 MiB -> 1.7 MiB (41 samples)
+    top syscalls: clock_nanosleep 200.09 ms (on-cpu 0.01 ms) x1, execve 0.22 ms (on-cpu 0.19 ms) x1, exit_group 0.16 ms (on-cpu 0.16 ms) x1, mmap 0.06 ms (on-cpu 0.06 ms) x32, mprotect 0.03 ms (on-cpu 0.03 ms) x15
+    cpu |:                                      .|  (@ = 1 CPU busy)
+    mem |%@@############ ### ### ## ## ##### ####|  (@ = 1.9 MiB)
+
+per PID namespace (all threads, in any cgroup; memory and timelines are per cgroup only)
+  pidns 4026531836  procs 1 threads 1
+    critical 201.51 ms  on-cpu 1.37 ms  run-queue 0.05 ms (3 waits, max 0.02 ms)
+    page faults 413 (major 0) 0.32 ms  syscalls 148 200.68 ms (on-cpu 0.56 ms)  block I/O 0 req 0 B 0.00 ms  DNS 0 queries 0.00 ms (max 0.00 ms)
+
+timeline
+  +    0.266 ms  exec                       sleep            tid 10786   pidns 4026531836  /bin/sleep
+  +  201.512 ms  exit                       sleep            tid 10786   pidns 4026531836  
+time: real 0.836s  user 0.033s  sys 0.037s
+exit=0
+# --- timed steps end
+# wall, first command (apt-get update) to the end of the trace: 34.0 s
+# wall, go install to the end of the trace (README steps 1 to 3): 11.3 s
+$ go version -m /usr/local/bin/sandbox-trace | head -4
+/usr/local/bin/sandbox-trace: go1.26.8
+	path	github.com/dbabi/sandbox-trace/cmd/sandbox-trace
+	mod	github.com/dbabi/sandbox-trace	v0.0.0-20261201055017-b27f815d7432	h1:Ccr6stqXSHyjD/9KMywtNEgf1k2EN3lPvpL2QRVuJ7s=
+	dep	github.com/cilium/ebpf	v0.22.0	h1:v2ktp0roffpMOj2MMf3idtCQZOsAoC4BJbAJN+ke2bY=
+time: real 0.002s  user 0.001s  sys 0.002s
+exit=0
+$ date -u +%Y-%m-%dT%H:%M:%SZ
+2026-12-01T10:08:27Z
+time: real 0.001s  user 0.001s  sys 0.000s
+exit=0
+# Run 1: the command, exit, time, version and check lines of its raw
+# output, in the order they came back. The k-th time line is the k-th
+# command's.
+$ date -u +%Y-%m-%dT%H:%M:%SZ
+2026-12-01T10:04:52Z
+exit=0
+$ uname -rm
+time: real 0.001s  user 0.000s  sys 0.001s
+exit=0
+time: real 0.001s  user 0.000s  sys 0.001s
+$ . /etc/os-release; echo "$PRETTY_NAME"
+exit=0
+$ nproc; free -m | head -2
+time: real 0.000s  user 0.000s  sys 0.000s
+exit=0
+$ command -v go || echo "no go on PATH"
+time: real 0.004s  user 0.000s  sys 0.004s
+exit=0
+$ cloud-init status --wait
+time: real 0.000s  user 0.000s  sys 0.000s
+exit=2
+# --- timed steps start
+time: real 0.165s  user 0.133s  sys 0.027s
+$ sudo apt-get update
+exit=0
+$ sudo apt-get install -y golang-go
+time: real 72.037s  user 4.460s  sys 1.047s
+exit=0
+$ go version
+time: real 16.124s  user 5.451s  sys 3.480s
+go version go1.26.8 linux/arm64
+exit=0
+time: real 0.006s  user 0.005s  sys 0.000s
+$ GOPROXY=direct go install github.com/dbabi/sandbox-trace/cmd/sandbox-trace@b27f815d7432928229abd1547b587c8ab70a5692
+exit=0
+$ sudo install -m 0755 "$(go env GOPATH)/bin/sandbox-trace" /usr/local/bin/sandbox-trace
+time: real 24.703s  user 12.476s  sys 2.009s
+exit=0
+$ sandbox-trace version
+time: real 0.008s  user 0.003s  sys 0.005s
+sandbox-trace v0.0.0-20261201055017-b27f815d7432
+exit=0
+$ sudo sandbox-trace check
+time: real 0.001s  user 0.000s  sys 0.002s
+privileges               OK
+/sys/kernel/btf/vmlinux  OK
+cgroup v2                OK
+memory controller        OK
+hooks: sched             OK
+hooks: syscalls          OK
+hooks: faults            OK
+hooks: block             OK
+hooks: dns               OK
+kernel                   7.0.0-38-generic (README: arm64 needs 6.5+ for every hook; on 6.1 only sched and syscalls attach)
+irq-context wakeups      detected
+exit=0
+$ sudo sandbox-trace run -- /bin/sleep 0.2
+time: real 0.547s  user 0.023s  sys 0.032s
+exit=0
+time: real 0.814s  user 0.030s  sys 0.049s
+# --- timed steps end
+# wall, first command (apt-get update) to the end of the trace: 114.2 s
+# wall, go install to the end of the trace (README steps 1 to 3): 26.1 s
+$ go version -m /usr/local/bin/sandbox-trace | head -4
+/usr/local/bin/sandbox-trace: go1.26.8
+exit=0
+$ date -u +%Y-%m-%dT%H:%M:%SZ
+time: real 0.002s  user 0.000s  sys 0.003s
+2026-12-01T10:06:47Z
+exit=0
+time: real 0.001s  user 0.001s  sys 0.000s
