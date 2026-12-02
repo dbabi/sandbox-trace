@@ -70,7 +70,7 @@
 
 ## Milestones (each gate must pass before the next milestone starts)
 
-The GitHub milestones will have these titles, and each one's description will be its Gate cell. Effort assumes 1 engineer plus agents. On 2026-12-01 GitHub had the older plan: milestone 1 closed, then "2. Accuracy", "3. Exports and long runs", "4. More sandboxes" and "5. Release", which held all 71 open issues ([results/github-settings.txt]). The plan gives each open issue one place: 53 will move into milestones 2 to 7, and 18 will stay open for v2 with no milestone ([ARCHITECTURE.md], Out of scope for v1). 25 new issues will be filed: 24 for the gate items that no open issue covers, and 1 in milestone 4 to make `validate.sh` round its SUMMARY.txt values instead of cutting them (`validate.sh:58`). Six open issues have titles that no longer hold: #8, #19, #23, #29, #46 and #68. Each will stay open for the work its Build cell names, and will get a title that says so. These are GitHub changes, so they wait for the owner (Needs you, item 10).
+The GitHub milestones have these titles, and each one's description is its Gate cell (applied on 2026-12-01). Effort assumes 1 engineer plus agents. On 2026-12-01 the open issues per milestone were: 2: 23, 3: 9, 4: 27, 5: 7, 6: 4, 7: 8. The 18 issues that are out of scope for v1 stay open with the label `after-v1` and no milestone ([ARCHITECTURE.md], Out of scope for v1). 25 new issues were filed for the gate items that no open issue covered, including one in milestone 4 to make `validate.sh` round its SUMMARY.txt values instead of cutting them (`validate.sh:58`). Six open issues got titles that name their remaining work: #8, #19, #23, #29, #46 and #68.
 
 | Milestone | Build | Gate | Effort |
 |---|---|---|---|
@@ -113,10 +113,9 @@ These are the owner's calls: publishing, releases, money, accounts, outside peop
 9. **Distribution and announcement** (after milestone 7).
    - Why: package registries, image registries and public posts need accounts in your name.
    - Recommendation: ship v1 on GitHub Releases plus `go install` only. Announce `v1.0.0` once, with the quickstart, the benchmark table and Limitations. Add apt, Homebrew or an image only when users ask.
-10. **The milestone plan on GitHub** (now, before the pull request for #113 merges).
-    - Why: these are writes to your repository, and agents make none without your yes. On 2026-12-01 the milestones page showed the older plan ([results/github-settings.txt]), and README's Roadmap links it.
-    - The changes: set milestone 1's description to its Gate cell above; retitle milestones 2 to 5 and add 6 and 7, each with its Gate cell above as the description; move 53 open issues into them and take the 18 v2 issues out of every milestone; file the 25 new issues, each in its milestone, with the `validate.sh` rounding issue in milestone 4; retitle #8, #19, #23, #29, #46 and #68 to their remaining work.
-    - Recommendation: yes, before the pull request for #113 merges, so that the docs and the milestones page agree. Then recount the open issues in Milestones above, and update the dated sentences about the milestones page here and in README's Roadmap.
+10. **The milestone plan on GitHub** (done on 2026-12-01).
+    - The request for #113 asked for it, so it is applied: milestone 1's description, milestones 2 to 5 retitled and 6 and 7 added (each with its Gate cell), 53 open issues moved into them, 18 issues labelled `after-v1` with no milestone, 25 new issues filed, 33 scope comments on existing issues, and 6 issues retitled.
+    - Recommendation: check the milestones page against the Milestones table above; nothing else is needed.
 
 ## Kill test
 

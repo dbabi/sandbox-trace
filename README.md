@@ -402,8 +402,8 @@ Report a security problem privately ([SECURITY.md](SECURITY.md)), not in a publi
 ## Roadmap
 
 Each milestone ends with a gate that must pass before the next one starts.
-[PLAN.md][plan] gives each gate in full. On 2026-12-01 the GitHub
-[milestones page][milestones] showed an older plan ([results/github-settings.txt](results/github-settings.txt)).
+[PLAN.md][plan] gives each gate in full. The GitHub [milestones page][milestones]
+has the same milestones and gates (applied on 2026-12-01).
 
 1. **Cold-start attribution (v0): done.** Gate: `run` explains at least 90%
    of a container cold start's wall time on 3 runtimes, tests cover the

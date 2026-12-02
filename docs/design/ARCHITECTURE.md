@@ -1373,9 +1373,8 @@ not gated.
 
 ## 16. Out of scope for v1 (decided)
 
-When the owner applies the plan (PLAN.md, Needs you, item 10), the listed
-issues stay open for v2 with no milestone. On 2026-12-01 each one still had
-a milestone ([results/github-settings.txt](../../results/github-settings.txt)).
+The listed issues stay open with the label `after-v1` and no milestone
+(applied on 2026-12-01; PLAN.md, Needs you, item 10).
 
 | Item | Issue | Why not in v1 |
 |---|---|---|
